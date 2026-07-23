@@ -297,6 +297,8 @@ class _HomeTabState extends State<HomeTab> {
       );
     }
     return Row(
+      // Stretch so the toggle matches the 48px search button height exactly.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: SegmentedToggle<InventoryType>(
