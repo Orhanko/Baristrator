@@ -24,6 +24,7 @@ import '../../../utils/sale_correction_inventory_sync.dart';
 import '../../../utils/shift_sale_row_match.dart';
 import '../../../utils/user_facing_error.dart';
 import '../../../widgets/app_modal_bottom_sheet.dart';
+import '../../../widgets/correction_chooser.dart';
 import '../../../widgets/inventory_stock_correction_dialog.dart';
 import '../../../widgets/manager_sale_correction_dialog.dart';
 import '../../../widgets/profile_avatar_button.dart';
@@ -2279,15 +2280,31 @@ class _HomeTabState extends State<HomeTab> {
               ),
               if (showStockCorrection ||
                   showSaleCorrection ||
-                  showStartSnapshotCorrection)
-                _buildCorrectionOptionButtons(
-                  modalContext: modalContext,
-                  originalContext: originalContext,
-                  item: item,
-                  showStockCorrection: showStockCorrection,
-                  showSaleCorrection: showSaleCorrection,
-                  showStartSnapshotCorrection: showStartSnapshotCorrection,
+                  showStartSnapshotCorrection) ...[
+                const SizedBox(height: 24),
+                Divider(
+                  color: Theme.of(modalContext)
+                      .dividerColor
+                      .withValues(alpha: 0.5),
                 ),
+                const SizedBox(height: 12),
+                _buildOptionButton(
+                  context: modalContext,
+                  label: 'Ispravi stanje…',
+                  icon: Icons.edit_outlined,
+                  color: Colors.amber.shade800,
+                  onTap: () {
+                    Navigator.pop(modalContext);
+                    _openCorrectionFlow(
+                      originalContext,
+                      item,
+                      showStockCorrection: showStockCorrection,
+                      showSaleCorrection: showSaleCorrection,
+                      showStartSnapshotCorrection: showStartSnapshotCorrection,
+                    );
+                  },
+                ),
+              ],
               ],
             ),
           ),
@@ -2296,74 +2313,49 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  Widget _buildCorrectionOptionButtons({
-    required BuildContext modalContext,
-    required BuildContext originalContext,
-    required InventoryItem item,
+  void _openCorrectionFlow(
+    BuildContext context,
+    InventoryItem item, {
     required bool showStockCorrection,
     required bool showSaleCorrection,
     required bool showStartSnapshotCorrection,
   }) {
-    final buttons = <Widget>[];
-
-    void addButton(Widget button) {
-      if (buttons.isNotEmpty) {
-        buttons.add(const SizedBox(height: 12));
-      }
-      buttons.add(button);
-    }
-
-    if (showStockCorrection) {
-      addButton(
-        _buildOptionButton(
-          context: modalContext,
-          label: 'Ispravka zaliha',
-          icon: Icons.edit_outlined,
-          color: Colors.amber,
-          onTap: () {
-            Navigator.pop(modalContext);
-            _onManagerStockCorrection(originalContext, item);
-          },
+    final options = <CorrectionOption>[
+      if (showStockCorrection)
+        CorrectionOption(
+          icon: Icons.inventory_2_outlined,
+          color: Colors.amber.shade800,
+          title: 'Prebrojao/la sam stvarno stanje',
+          description:
+              'Fizički sam izbrojao — na šanku je druga količina. '
+              'Ne bilježi se kao prodaja.',
+          onSelected: () => _onManagerStockCorrection(context, item),
         ),
-      );
-    }
-    if (showSaleCorrection) {
-      addButton(
-        _buildOptionButton(
-          context: modalContext,
-          label: 'Ispravka prodaje',
+      if (showSaleCorrection)
+        CorrectionOption(
           icon: Icons.edit_note,
           color: Colors.orange,
-          onTap: () {
-            Navigator.pop(modalContext);
-            _onManagerSellableSaleCorrection(originalContext, item);
-          },
+          title: 'Pogrešno evidentirana prodaja',
+          description:
+              'Prodano je više ili manje nego što je zabilježeno u ovoj smjeni.',
+          onSelected: () => _onManagerSellableSaleCorrection(context, item),
         ),
-      );
-    }
-    if (showStartSnapshotCorrection) {
-      addButton(
-        _buildOptionButton(
-          context: modalContext,
-          label: 'Ispravka početnog stanja',
+      if (showStartSnapshotCorrection)
+        CorrectionOption(
           icon: Icons.history_toggle_off,
-          color: Colors.purpleAccent,
-          onTap: () {
-            Navigator.pop(modalContext);
-            _onManagerStartSnapshotCorrection(originalContext, item);
-          },
+          color: Colors.purple,
+          title: 'Početno stanje je bilo pogrešno',
+          description: 'Količina na otvaranju smjene nije bila tačna.',
+          onSelected: () => _onManagerStartSnapshotCorrection(context, item),
         ),
-      );
-    }
+    ];
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 32),
-        ...buttons,
-      ],
-    );
+    if (options.length == 1) {
+      // Single-option shortcut: no point showing a one-row chooser.
+      options.first.onSelected();
+      return;
+    }
+    showCorrectionChooser(context, itemName: item.name, options: options);
   }
 
   Widget _buildOptionButton({
