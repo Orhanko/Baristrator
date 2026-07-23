@@ -46,17 +46,21 @@ Two independent levers. Lever 1 is the core clarity win; Lever 2 is the surfacin
 
 ### Lever 1 — Reframe by intent + show consequences (applies to all three corrections)
 
-1. **Intent-first labels** (replacing accounting-term labels):
+1. **Intent-first labels** (replacing accounting-term labels), used as the chooser row titles:
    - 📦 **"Prebrojao/la sam stvarno stanje"** → on-hand correction (`_onManagerStockCorrection`)
    - 🧾 **"Pogrešno evidentirana prodaja"** → sold-total correction (`_onManagerSellableSaleCorrection`)
    - 🕐 **"Početno stanje je bilo pogrešno"** → opening-snapshot correction (`_onManagerStartSnapshotCorrection`)
 
-2. **Before → after preview + consequence line** in every correction dialog. As the manager types
-   the corrected value, the dialog shows the number moving and one plain-language line stating what
-   it does and does not touch. Examples:
-   - On-hand: `Stanje: 15 → 12 (−3)` · *"Ne bilježi se kao prodaja. Samo ispravlja zalihe."*
-   - Sold total: `Prodano: 8 → 6 (−2)` · shows KM impact · *"Mijenja prodani iznos ove smjene."*
-   - Opening: `Početno: 15 → 12 (−3)` · *"Mijenja početno stanje smjene i trenutne zalihe za istu razliku."*
+2. **Consequence text — already largely present.** The three correction *dialogs* already render a
+   **live before → after preview** as the manager types (`… nakon ispravke`). The stock-correction
+   dialog also already shows a plain-language consequence banner via the existing
+   `CorrectionInfoBanner` widget (defined in `lib/widgets/correction_sheet_colors.dart`). **No new
+   preview widget is built.** The only remaining Lever-1 work is:
+   - Add the **existing** `CorrectionInfoBanner` to the **sale** and **snapshot** dialogs (which show
+     before→after but lack the banner), with copy matching each operation's meaning:
+     - Sale: *"Ispravlja koliko je ovog artikla prodano u aktivnoj smjeni. Mijenja prodani iznos smjene."*
+     - Snapshot: *"Ispravlja početno stanje smjene. Trenutne zalihe na šanku se pomjeraju za istu razliku."*
+   - Reuse the same short intent/effect copy as the one-line description under each chooser row.
 
 ### Lever 2 — One correction door + calmer sheet (the "A + light-C" blend)
 
@@ -100,18 +104,21 @@ to today. The three underlying handlers (`_onManagerStockCorrection`,
 
 ## 5. Components
 
-New / changed, all within the manager Home tab area:
+New / changed:
 
-1. **`_showMoreOptionsModal`** (edit) — split content into a "RADNJE" group and a single
-   "Ispravi stanje…" button; remove the inline three-correction button block.
-2. **Correction chooser** (new) — a bottom sheet (`_showCorrectionChooser`) that takes the item +
-   the three visibility booleans and renders the applicable intent rows; routes each to its existing
-   handler. Applies the single-option shortcut.
-3. **`CorrectionPreview` widget** (new, shared) — renders `before → after (Δ)` plus the
-   consequence line. Integrated into the three existing correction dialogs
-   (`showInventoryStockCorrectionDialog`, `showManagerSaleCorrectionDialog`,
-   `showShiftStartSnapshotCorrectionDialog`), recomputing live from the entered value.
-4. **Labels/strings** — the three intent strings and the per-row example/effect lines.
+1. **`lib/widgets/correction_chooser.dart`** (new) — an extracted, provider-free widget:
+   a `CorrectionOption` value type (`{icon, color, title, description, onSelected}`) and a
+   `showCorrectionChooser(context, {required itemName, required List<CorrectionOption> options})`
+   bottom sheet that renders one row per option and calls `onSelected` on tap. Provider-free so it
+   is unit-testable in isolation.
+2. **`_showMoreOptionsModal`** (edit, `home_tab.dart`) — split content into a "RADNJE" group and a
+   single "Ispravi stanje…" button; remove the inline three-correction button block and
+   `_buildCorrectionOptionButtons`. Build the applicable `CorrectionOption` list from the three
+   existing visibility booleans; if exactly one applies, invoke its handler directly (single-option
+   shortcut), otherwise call `showCorrectionChooser`.
+3. **Add existing `CorrectionInfoBanner`** to `manager_sale_correction_dialog.dart` and
+   `shift_start_snapshot_correction_dialog.dart` with the copy from §3 Lever 1. No new widget; the
+   stock dialog already has its banner and is untouched.
 
 `_buildCorrectionOptionButtons` is removed (replaced by the chooser).
 
@@ -127,16 +134,17 @@ The `CorrectionPreview` is display-only; it performs no writes and cannot introd
 
 ## 7. Testing
 
-- **Widget test — chooser routing:** given the three visibility booleans, the chooser shows the
-  correct subset of rows, and tapping each invokes the matching handler.
-- **Widget test — single-option shortcut:** exactly one applicable correction opens its dialog
-  directly, with no chooser rendered.
-- **Widget test — sheet grouping:** the item sheet shows the "RADNJE" group and one "Ispravi
-  stanje…" entry (not three correction buttons) for a bar sellable during an active shift.
-- **Unit test — preview computation:** `CorrectionPreview` derives `after` and `Δ` correctly for
-  integer and decimal inputs, and selects the right consequence line per correction type.
-- **Manual regression:** each of the three corrections still produces the same DB effect and
-  SnackBar outcome as before (semantics untouched).
+- **Widget test — chooser rows & routing:** `showCorrectionChooser` renders one row per
+  `CorrectionOption` (title + description text present), and tapping a row invokes that option's
+  `onSelected` callback exactly once. Provider-free, so testable directly.
+- **Widget test — banner present:** pumping `ManagerSaleCorrectionDialog` and
+  `ShiftStartSnapshotCorrectionDialog` shows their new `CorrectionInfoBanner` copy.
+- **Manual regression** (documented in the plan, run once): for a bar sellable during an active
+  shift, the sheet shows "RADNJE" + a single "Ispravi stanje…" entry; the chooser lists the
+  applicable corrections; single-option items skip the chooser; and each of the three corrections
+  still produces the same DB effect and SnackBar outcome as before (semantics untouched). The sheet
+  wiring itself is not unit-tested because it depends on `InventoryCubit`/`ShiftCubit`/`AuthCubit`
+  providers; the testable logic lives in the extracted `correction_chooser.dart`.
 
 ## 8. Risks
 
