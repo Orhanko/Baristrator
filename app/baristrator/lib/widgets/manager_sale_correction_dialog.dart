@@ -222,12 +222,6 @@ class _ManagerSaleCorrectionDialogState
                 ],
               ),
               const SizedBox(height: 16),
-              const CorrectionInfoBanner(
-                message:
-                    'Ispravlja koliko je ovog artikla prodano u aktivnoj smjeni. '
-                    'Mijenja prodani iznos smjene.',
-              ),
-              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
