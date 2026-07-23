@@ -297,21 +297,24 @@ class _HomeTabState extends State<HomeTab> {
       );
     }
     return Row(
-      // Stretch so the toggle matches the 48px search button height exactly.
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: SegmentedToggle<InventoryType>(
-            expand: true,
-            value: _selectedInventoryType,
-            onChanged: (t) => setState(() {
-              _selectedInventoryType = t;
-              _selectedCategory = null;
-            }),
-            segments: [
-              _typeSpec(InventoryType.sellable),
-              _typeSpec(InventoryType.consumable),
-            ],
+          // Fixed 48px height matches the search button exactly (a stretch row
+          // would force infinite height inside the scroll body).
+          child: SizedBox(
+            height: 48,
+            child: SegmentedToggle<InventoryType>(
+              expand: true,
+              value: _selectedInventoryType,
+              onChanged: (t) => setState(() {
+                _selectedInventoryType = t;
+                _selectedCategory = null;
+              }),
+              segments: [
+                _typeSpec(InventoryType.sellable),
+                _typeSpec(InventoryType.consumable),
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 8),

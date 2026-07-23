@@ -77,6 +77,21 @@ class SegmentedToggle<T> extends StatelessWidget {
         : (theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6) ??
             Colors.grey);
 
+    // No FittedBox here: a scaling transform under a Semantics node dirties the
+    // semantics parent data every frame (assertion !semantics.parentDataDirty).
+    // Full-width segments ellipsize instead; content-sized ones stay natural.
+    final label = Text(
+      seg.label,
+      maxLines: 1,
+      softWrap: false,
+      overflow: expand ? TextOverflow.ellipsis : TextOverflow.clip,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        color: foreground,
+      ),
+    );
+
     return Semantics(
       selected: selected,
       button: true,
@@ -87,6 +102,9 @@ class SegmentedToggle<T> extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
+          // No `alignment`: it makes the box report infinite intrinsic height,
+          // which conflicts with a stretch parent. A tight width from Expanded
+          // already fills the segment; the Row centres the content instead.
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: selected ? seg.color : Colors.transparent,
@@ -101,24 +119,14 @@ class SegmentedToggle<T> extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(seg.icon, size: 18, color: foreground),
-                const SizedBox(width: 6),
-                Text(
-                  seg.label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: foreground,
-                  ),
-                ),
-              ],
-            ),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(seg.icon, size: 18, color: foreground),
+              const SizedBox(width: 6),
+              expand ? Flexible(child: label) : label,
+            ],
           ),
         ),
       ),
