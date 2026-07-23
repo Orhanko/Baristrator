@@ -276,7 +276,7 @@ class _AddInventoryItemFormState extends State<AddInventoryItemForm> {
                   prefixIcon: Icons.category,
                   options: const [
                     AppPickerOption(value: InventoryType.sellable, label: 'Za prodaju (ima cijenu)', icon: Icons.shopping_cart_outlined),
-                    AppPickerOption(value: InventoryType.consumable, label: 'Potrošni (bez cijene)', icon: Icons.inventory_2_outlined),
+                    AppPickerOption(value: InventoryType.consumable, label: 'Materijal (bez cijene)', icon: Icons.inventory_2_outlined),
                   ],
                   onChanged: (v) {
                           if (!_isLoading && v != null) {
@@ -530,7 +530,7 @@ class _AddInventoryItemFormState extends State<AddInventoryItemForm> {
                                 ? 'Artikli za prodaju kreiraju se na šanku i u skladištu sa zasebnim početnim količinama i uključeni su u obračun smjene.'
                                 : _inventoryType == InventoryType.recipe
                                     ? 'Kreirane stavke u ovom izborniku se pripremaju u ugostitljeskom objektu. Prodaja se bilježi tokom smjene i uključena je u obračun.'
-                                    : 'Potrošni artikli kreiraju se na šanku i u skladištu sa zasebnim početnim količinama. Nisu uključeni u obračun smjene i ne zahtijevaju cijenu.',
+                                    : 'Materijal se kreira na šanku i u skladištu sa zasebnim početnim količinama. Nije uključen u obračun smjene i ne zahtijeva cijenu.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Colors.blue,
                             ),

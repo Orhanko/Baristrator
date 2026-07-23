@@ -394,7 +394,7 @@ class _HomeTabState extends State<HomeTab> {
                         ? 'Nema artikala u kategoriji "${_selectedCategory!.label}"'
                         : type == InventoryType.sellable
                             ? 'Nema artikala za prodaju'
-                            : 'Nema operativnih zaliha',
+                            : 'Nema materijala',
                 style: Theme.of(context)
                     .textTheme
                     .titleLarge
