@@ -26,6 +26,7 @@ import '../../../utils/user_facing_error.dart';
 import '../../../widgets/app_modal_bottom_sheet.dart';
 import '../../../widgets/correction_chooser.dart';
 import '../../../widgets/app_bar_location_toggle.dart';
+import '../../../widgets/segmented_toggle.dart';
 import '../../../widgets/inventory_stock_correction_dialog.dart';
 import '../../../widgets/manager_sale_correction_dialog.dart';
 import '../../../widgets/profile_avatar_button.dart';
@@ -170,7 +171,9 @@ class _HomeTabState extends State<HomeTab> {
 
   // Track pending quantity changes (itemId -> newQuantity)
   final Map<String, double> _pendingChanges = {};
-  final GlobalKey _inventoryTypePillKey = GlobalKey();
+
+  /// When true, the type toggle row is swapped for the search field.
+  bool _searchOpen = false;
 
   // ignore: unused_element — used when quantity tap sheet is re-enabled
   void _addPendingChange(String itemId, double newQuantity,
@@ -249,42 +252,73 @@ class _HomeTabState extends State<HomeTab> {
     return 'Osvježeno: ${DateFormat('d.M. HH:mm').format(at)}';
   }
 
-  Widget _buildAppBarInventoryTypePill(BuildContext context) {
-    final labels = {
-      InventoryType.sellable: 'Artikli za prodaju',
-      InventoryType.consumable: 'Operativne zalihe',
-    };
-    final label = labels[_selectedInventoryType] ?? 'Artikli za prodaju';
-    final theme = Theme.of(context);
-    return AppBarFilterPill(
-      key: _inventoryTypePillKey,
-      label: label,
-      leadingIcon: Icons.shopping_cart_outlined,
-      leadingIconColor: Colors.blue,
-      chevronColor: theme.iconTheme.color?.withOpacity(0.7),
-      horizontalPadding: 10,
-      onTap: () async {
-        final selected = await showMenuBelowPill<InventoryType>(
-          context: context,
-          anchorKey: _inventoryTypePillKey,
-          items: const [
-            PopupMenuItem(
-              value: InventoryType.sellable,
-              child: Text('Artikli za prodaju'),
-            ),
-            PopupMenuItem(
-              value: InventoryType.consumable,
-              child: Text('Operativne zalihe'),
-            ),
-          ],
-        );
-        if (selected != null && mounted) {
-          setState(() {
-            _selectedInventoryType = selected;
-            _selectedCategory = null;
-          });
-        }
-      },
+  // ---- Inventory-type visual identity (shared by the toggle and the list) --
+
+  static const Color _sellableColor = Color(0xFF2E7D32); // green 800
+  static const Color _consumableColor = Color(0xFF546E7A); // blue-grey 600
+
+  Color _typeColor(InventoryType t) =>
+      t == InventoryType.sellable ? _sellableColor : _consumableColor;
+
+  IconData _typeIcon(InventoryType t) => t == InventoryType.sellable
+      ? Icons.shopping_cart_outlined
+      : Icons.inventory_2_outlined;
+
+  String _typeLabel(InventoryType t) =>
+      t == InventoryType.sellable ? 'Artikli za prodaju' : 'Operativne zalihe';
+
+  SegmentSpec<InventoryType> _typeSpec(InventoryType t) => SegmentSpec(
+        value: t,
+        label: _typeLabel(t),
+        icon: _typeIcon(t),
+        color: _typeColor(t),
+        onColor: Colors.white,
+      );
+
+  /// Full-width type toggle + collapsible search, occupying the row that used
+  /// to hold only the search field. Costs no app-bar height.
+  Widget _buildTypeSearchRow(BuildContext context) {
+    if (_searchOpen) {
+      final theme = Theme.of(context);
+      return Row(
+        children: [
+          Expanded(child: _buildSearchField(context, autofocus: true)),
+          const SizedBox(width: 8),
+          _RowIconButton(
+            icon: Icons.close,
+            tooltip: 'Zatvori pretragu',
+            color: theme.iconTheme.color?.withValues(alpha: 0.8),
+            onTap: () {
+              _searchController.clear();
+              setState(() => _searchOpen = false);
+            },
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: SegmentedToggle<InventoryType>(
+            expand: true,
+            value: _selectedInventoryType,
+            onChanged: (t) => setState(() {
+              _selectedInventoryType = t;
+              _selectedCategory = null;
+            }),
+            segments: [
+              _typeSpec(InventoryType.sellable),
+              _typeSpec(InventoryType.consumable),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _RowIconButton(
+          icon: Icons.search,
+          tooltip: 'Pretraži',
+          onTap: () => setState(() => _searchOpen = true),
+        ),
+      ],
     );
   }
 
@@ -1207,7 +1241,6 @@ class _HomeTabState extends State<HomeTab> {
               value: _selectedLocation,
               onChanged: (loc) => setState(() => _selectedLocation = loc),
             ),
-            _buildAppBarInventoryTypePill(context),
           ],
         ),
       ),
@@ -1246,19 +1279,15 @@ class _HomeTabState extends State<HomeTab> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: _buildSearchField(context),
+            child: _buildTypeSearchRow(context),
           ),
         ),
         _buildItemsListSliver(
           context,
           state.items,
           _selectedInventoryType,
-          _selectedInventoryType == InventoryType.sellable
-              ? Colors.green
-              : Colors.blue,
-          _selectedInventoryType == InventoryType.sellable
-              ? Icons.shopping_cart_outlined
-              : Icons.inventory_2_outlined,
+          _typeColor(_selectedInventoryType),
+          _typeIcon(_selectedInventoryType),
           canEditItems,
         ),
       ];
@@ -1491,7 +1520,7 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  Widget _buildSearchField(BuildContext context) {
+  Widget _buildSearchField(BuildContext context, {bool autofocus = false}) {
     final theme = Theme.of(context);
     const fieldHeight = 48.0;
     final textStyle = theme.textTheme.bodyMedium?.copyWith(
@@ -1518,6 +1547,7 @@ class _HomeTabState extends State<HomeTab> {
       ),
       child: TextField(
         controller: _searchController,
+        autofocus: autofocus,
         textAlignVertical: TextAlignVertical.center,
         style: textStyle,
         decoration: InputDecoration(
@@ -3518,3 +3548,46 @@ class _ReorderNineDotGrip extends StatelessWidget {
 //     );
 //   }
 // }
+
+/// Square, card-styled icon button matching the search field / pill styling.
+/// Used at the trailing edge of the type-toggle / search row.
+class _RowIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+  final Color? color;
+
+  const _RowIconButton({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.cardColor,
+      elevation: 2,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Tooltip(
+          message: tooltip ?? '',
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Icon(
+              icon,
+              size: 22,
+              color: color ?? theme.iconTheme.color?.withValues(alpha: 0.8),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
