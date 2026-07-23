@@ -202,6 +202,12 @@ class _ShiftStartSnapshotCorrectionDialogState
                 ],
               ),
               const SizedBox(height: 16),
+              const CorrectionInfoBanner(
+                message:
+                    'Ispravlja početno stanje smjene. '
+                    'Trenutne zalihe na šanku se pomjeraju za istu razliku.',
+              ),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
