@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+import 'app_modal_bottom_sheet.dart';
+
+/// One selectable correction shown in the "Ispravi stanje" chooser.
+class CorrectionOption {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String description;
+  final VoidCallback onSelected;
+
+  const CorrectionOption({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.description,
+    required this.onSelected,
+  });
+}
+
+/// Provider-free content of the correction chooser. Public so it can be
+/// pumped directly in widget tests without any cubit/provider ancestor.
+class CorrectionChooserSheet extends StatelessWidget {
+  final String itemName;
+  final List<CorrectionOption> options;
+
+  const CorrectionChooserSheet({
+    super.key,
+    required this.itemName,
+    required this.options,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.edit_outlined,
+                    color: theme.colorScheme.primary, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Ispravi stanje — $itemName',
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Šta želite ispraviti?',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.textTheme.bodyMedium?.color
+                    ?.withValues(alpha: 0.75),
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0) const SizedBox(height: 12),
+              _CorrectionOptionCard(option: options[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CorrectionOptionCard extends StatelessWidget {
+  final CorrectionOption option;
+
+  const _CorrectionOptionCard({required this.option});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: option.onSelected,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          decoration: BoxDecoration(
+            color: option.color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: option.color.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(option.icon, color: option.color, size: 24),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      option.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: option.color,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      option.description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.textTheme.bodySmall?.color
+                            ?.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: option.color),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the correction chooser as an app bottom sheet. Each option first
+/// dismisses the chooser, then runs its action (which opens its own dialog).
+Future<void> showCorrectionChooser(
+  BuildContext context, {
+  required String itemName,
+  required List<CorrectionOption> options,
+}) {
+  return showAppModalBottomSheet<void>(
+    context: context,
+    builder: (sheetContext) => CorrectionChooserSheet(
+      itemName: itemName,
+      options: options
+          .map(
+            (o) => CorrectionOption(
+              icon: o.icon,
+              color: o.color,
+              title: o.title,
+              description: o.description,
+              onSelected: () {
+                Navigator.of(sheetContext).pop();
+                o.onSelected();
+              },
+            ),
+          )
+          .toList(),
+    ),
+  );
+}
