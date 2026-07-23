@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# Native / build output (Flutter, Xcode, Gradle)
+**/build/
+*.iml
+
+# Env / secrets
+.env
+.env.*
+*.local

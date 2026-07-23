@@ -1,0 +1,1 @@
+ALTER TYPE inventory_type_enum ADD VALUE 'recipe';

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="bs">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Baristrator je mobilna aplikacija za inventar, smjene i kontrolu rada u kafićima i barovima."
+    >
+    <title>Baristrator | Inventar i smjene za kafiće i barove</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="site-header" aria-label="Glavna navigacija">
+      <a class="brand" href="#top" aria-label="Baristrator početna">
+        <img src="../app/baristrator/assets/logo/app_icon_dark.png" alt="" width="48" height="48">
+      </a>
+      <button
+        class="nav-toggle"
+        type="button"
+        aria-label="Otvori navigaciju"
+        aria-expanded="false"
+        aria-controls="site-nav"
+      >
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+      </button>
+      <nav class="nav-links" id="site-nav" aria-label="Sekcije stranice">
+        <a href="#mogucnosti">Mogućnosti</a>
+        <a href="#tok">Kako radi</a>
+        <a href="#kontakt">Kontakt</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-overlay"></div>
+        <div class="hero-inner">
+          <div class="hero-content">
+            <p class="eyebrow">Mobilna aplikacija za ugostiteljske timove</p>
+            <h1 id="hero-title">Baristrator</h1>
+            <p class="hero-copy">
+              Jedno mjesto za inventar, smjene, zaposlene i kontrolu rada u kafićima i barovima.
+            </p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#kontakt">Zatraži demo</a>
+              <a class="button button-secondary" href="#mogucnosti">Pogledaj mogućnosti</a>
+            </div>
+          </div>
+          <div class="hero-preview" aria-label="Pregled aplikacije Baristrator">
+            <div class="screenshot-stack">
+              <img
+                class="app-screenshot screenshot-front"
+                src="Screenshot%202026-06-25%20at%2015.38.09.png"
+                alt="Baristrator ekran za pregled artikala i zaliha"
+              >
+              <img
+                class="app-screenshot screenshot-back"
+                src="Screenshot%202026-06-25%20at%2015.37.02.png"
+                alt="Baristrator ekran za aktivnu smjenu"
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="intro-section" aria-labelledby="intro-title">
+        <div class="section-inner intro-grid">
+          <div>
+            <p class="eyebrow">Za vlasnike kafića i barova</p>
+            <h2 id="intro-title">Manje nagađanja. Više kontrole nad radom lokala.</h2>
+          </div>
+          <p>
+            Baristrator pomaže vlasnicima i menadžerima da prate stanje zaliha, smjene i aktivnosti
+            zaposlenih bez tabela, papira i poruka razbacanih po različitim kanalima.
+          </p>
+        </div>
+      </section>
+
+      <section class="features-section" id="mogucnosti" aria-labelledby="features-title">
+        <div class="section-inner">
+          <div class="section-heading">
+            <p class="eyebrow">Šta dobijate</p>
+            <h2 id="features-title">Operativni alat za svakodnevni rad lokala</h2>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <span class="feature-icon">01</span>
+              <h3>Kontrola inventara</h3>
+              <p>Pratite dodavanje, trošenje i premještanje zaliha po lokacijama u lokalu.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">02</span>
+              <h3>Pregled smjena</h3>
+              <p>Vodite evidenciju smjena i lakše povezujte rad zaposlenih sa potrošnjom zaliha.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">03</span>
+              <h3>Uloge za tim</h3>
+              <p>Vlasnik, menadžer i zaposleni imaju pristup samo onome što im je potrebno.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">04</span>
+              <h3>Logovi aktivnosti</h3>
+              <p>Svaka promjena u inventaru ostavlja trag: ko je uradio šta, kada i za koju stavku.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="workflow-section" id="tok" aria-labelledby="workflow-title">
+        <div class="section-inner workflow-grid">
+          <div class="section-heading align-left">
+            <p class="eyebrow">Kako radi</p>
+            <h2 id="workflow-title">Jednostavan tok od vlasnika do zaposlenih</h2>
+          </div>
+          <div class="workflow-steps">
+            <div class="workflow-step">
+              <span>1</span>
+              <p>Vlasnik ili admin kreira lokal i dodaje menadžera.</p>
+            </div>
+            <div class="workflow-step">
+              <span>2</span>
+              <p>Menadžer vodi inventar, smjene i članove tima za svoju lokaciju.</p>
+            </div>
+            <div class="workflow-step">
+              <span>3</span>
+              <p>Zaposleni evidentiraju operativne promjene direktno iz mobilne aplikacije.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust-section" aria-labelledby="trust-title">
+        <div class="section-inner trust-grid">
+          <div>
+            <p class="eyebrow">Sigurnost i rast</p>
+            <h2 id="trust-title">Spremno za više lokala i jasnu odgovornost</h2>
+          </div>
+          <div class="trust-list">
+            <p>Svaki lokal je odvojen kao zasebna cjelina sa svojim podacima.</p>
+            <p>Pristup je zasnovan na ulozi korisnika, uz kontrolu na nivou baze podataka.</p>
+            <p>Logovi aktivnosti pomažu menadžerima da brzo pronađu problem i donesu odluku.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-section" id="kontakt" aria-labelledby="cta-title">
+        <div class="section-inner cta-grid">
+          <div class="cta-inner">
+            <p class="eyebrow">Rani pristup</p>
+            <h2 id="cta-title">Želite vidjeti kako Baristrator može raditi u vašem lokalu?</h2>
+            <p>
+              Pripremamo demo verziju za vlasnike i menadžere kafića, barova i manjih lanaca.
+            </p>
+            <a class="button button-primary" href="mailto:hello@baristrator.app">Kontaktirajte nas</a>
+          </div>
+          <div class="cta-logo" aria-hidden="true">
+            <img src="../app/baristrator/assets/logo/app_icon_dark.png" alt="">
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="main.js"></script>
+  </body>
+</html>
