@@ -265,7 +265,7 @@ class _HomeTabState extends State<HomeTab> {
       : Icons.inventory_2_outlined;
 
   String _typeLabel(InventoryType t) =>
-      t == InventoryType.sellable ? 'Artikli za prodaju' : 'Operativne zalihe';
+      t == InventoryType.sellable ? 'Za prodaju' : 'Materijal';
 
   SegmentSpec<InventoryType> _typeSpec(InventoryType t) => SegmentSpec(
         value: t,
