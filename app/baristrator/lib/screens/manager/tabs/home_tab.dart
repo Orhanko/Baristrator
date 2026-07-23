@@ -25,6 +25,7 @@ import '../../../utils/shift_sale_row_match.dart';
 import '../../../utils/user_facing_error.dart';
 import '../../../widgets/app_modal_bottom_sheet.dart';
 import '../../../widgets/correction_chooser.dart';
+import '../../../widgets/app_bar_location_toggle.dart';
 import '../../../widgets/inventory_stock_correction_dialog.dart';
 import '../../../widgets/manager_sale_correction_dialog.dart';
 import '../../../widgets/profile_avatar_button.dart';
@@ -169,7 +170,6 @@ class _HomeTabState extends State<HomeTab> {
 
   // Track pending quantity changes (itemId -> newQuantity)
   final Map<String, double> _pendingChanges = {};
-  final GlobalKey _locationPillKey = GlobalKey();
   final GlobalKey _inventoryTypePillKey = GlobalKey();
 
   // ignore: unused_element — used when quantity tap sheet is re-enabled
@@ -247,33 +247,6 @@ class _HomeTabState extends State<HomeTab> {
     if (diff.inMinutes < 60) return 'Osvježeno: prije ${diff.inMinutes} min';
     if (diff.inHours < 24) return 'Osvježeno: prije ${diff.inHours} h';
     return 'Osvježeno: ${DateFormat('d.M. HH:mm').format(at)}';
-  }
-
-  Widget _buildAppBarLocationPill(BuildContext context) {
-    final labels = {Location.bar: 'Šank', Location.storage: 'Skladište'};
-    final label = labels[_selectedLocation] ?? 'Šank';
-    final theme = Theme.of(context);
-    return AppBarFilterPill(
-      key: _locationPillKey,
-      label: label,
-      leadingIcon: Icons.place,
-      leadingIconColor: Colors.red,
-      chevronColor: theme.iconTheme.color?.withOpacity(0.7),
-      horizontalPadding: 10,
-      onTap: () async {
-        final selected = await showMenuBelowPill<Location>(
-          context: context,
-          anchorKey: _locationPillKey,
-          items: const [
-            PopupMenuItem(value: Location.bar, child: Text('Šank')),
-            PopupMenuItem(value: Location.storage, child: Text('Skladište')),
-          ],
-        );
-        if (selected != null && mounted) {
-          setState(() => _selectedLocation = selected);
-        }
-      },
-    );
   }
 
   Widget _buildAppBarInventoryTypePill(BuildContext context) {
@@ -1230,7 +1203,10 @@ class _HomeTabState extends State<HomeTab> {
         preferredSize: const Size.fromHeight(56),
         child: AppBarFilterPillsRow(
           children: [
-            _buildAppBarLocationPill(context),
+            AppBarLocationToggle(
+              value: _selectedLocation,
+              onChanged: (loc) => setState(() => _selectedLocation = loc),
+            ),
             _buildAppBarInventoryTypePill(context),
           ],
         ),
