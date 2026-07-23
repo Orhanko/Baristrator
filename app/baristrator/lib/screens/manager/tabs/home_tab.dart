@@ -2103,14 +2103,14 @@ class _HomeTabState extends State<HomeTab> {
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Icon(
-                                Icons.more_horiz,
+                                Icons.sync_alt,
                                 size: 18,
                                 color: theme.textTheme.bodyMedium?.color
                                     ?.withOpacity(0.8),
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'Opcije',
+                                'Promjena',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w600,
                                   height: 1.0,
@@ -2156,8 +2156,6 @@ class _HomeTabState extends State<HomeTab> {
     InventoryItem item, {
     required InventoryType listInventoryType,
   }) {
-    // Capture the original context that has access to the provider
-    final originalContext = context;
     final cubit = context.read<InventoryCubit>();
     final venueId = widget.venueId;
     final shiftState = context.read<ShiftCubit>().state;
@@ -2182,134 +2180,77 @@ class _HomeTabState extends State<HomeTab> {
     );
     final shiftActive = shiftState is ShiftActive;
 
-    showAppModalBottomSheet(
-      context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      isScrollControlled: true,
-      useRouteSafeArea: true,
-      builder: (modalContext) {
-        final theme = Theme.of(modalContext);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-              // Header
-              Row(
-                children: [
-                  Icon(
-                    Icons.local_drink,
-                    color: theme.colorScheme.primary,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      item.name,
-                      style:
-                          Theme.of(modalContext).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(modalContext),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              // Options
-              if (item.location == Location.bar)
-                _buildOptionButton(
-                  context: modalContext,
-                  label: 'Premjesti u skladište',
-                  icon: Icons.arrow_forward,
-                  color: Colors.blue,
-                  onTap: () {
-                    Navigator.pop(modalContext);
-                    _showMoveStockModal(
-                        originalContext, item, Location.bar, Location.storage,
-                        cubit: cubit, venueId: venueId);
-                  },
-                )
-              else
-                _buildOptionButton(
-                  context: modalContext,
-                  label: 'Premjesti u šank',
-                  icon: Icons.arrow_forward,
-                  color: Colors.blue,
-                  onTap: () {
-                    Navigator.pop(modalContext);
-                    _showMoveStockModal(
-                        originalContext, item, Location.storage, Location.bar,
-                        cubit: cubit, venueId: venueId);
-                  },
-                ),
-              const SizedBox(height: 12),
-              _buildOptionButton(
-                context: modalContext,
-                label: shiftActive ? 'Dodaj zalihe (nabavka)' : 'Dodaj zalihe',
-                icon: Icons.add,
-                color: Colors.green,
-                onTap: () {
-                  Navigator.pop(modalContext);
-                  _showAddStockModal(originalContext, item,
-                      cubit: cubit,
-                      venueId: venueId,
-                      userName: widget.userName);
-                },
-              ),
-              const SizedBox(height: 12),
-              _buildOptionButton(
-                context: modalContext,
-                label: (shiftActive && item.location == Location.bar)
-                    ? 'Ukloni zalihe (prodaja)'
-                    : 'Ukloni zalihe',
-                icon: Icons.remove,
-                color: Colors.red,
-                onTap: () {
-                  Navigator.pop(modalContext);
-                  _showRemoveStockModal(originalContext, item,
-                      cubit: cubit,
-                      venueId: venueId,
-                      userName: widget.userName);
-                },
-              ),
-              if (showStockCorrection ||
-                  showSaleCorrection ||
-                  showStartSnapshotCorrection) ...[
-                const SizedBox(height: 24),
-                Divider(
-                  color: Theme.of(modalContext)
-                      .dividerColor
-                      .withValues(alpha: 0.5),
-                ),
-                const SizedBox(height: 12),
-                _buildOptionButton(
-                  context: modalContext,
-                  label: 'Ispravi stanje…',
-                  icon: Icons.edit_outlined,
-                  color: Colors.amber.shade800,
-                  onTap: () {
-                    Navigator.pop(modalContext);
-                    _openCorrectionFlow(
-                      originalContext,
-                      item,
-                      showStockCorrection: showStockCorrection,
-                      showSaleCorrection: showSaleCorrection,
-                      showStartSnapshotCorrection: showStartSnapshotCorrection,
-                    );
-                  },
-                ),
-              ],
-              ],
-            ),
+    // Intent-first "what happened?" chooser. Each action reuses the existing
+    // add/remove/move/correct modal — this is a presentation reframe only.
+    final barQty = _quantityAtLocation(cubit, item.name, Location.bar);
+    final storageQty = _quantityAtLocation(cubit, item.name, Location.storage);
+    final unit = inventoryUnitDisplayLabel(item.unit);
+    String fmtQty(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
+
+    final moveToStorage = item.location == Location.bar;
+    final removeIsSale = shiftActive && item.location == Location.bar;
+
+    final options = <CorrectionOption>[
+      CorrectionOption(
+        icon: Icons.local_shipping_outlined,
+        color: Colors.green,
+        title: 'Stigla je roba',
+        description: shiftActive
+            ? 'Dodaj zalihe (nabavka). Povećava ukupno stanje.'
+            : 'Dodaj zalihe. Povećava ukupno stanje.',
+        onSelected: () => _showAddStockModal(context, item,
+            cubit: cubit, venueId: venueId, userName: widget.userName),
+      ),
+      CorrectionOption(
+        icon: Icons.remove_shopping_cart_outlined,
+        color: Colors.red,
+        title: removeIsSale ? 'Prodano' : 'Ukloni zalihe',
+        description: removeIsSale
+            ? 'Skida sa šanka i ubraja se u prodaju ove smjene.'
+            : 'Kvar, rasipanje ili ručno skidanje. Smanjuje stanje.',
+        onSelected: () => _showRemoveStockModal(context, item,
+            cubit: cubit, venueId: venueId, userName: widget.userName),
+      ),
+      CorrectionOption(
+        icon: Icons.swap_horiz,
+        color: Colors.blue,
+        title: moveToStorage ? 'Premjesti u skladište' : 'Premjesti u šank',
+        description:
+            'Prebacivanje između šanka i skladišta. Ukupno stanje ostaje isto.',
+        onSelected: () => _showMoveStockModal(
+            context,
+            item,
+            item.location,
+            moveToStorage ? Location.storage : Location.bar,
+            cubit: cubit,
+            venueId: venueId),
+      ),
+      if (showStockCorrection ||
+          showSaleCorrection ||
+          showStartSnapshotCorrection)
+        CorrectionOption(
+          icon: Icons.edit_outlined,
+          color: Colors.amber.shade800,
+          title: 'Ispravi stanje',
+          description: 'Broj je pogrešan. Ne bilježi se kao prodaja.',
+          onSelected: () => _openCorrectionFlow(
+            context,
+            item,
+            showStockCorrection: showStockCorrection,
+            showSaleCorrection: showSaleCorrection,
+            showStartSnapshotCorrection: showStartSnapshotCorrection,
           ),
-        );
-      },
+        ),
+    ];
+
+    showCorrectionChooser(
+      context,
+      itemName: item.name,
+      title: 'Šta se desilo — ${item.name}?',
+      subtitle: 'Šank: ${fmtQty(barQty)} $unit · '
+          'Skladište: ${fmtQty(storageQty)} $unit',
+      headerIcon: Icons.sync_alt,
+      options: options,
     );
   }
 
@@ -2325,10 +2266,10 @@ class _HomeTabState extends State<HomeTab> {
         CorrectionOption(
           icon: Icons.inventory_2_outlined,
           color: Colors.amber.shade800,
-          title: 'Prebrojao/la sam stvarno stanje',
+          title: 'Količina u šanku je pogrešno uvećana',
           description:
-              'Fizički sam izbrojao — na šanku je druga količina. '
-              'Ne bilježi se kao prodaja.',
+              'Radnik je greškom zabilježio dodavanje artikla. '
+              'Postavi na stvarno prebrojano stanje — ne bilježi se kao prodaja.',
           onSelected: () => _onManagerStockCorrection(context, item),
         ),
       if (showSaleCorrection)
@@ -2356,49 +2297,6 @@ class _HomeTabState extends State<HomeTab> {
       return;
     }
     showCorrectionChooser(context, itemName: item.name, options: options);
-  }
-
-  Widget _buildOptionButton({
-    required BuildContext context,
-    required String label,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: color.withOpacity(0.3),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 24),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: color,
-                      ),
-                ),
-              ),
-              Icon(Icons.chevron_right, color: color),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildMoveLocationQtyCard({

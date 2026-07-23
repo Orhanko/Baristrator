@@ -24,10 +24,23 @@ class CorrectionChooserSheet extends StatelessWidget {
   final String itemName;
   final List<CorrectionOption> options;
 
+  /// Header title. Defaults to the "Ispravi stanje" correction copy so the
+  /// correction flow is unchanged; the item-action sheet passes its own.
+  final String? title;
+
+  /// Prompt shown under the title. Defaults to the correction prompt.
+  final String? subtitle;
+
+  /// Header icon. Defaults to the correction edit glyph.
+  final IconData headerIcon;
+
   const CorrectionChooserSheet({
     super.key,
     required this.itemName,
     required this.options,
+    this.title,
+    this.subtitle,
+    this.headerIcon = Icons.edit_outlined,
   });
 
   @override
@@ -42,12 +55,12 @@ class CorrectionChooserSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.edit_outlined,
+                Icon(headerIcon,
                     color: theme.colorScheme.primary, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Ispravi stanje — $itemName',
+                    title ?? 'Ispravi stanje — $itemName',
                     style: theme.textTheme.titleLarge
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
@@ -60,7 +73,7 @@ class CorrectionChooserSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Šta želite ispraviti?',
+              subtitle ?? 'Šta želite ispraviti?',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.textTheme.bodyMedium?.color
                     ?.withValues(alpha: 0.75),
@@ -140,11 +153,17 @@ Future<void> showCorrectionChooser(
   BuildContext context, {
   required String itemName,
   required List<CorrectionOption> options,
+  String? title,
+  String? subtitle,
+  IconData headerIcon = Icons.edit_outlined,
 }) {
   return showAppModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => CorrectionChooserSheet(
       itemName: itemName,
+      title: title,
+      subtitle: subtitle,
+      headerIcon: headerIcon,
       options: options
           .map(
             (o) => CorrectionOption(
