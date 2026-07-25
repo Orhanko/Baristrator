@@ -64,11 +64,16 @@ how the drift became possible.
 /// (12, not 12.00), fractional values to at most 2 decimals.
 String formatQuantity(double value) {
   assert(value.isFinite, 'formatQuantity got a non-finite quantity: $value');
-  return value == value.roundToDouble()
-      ? value.toInt().toString()
-      : value.toStringAsFixed(2);
+  final fixed = value.toStringAsFixed(2);
+  // Drop trailing zeros, then a bare decimal point: 12.00 -> 12, 0.70 -> 0.7.
+  return fixed.replaceFirst(RegExp(r'\.?0+$'), '');
 }
 ```
+
+> **Correction (during implementation).** The first draft of this block used the
+> existing app idiom `toStringAsFixed(v % 1 == 0 ? 0 : 2)`, which renders `0.7` as `"0.70"` and so
+> contradicted the rule table above. The table is authoritative: trailing zeros are trimmed.
+> Consequence beyond §3.3 — sites already on the old idiom change from `0.70` to `0.7`.
 
 - **What it does:** turns a quantity into its display string.
 - **How you use it:** `formatQuantity(item.quantity)`.
@@ -91,7 +96,7 @@ conform rather than introducing a new convention.
 | `widgets/inventory_stock_correction_dialog.dart` | 2 | Replace idiom |
 | `widgets/shift_start_snapshot_correction_dialog.dart` | 2 | Replace idiom |
 | `widgets/manager_sale_correction_dialog.dart` | 1 | Replace idiom |
-| `widgets/quantity_stepper_field.dart` | 1 | Replace idiom |
+| ~~`widgets/quantity_stepper_field.dart`~~ | 1 | **Excluded — see §3.4b** |
 | `screens/manager/tabs/add_inventory_item_form.dart` | 1 | Replace idiom |
 | `utils/sale_correction_inventory_sync.dart` | 1 | Replace idiom |
 
@@ -114,6 +119,22 @@ These stay on fixed 2-decimal currency formatting (`3.50 KM`, never `3.5 KM`):
 The helper is named `formatQuantity`, not `formatNumber`, to keep this boundary enforceable by
 reading the call site.
 
+### 3.4b Also excluded — `formatQuantityValue` (found during implementation)
+
+`quantity_stepper_field.dart:157` matches the idiom textually but is a **different rule**:
+
+```dart
+String formatQuantityValue(double value, double stepQty) =>
+    value.toStringAsFixed(stepQty % 1 == 0 ? 0 : 2);
+```
+
+Precision comes from the **step**, not the value. That is deliberate: with `stepQty = 0.25` the
+field reads `0.25 → 0.50 → 0.75 → 1.00`, so the digit count stays fixed as the user taps +/−.
+Under `formatQuantity` it would read `0.25 → 0.5 → 0.75 → 1`, jittering on every tap.
+
+All 8 of its callers write into a `TextEditingController` — it formats *input*, not display.
+Left unchanged.
+
 ### 3.5 One layout guard
 
 Widening 1→2 decimals lengthens the total-badge string. It renders in a **fixed 76px box** at
@@ -123,6 +144,11 @@ text scaling clips much sooner.
 
 Wrap the value `Text` in `FittedBox(fit: BoxFit.scaleDown)` — the same guard `home_tab.dart:1876`
 already applies to its own quantity display. Existing pattern, not a new one.
+
+This guard ships **without a dedicated test**. Ellipsis is silent in Flutter — it raises no
+exception and `find.text` matches the widget's data whether or not it was clipped — so any test
+here would pass identically with and without the fix, which is test theatre. The three existing
+`StockOverviewTile` tests cover the rendering path.
 
 ## 4. Data flow
 

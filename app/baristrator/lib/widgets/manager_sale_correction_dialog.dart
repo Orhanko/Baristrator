@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../utils/format_quantity.dart';
 import '../utils/inventory_unit.dart';
 import '../utils/parse_decimal_input.dart';
 import 'app_button.dart';
@@ -67,8 +68,6 @@ class _ManagerSaleCorrectionDialogState
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  String _formatQty(double q) => q.toStringAsFixed(q % 1 == 0 ? 0 : 2);
-
   double? _inventoryDeltaForPreview(double correctedSold) {
     final saleDelta = correctedSold - widget.currentNetSold;
     if (saleDelta.abs() < 1e-12) return 0;
@@ -129,7 +128,7 @@ class _ManagerSaleCorrectionDialogState
               color: highlighted ? highlightValue : neutralValue,
             ),
             child: Text(
-              '${_formatQty(quantity)} $unit',
+              '${formatQuantity(quantity)} $unit',
               textAlign: TextAlign.center,
             ),
           ),
@@ -142,15 +141,15 @@ class _ManagerSaleCorrectionDialogState
     if (saleDelta.abs() < 1e-9) return null;
     final absSale = saleDelta.abs();
     final salePart = saleDelta < 0
-        ? 'Prodaja u smjeni se smanjuje za ${_formatQty(absSale)} ${inventoryUnitDisplayLabel(widget.unit)}.'
-        : 'Prodaja u smjeni se povećava za ${_formatQty(absSale)} ${inventoryUnitDisplayLabel(widget.unit)}.';
+        ? 'Prodaja u smjeni se smanjuje za ${formatQuantity(absSale)} ${inventoryUnitDisplayLabel(widget.unit)}.'
+        : 'Prodaja u smjeni se povećava za ${formatQuantity(absSale)} ${inventoryUnitDisplayLabel(widget.unit)}.';
     if (invDelta == null || invDelta.abs() < 1e-9) {
       return '$salePart Bez automatske promjene zaliha (jedinice se ne podudaraju).';
     }
     final absInv = invDelta.abs();
     final stockPart = invDelta > 0
-        ? 'Na stanje šanka se vraća ${_formatQty(absInv)} ${widget.barStockUnit}.'
-        : 'Sa stanja šanka se uklanja ${_formatQty(absInv)} ${widget.barStockUnit}.';
+        ? 'Na stanje šanka se vraća ${formatQuantity(absInv)} ${widget.barStockUnit}.'
+        : 'Sa stanja šanka se uklanja ${formatQuantity(absInv)} ${widget.barStockUnit}.';
     final shiftNote = saleDelta < 0
         ? ' Obračun smjene neće pokazivati višak prodaje.'
         : ' Obračun smjene će pokazivati ispravnu prodaju.';

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../utils/format_quantity.dart';
 import 'app_button.dart';
 import 'app_modal_bottom_sheet.dart';
 import 'app_text_field.dart';
@@ -45,7 +46,7 @@ class _ShiftStartSnapshotCorrectionDialogState
     super.initState();
     final cur = widget.currentStartQuantity;
     _qtyController = TextEditingController(
-      text: cur.toStringAsFixed(cur % 1 == 0 ? 0 : 2),
+      text: formatQuantity(cur),
     );
     _reasonController = TextEditingController();
   }
@@ -60,8 +61,6 @@ class _ShiftStartSnapshotCorrectionDialogState
   void _dismissKeyboard() {
     FocusManager.instance.primaryFocus?.unfocus();
   }
-
-  String _formatQty(double q) => q.toStringAsFixed(q % 1 == 0 ? 0 : 2);
 
   Widget _animatedQtyCard({
     required ThemeData theme,
@@ -110,7 +109,7 @@ class _ShiftStartSnapshotCorrectionDialogState
               color: highlighted ? highlightValue : neutralValue,
             ),
             child: Text(
-              '${_formatQty(quantity)} $unit',
+              '${formatQuantity(quantity)} $unit',
               textAlign: TextAlign.center,
             ),
           ),
@@ -123,15 +122,15 @@ class _ShiftStartSnapshotCorrectionDialogState
     if (startDelta.abs() < 1e-9) return null;
     final abs = startDelta.abs();
     final startPart = startDelta < 0
-        ? 'Početno stanje se smanjuje za ${_formatQty(abs)} ${widget.unit}.'
-        : 'Početno stanje se povećava za ${_formatQty(abs)} ${widget.unit}.';
+        ? 'Početno stanje se smanjuje za ${formatQuantity(abs)} ${widget.unit}.'
+        : 'Početno stanje se povećava za ${formatQuantity(abs)} ${widget.unit}.';
     final newBarStock = (widget.currentBarStockQuantity + startDelta)
         .clamp(0.0, double.infinity);
     final stockPart = startDelta < 0
-        ? 'Zalihe na šanku također padaju za ${_formatQty(abs)} ${widget.unit} '
-            '(nakon ispravke: ${_formatQty(newBarStock)} ${widget.unit}).'
-        : 'Zalihe na šanku rastu za ${_formatQty(abs)} ${widget.unit} '
-            '(nakon ispravke: ${_formatQty(newBarStock)} ${widget.unit}).';
+        ? 'Zalihe na šanku također padaju za ${formatQuantity(abs)} ${widget.unit} '
+            '(nakon ispravke: ${formatQuantity(newBarStock)} ${widget.unit}).'
+        : 'Zalihe na šanku rastu za ${formatQuantity(abs)} ${widget.unit} '
+            '(nakon ispravke: ${formatQuantity(newBarStock)} ${widget.unit}).';
     return '$startPart $stockPart '
         'Obračun smjene i usporedba sa zaposlenikom bit će točniji.';
   }
@@ -358,7 +357,7 @@ class _ShiftStartSnapshotCorrectionDialogState
               ),
               const SizedBox(height: 8),
               Text(
-                'Trenutno na šanku: ${_formatQty(widget.currentBarStockQuantity)} ${widget.unit}',
+                'Trenutno na šanku: ${formatQuantity(widget.currentBarStockQuantity)} ${widget.unit}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.textTheme.bodyMedium?.color
                       ?.withValues(alpha: 0.75),

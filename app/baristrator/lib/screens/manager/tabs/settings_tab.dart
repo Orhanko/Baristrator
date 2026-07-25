@@ -8,6 +8,7 @@ import '../../../bloc/stock_warning/stock_warning_cubit.dart';
 import '../../../models/inventory_item.dart';
 import '../../../models/stock_warning_threshold.dart';
 import '../../../services/manager_service.dart';
+import '../../../utils/format_quantity.dart';
 import '../../../utils/inventory_unit.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_modal_bottom_sheet.dart';
@@ -2021,12 +2022,12 @@ class _StockWarningScreenState extends State<_StockWarningScreen> {
         final existing = thresholdMap[unit];
         _minControllers[unit] = TextEditingController(
           text: existing != null && existing.lowStockMin > 0
-              ? _formatNumber(existing.lowStockMin)
+              ? formatQuantity(existing.lowStockMin)
               : '',
         );
         _maxControllers[unit] = TextEditingController(
           text: existing != null && existing.lowStockMax > 0
-              ? _formatNumber(existing.lowStockMax)
+              ? formatQuantity(existing.lowStockMax)
               : '',
         );
       }
@@ -2046,12 +2047,6 @@ class _StockWarningScreenState extends State<_StockWarningScreen> {
         );
       }
     }
-  }
-
-  String _formatNumber(double value) {
-    return value == value.roundToDouble()
-        ? value.toInt().toString()
-        : value.toStringAsFixed(2);
   }
 
   Future<void> _saveAll() async {

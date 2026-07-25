@@ -18,6 +18,7 @@ import '../../../widgets/app_bar_square_action.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/quantity_stepper_field.dart';
 import '../../../widgets/filter_sort_sheet.dart';
+import '../../../utils/format_quantity.dart';
 import '../../../utils/inventory_unit.dart';
 import '../../../utils/parse_decimal_input.dart';
 import '../../../utils/sale_correction_inventory_sync.dart';
@@ -960,7 +961,7 @@ class _HomeTabState extends State<HomeTab> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Ova ispravka bi dala negativne zalihe (${(liveQty + invDelta).toStringAsFixed(2)}). '
+              'Ova ispravka bi dala negativne zalihe (${formatQuantity(liveQty + invDelta)}). '
               'Smanjite ispravku početnog stanja ili prvo ispravite prodaju/zalihe.',
             ),
           ),
@@ -1890,8 +1891,7 @@ class _HomeTabState extends State<HomeTab> {
                                           CrossAxisAlignment.center,
                                       children: [
                                         Text(
-                                          displayQuantity.toStringAsFixed(
-                                              displayQuantity % 1 == 0 ? 0 : 2),
+                                          formatQuantity(displayQuantity),
                                           style: TextStyle(
                                             fontSize: valueFontSize,
                                             fontWeight: FontWeight.bold,
@@ -2013,7 +2013,7 @@ class _HomeTabState extends State<HomeTab> {
                                         scaffoldMessenger.showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              'Dodano ${quantityDiff.toStringAsFixed(quantityDiff % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)} u ${item.name}',
+                                              'Dodano ${formatQuantity(quantityDiff)} ${inventoryUnitDisplayLabel(item.unit)} u ${item.name}',
                                             ),
                                             backgroundColor: Colors.green,
                                           ),
@@ -2037,7 +2037,7 @@ class _HomeTabState extends State<HomeTab> {
                                         final msg = item.isLiquidSellable &&
                                                 serving != null
                                             ? '${((-quantityDiff) / serving.servingSize).round()}× ${serving.label} ${item.name}'
-                                            : 'Uklonjeno ${(-quantityDiff).toStringAsFixed((-quantityDiff) % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)} iz ${item.name}';
+                                            : 'Uklonjeno ${formatQuantity(-quantityDiff)} ${inventoryUnitDisplayLabel(item.unit)} iz ${item.name}';
                                         scaffoldMessenger.showSnackBar(
                                           SnackBar(
                                             content: Text(msg),
@@ -2416,7 +2416,7 @@ class _HomeTabState extends State<HomeTab> {
     required String unit,
     required bool highlight,
   }) {
-    final qtyText = quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2);
+    final qtyText = formatQuantity(quantity);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
@@ -2540,7 +2540,7 @@ class _HomeTabState extends State<HomeTab> {
         fromLocation == Location.bar && item.isLiquidSellable && stepQty > 0;
     final quantityController = TextEditingController(
       text: defaultQty != null
-          ? defaultQty.toStringAsFixed(defaultQty % 1 == 0 ? 0 : 2)
+          ? formatQuantity(defaultQty)
           : '',
     );
     final formKey = GlobalKey<FormState>();
@@ -2679,8 +2679,8 @@ class _HomeTabState extends State<HomeTab> {
                                   const SizedBox(height: 8),
                                   Text(
                                     hasChange
-                                        ? '${displayQty.toStringAsFixed(displayQty % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
-                                        : 'Trenutno: ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                        ? '${formatQuantity(displayQty)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
+                                        : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
                                     style: theme.textTheme.titleLarge?.copyWith(
                                       fontWeight: FontWeight.bold,
                                       color: hasChange
@@ -2731,13 +2731,13 @@ class _HomeTabState extends State<HomeTab> {
                             }
                             if (enforceBottleStep) {
                               if (qty < stepQty) {
-                                return 'Minimalno premještanje je ${stepQty.toStringAsFixed(stepQty % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}';
+                                return 'Minimalno premještanje je ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
                               }
                               final ratio = qty / stepQty;
                               final isMultiple =
                                   (ratio - ratio.round()).abs() < 0.0001;
                               if (!isMultiple) {
-                                return 'Premještanje mora biti višekratnik od ${stepQty.toStringAsFixed(stepQty % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}';
+                                return 'Premještanje mora biti višekratnik od ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
                               }
                             }
                             return null;
@@ -2843,7 +2843,7 @@ class _HomeTabState extends State<HomeTab> {
                                                             const SizedBox(
                                                                 height: 12),
                                                             Text(
-                                                              'Novi artikal će biti kreiran u ${toLocation == Location.bar ? 'šanku' : 'skladištu'} s količinom ${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}.',
+                                                              'Novi artikal će biti kreiran u ${toLocation == Location.bar ? 'šanku' : 'skladištu'} s količinom ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}.',
                                                             ),
                                                             const SizedBox(
                                                                 height: 8),
@@ -2947,7 +2947,7 @@ class _HomeTabState extends State<HomeTab> {
                                                         .showSnackBar(
                                                       SnackBar(
                                                         content: Text(
-                                                          'Uspješno premješteno ${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
+                                                          'Uspješno premješteno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
                                                         ),
                                                         backgroundColor:
                                                             Colors.green,
@@ -2982,7 +2982,7 @@ class _HomeTabState extends State<HomeTab> {
                                                       .showSnackBar(
                                                     SnackBar(
                                                       content: Text(
-                                                        'Uspješno premješteno ${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
+                                                        'Uspješno premješteno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
                                                       ),
                                                       backgroundColor:
                                                           Colors.green,
@@ -3041,7 +3041,7 @@ class _HomeTabState extends State<HomeTab> {
             : 1.0;
     final quantityController = TextEditingController(
       text: defaultQty != null
-          ? defaultQty.toStringAsFixed(defaultQty % 1 == 0 ? 0 : 2)
+          ? formatQuantity(defaultQty)
           : '',
     );
     final formKey = GlobalKey<FormState>();
@@ -3131,8 +3131,8 @@ class _HomeTabState extends State<HomeTab> {
                                   const SizedBox(height: 8),
                                   Text(
                                     hasChange
-                                        ? '${previewQty.toStringAsFixed(previewQty % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)} nakon dodavanja'
-                                        : 'Trenutno: ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                        ? '${formatQuantity(previewQty)} ${inventoryUnitDisplayLabel(item.unit)} nakon dodavanja'
+                                        : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
                                     style: theme.textTheme.titleLarge?.copyWith(
                                       fontWeight: FontWeight.bold,
                                       color: hasChange
@@ -3253,7 +3253,7 @@ class _HomeTabState extends State<HomeTab> {
                                               .showSnackBar(
                                             SnackBar(
                                               content: Text(
-                                                'Uspješno dodano ${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                                'Uspješno dodano ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
                                               ),
                                               backgroundColor: Colors.green,
                                             ),
@@ -3289,7 +3289,7 @@ class _HomeTabState extends State<HomeTab> {
         item.isLiquidSellable && servingStep != null && servingStep > 0;
     final quantityController = TextEditingController(
       text: item.isLiquidSellable && servingStep != null
-          ? servingStep.toStringAsFixed(servingStep % 1 == 0 ? 0 : 2)
+          ? formatQuantity(servingStep)
           : '',
     );
     final formKey = GlobalKey<FormState>();
@@ -3379,8 +3379,8 @@ class _HomeTabState extends State<HomeTab> {
                                   const SizedBox(height: 8),
                                   Text(
                                     hasChange
-                                        ? '${remainingQty.toStringAsFixed(remainingQty % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
-                                        : 'Trenutno: ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                        ? '${formatQuantity(remainingQty)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
+                                        : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
                                     style: theme.textTheme.titleLarge?.copyWith(
                                       fontWeight: FontWeight.bold,
                                       color: hasChange
@@ -3431,13 +3431,13 @@ class _HomeTabState extends State<HomeTab> {
                             }
                             if (enforceServingStep) {
                               if (qty < stepQty) {
-                                return 'Minimalno uklanjanje je ${stepQty.toStringAsFixed(stepQty % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}';
+                                return 'Minimalno uklanjanje je ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
                               }
                               final ratio = qty / stepQty;
                               final isMultiple =
                                   (ratio - ratio.round()).abs() < 0.0001;
                               if (!isMultiple) {
-                                return 'Uklanjanje mora biti višekratnik od ${stepQty.toStringAsFixed(stepQty % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}';
+                                return 'Uklanjanje mora biti višekratnik od ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
                               }
                             }
                             return null;
@@ -3490,7 +3490,7 @@ class _HomeTabState extends State<HomeTab> {
                                                     .showSnackBar(
                                                   SnackBar(
                                                     content: Text(
-                                                      'Uspješno uklonjeno ${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                                      'Uspješno uklonjeno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
                                                     ),
                                                     backgroundColor:
                                                         Colors.green,

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../bloc/inventory/inventory_cubit.dart';
 import '../../../bloc/inventory/inventory_state.dart';
 import '../../../models/inventory_item.dart';
+import '../../../utils/format_quantity.dart';
 import '../../../utils/inventory_unit.dart';
 import '../../../utils/parse_decimal_input.dart';
 import '../../../widgets/app_button.dart';
@@ -186,7 +187,7 @@ class _AddInventoryItemFormState extends State<AddInventoryItemForm> {
           final p = parseDecimalInput(d.priceController.text);
           final label = d.labelController.text.trim().isNotEmpty
               ? d.labelController.text.trim()
-              : '${size.toStringAsFixed(size % 1 == 0 ? 0 : 2)} L';
+              : '${formatQuantity(size)} L';
           return (label: label, servingSize: size, price: p);
         }).toList();
       }

@@ -1,6 +1,7 @@
 import '../bloc/inventory/inventory_cubit.dart';
 import '../bloc/inventory/inventory_state.dart';
 import '../models/inventory_item.dart';
+import 'format_quantity.dart';
 import 'inventory_unit.dart';
 import 'user_facing_error.dart';
 import 'package:intl/intl.dart';
@@ -87,7 +88,7 @@ double? inventoryDeltaForShiftSaleAdjustment({
   if (invDelta < -1e-12 && item.quantity < -invDelta - 1e-9) {
     return (
       error:
-          'Nema dovoljno zaliha (${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 2)} ${inventoryUnitDisplayLabel(item.unit)}).',
+          'Nema dovoljno zaliha (${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}).',
       invDelta: 0.0,
       blocksSaleAdjustment: true,
     );

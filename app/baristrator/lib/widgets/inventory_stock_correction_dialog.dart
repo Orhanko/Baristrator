@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../utils/format_quantity.dart';
 import '../utils/inventory_unit.dart';
 import '../utils/parse_decimal_input.dart';
 import 'app_button.dart';
@@ -52,7 +53,7 @@ class _InventoryStockCorrectionDialogState
     final initial =
         widget.enforceServingStep && widget.stepQty > 0 ? widget.stepQty : 1.0;
     _qtyController = TextEditingController(
-      text: initial.toStringAsFixed(initial % 1 == 0 ? 0 : 2),
+      text: formatQuantity(initial),
     );
     _reasonController = TextEditingController();
   }
@@ -68,8 +69,6 @@ class _InventoryStockCorrectionDialogState
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  String _formatQty(double q) => q.toStringAsFixed(q % 1 == 0 ? 0 : 2);
-
   String? _validateQuantity(String? value) {
     if (value == null || value.isEmpty) {
       return 'Unesite količinu';
@@ -83,12 +82,12 @@ class _InventoryStockCorrectionDialogState
     }
     if (widget.enforceServingStep) {
       if (qty < widget.stepQty) {
-        return 'Minimalno uklanjanje je ${_formatQty(widget.stepQty)} ${inventoryUnitDisplayLabel(widget.unit)}';
+        return 'Minimalno uklanjanje je ${formatQuantity(widget.stepQty)} ${inventoryUnitDisplayLabel(widget.unit)}';
       }
       final ratio = qty / widget.stepQty;
       final isMultiple = (ratio - ratio.round()).abs() < 0.0001;
       if (!isMultiple) {
-        return 'Količina mora biti višekratnik od ${_formatQty(widget.stepQty)} ${inventoryUnitDisplayLabel(widget.unit)}';
+        return 'Količina mora biti višekratnik od ${formatQuantity(widget.stepQty)} ${inventoryUnitDisplayLabel(widget.unit)}';
       }
     }
     return null;
@@ -198,8 +197,8 @@ class _InventoryStockCorrectionDialogState
                           const SizedBox(height: 8),
                           Text(
                             hasChange
-                                ? '${_formatQty(remainingQty)} $unitLabel nakon ispravke'
-                                : '${_formatQty(widget.currentQuantity)} $unitLabel',
+                                ? '${formatQuantity(remainingQty)} $unitLabel nakon ispravke'
+                                : '${formatQuantity(widget.currentQuantity)} $unitLabel',
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: hasChange
