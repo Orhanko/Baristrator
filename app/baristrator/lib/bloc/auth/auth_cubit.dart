@@ -239,6 +239,14 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Re-runs the role check after an [AuthConnectionError]. The session was
+  /// never cleared, so this needs no credentials.
+  Future<void> retryRoleCheck() async {
+    if (isClosed) return;
+    emit(AuthLoading());
+    await _checkUserRole();
+  }
+
   Future<Map<String, dynamic>?> _getManagerInfo(String userId) async {
     try {
       // Get manager membership

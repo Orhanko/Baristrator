@@ -91,3 +91,15 @@ class AuthAccountDeleted extends AuthState {
   @override
   List<Object?> get props => [message];
 }
+
+/// The app could not get an answer about the user's role. Deliberately
+/// separate from [AuthError]: the session is kept, so the user retries instead
+/// of signing in again.
+class AuthConnectionError extends AuthState {
+  final String message;
+
+  const AuthConnectionError(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}

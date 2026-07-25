@@ -13,6 +13,7 @@ import 'screens/reset_password_recovery_screen.dart';
 import 'screens/admin_dashboard.dart';
 import 'screens/manager/manager_dashboard.dart';
 import 'screens/employee/employee_dashboard.dart';
+import 'screens/connection_error_screen.dart';
 
 /// Shared startup: initializes Supabase then runs the app.
 Future<void> runBaristrator({
@@ -145,6 +146,10 @@ class AuthWrapper extends StatelessWidget {
 
         if (state is auth.AuthMustChangePassword) {
           return ForceChangePasswordScreen(state: state);
+        }
+
+        if (state is auth.AuthConnectionError) {
+          return ConnectionErrorScreen(message: state.message);
         }
 
         if (state is auth.AuthAuthenticated) {
