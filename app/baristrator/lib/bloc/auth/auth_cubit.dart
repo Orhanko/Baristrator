@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,14 +9,19 @@ import '../../utils/user_facing_error.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
-  final SupabaseClient _supabase = Supabase.instance.client;
-  final AdminService _adminService = AdminService();
+  final SupabaseClient _supabase;
+  final AdminService _adminService;
   RealtimeChannel? _venueChannel;
   RealtimeChannel? _employeeLogoutChannel;
   /// Gotrue auth state stream (type name clashes with local [AuthState]).
   StreamSubscription? _authStateSubscription;
 
-  AuthCubit() : super(AuthInitial()) {
+  /// [supabase] and [adminService] default to the app-wide instances; tests
+  /// inject fakes to drive startup without a live backend.
+  AuthCubit({SupabaseClient? supabase, AdminService? adminService})
+      : _supabase = supabase ?? Supabase.instance.client,
+        _adminService = adminService ?? AdminService(),
+        super(AuthInitial()) {
     _authStateSubscription =
         _supabase.auth.onAuthStateChange.listen((authState) {
       if (authState.event == AuthChangeEvent.passwordRecovery &&
@@ -60,14 +64,14 @@ class AuthCubit extends Cubit<AuthState> {
     }
 
     // Allow passwordRecovery listener to emit before routing to dashboard.
+    // Recovery is driven solely by the gotrue event: its stream is a
+    // BehaviorSubject, so a deep link handled before this cubit subscribed is
+    // still replayed to us. Deriving recovery from the session itself is wrong
+    // — updateUser leaves the recovery-minted access token (and its
+    // `amr: recovery` claim) in place, and supabase_flutter persists it, so a
+    // completed reset would otherwise re-open this flow on every cold start.
     await Future<void>.delayed(Duration.zero);
     if (!isClosed && state is AuthPasswordRecovery) {
-      return;
-    }
-    if (!isClosed &&
-        _sessionIndicatesPasswordRecovery(_supabase.auth.currentSession)) {
-      final u = _supabase.auth.currentUser;
-      if (u != null) emit(AuthPasswordRecovery(user: u));
       return;
     }
 
@@ -421,38 +425,6 @@ class AuthCubit extends Cubit<AuthState> {
         emit(AuthError(message));
       }
     }
-  }
-
-  static Map<String, dynamic>? _decodeJwtPayload(String jwt) {
-    try {
-      final parts = jwt.split('.');
-      if (parts.length < 2) return null;
-      var normalized = parts[1];
-      final mod = normalized.length % 4;
-      if (mod == 1) return null;
-      if (mod == 2) {
-        normalized += '==';
-      } else if (mod == 3) {
-        normalized += '=';
-      }
-      normalized = normalized.replaceAll('-', '+').replaceAll('_', '/');
-      final jsonStr = utf8.decode(base64.decode(normalized));
-      return jsonDecode(jsonStr) as Map<String, dynamic>;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// Recovery sessions include `amr` with `method: recovery` before the user sets a new password.
-  static bool _sessionIndicatesPasswordRecovery(Session? session) {
-    if (session == null) return false;
-    final payload = _decodeJwtPayload(session.accessToken);
-    final amr = payload?['amr'];
-    if (amr is! List<dynamic>) return false;
-    for (final e in amr) {
-      if (e is Map && e['method'] == 'recovery') return true;
-    }
-    return false;
   }
 
   static String _loginErrorMessage(Object e) {
