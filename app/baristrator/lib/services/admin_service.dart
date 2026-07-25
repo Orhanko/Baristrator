@@ -58,29 +58,21 @@ class AdminService {
   }
 
   /// Check if current user is system admin
+  /// Throws if the query cannot be answered. Callers must not read a thrown
+  /// exception as "not an admin" — that is what logged users out on a blip.
   Future<bool> isSystemAdmin() async {
-    try {
-      print('AdminService: Checking if system admin...');
-      final userId = _supabase.auth.currentUser?.id;
-      if (userId == null) {
-        print('AdminService: No current user');
-        return false;
-      }
-
-      print('AdminService: Querying system_admins for user: $userId');
-      final response = await _supabase
-          .from('system_admins')
-          .select('id')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-      final isAdmin = response != null;
-      print('AdminService: Is admin: $isAdmin');
-      return isAdmin;
-    } catch (e) {
-      print('AdminService: Error checking system admin: $e');
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) {
       return false;
     }
+
+    final response = await _supabase
+        .from('system_admins')
+        .select('id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    return response != null;
   }
 
   /// Create a new manager for a venue (system admin only)

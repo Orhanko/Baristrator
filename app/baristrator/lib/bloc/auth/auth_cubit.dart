@@ -11,16 +11,22 @@ import 'auth_state.dart';
 class AuthCubit extends Cubit<AuthState> {
   final SupabaseClient _supabase;
   final AdminService _adminService;
+  final Duration _retryDelay;
   RealtimeChannel? _venueChannel;
   RealtimeChannel? _employeeLogoutChannel;
   /// Gotrue auth state stream (type name clashes with local [AuthState]).
   StreamSubscription? _authStateSubscription;
 
   /// [supabase] and [adminService] default to the app-wide instances; tests
-  /// inject fakes to drive startup without a live backend.
-  AuthCubit({SupabaseClient? supabase, AdminService? adminService})
-      : _supabase = supabase ?? Supabase.instance.client,
+  /// inject fakes to drive startup without a live backend. [retryDelay] exists
+  /// so tests need not wait on the real pause between attempts.
+  AuthCubit({
+    SupabaseClient? supabase,
+    AdminService? adminService,
+    Duration retryDelay = const Duration(milliseconds: 400),
+  })  : _supabase = supabase ?? Supabase.instance.client,
         _adminService = adminService ?? AdminService(),
+        _retryDelay = retryDelay,
         super(AuthInitial()) {
     _authStateSubscription =
         _supabase.auth.onAuthStateChange.listen((authState) {
@@ -115,7 +121,10 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  Future<void> _checkUserRole() async {
+  /// [allowRetry] is false on the recursive call below, so one failed check is
+  /// retried at most once. It is a parameter rather than a field so it cannot
+  /// go stale and silently disable the retry later in the app's life.
+  Future<void> _checkUserRole({bool allowRetry = true}) async {
     try {
       final user = _supabase.auth.currentUser;
       if (user == null) {
@@ -234,9 +243,39 @@ class AuthCubit extends Cubit<AuthState> {
       await logout();
       emit(const AuthError('Access denied: No valid role found'));
     } catch (e) {
-      print('AuthCubit: Error checking user role: $e');
-      emit(AuthError('Error checking user role: ${e.toString()}'));
+      // We could not get an answer. Never read that as "no role": the session
+      // is still good, so retry once and then let the user decide.
+      if (allowRetry) {
+        if (_isExpiredSessionError(e)) {
+          // A refresh is what actually fixes this one.
+          await _ensureValidSession();
+        } else {
+          await Future<void>.delayed(_retryDelay);
+        }
+        await _checkUserRole(allowRetry: false);
+        return;
+      }
+      _emitLookupUnavailable();
     }
+  }
+
+  /// True when [e] means the access token is no longer good. Mirrors the
+  /// mapping already used in `user_facing_error.dart`.
+  static bool _isExpiredSessionError(Object e) {
+    final text = e.toString().toLowerCase();
+    return text.contains('jwt expired') ||
+        text.contains('invalid jwt') ||
+        text.contains('pgrst301');
+  }
+
+  /// Deliberately does not sign out: [_ensureValidSession] returns false on a
+  /// dead network as readily as on a revoked session, so signing out here
+  /// would recreate the very bug this replaced.
+  void _emitLookupUnavailable() {
+    if (isClosed) return;
+    emit(const AuthConnectionError(
+      'Nije moguće provjeriti vaš pristup. Provjerite internet vezu i pokušajte ponovo.',
+    ));
   }
 
   /// Re-runs the role check after an [AuthConnectionError]. The session was
@@ -247,76 +286,71 @@ class AuthCubit extends Cubit<AuthState> {
     await _checkUserRole();
   }
 
+  /// Returns `null` only when there is genuinely no manager membership.
+  /// Query failures throw, so [_checkUserRole] can tell them apart — reading a
+  /// thrown error as "not a manager" is what logged users out on a blip.
   Future<Map<String, dynamic>?> _getManagerInfo(String userId) async {
-    try {
-      // Get manager membership
-      final membershipResponse = await _supabase
-          .from('memberships')
-          .select('venue_id')
-          .eq('user_id', userId)
-          .eq('role', 'manager')
-          .eq('active', true)
-          .maybeSingle();
+    // Get manager membership
+    final membershipResponse = await _supabase
+        .from('memberships')
+        .select('venue_id')
+        .eq('user_id', userId)
+        .eq('role', 'manager')
+        .eq('active', true)
+        .maybeSingle();
 
-      if (membershipResponse == null) {
-        return null;
-      }
-
-      final venueId = membershipResponse['venue_id'] as String;
-
-      // Get venue info
-      final venueResponse = await _supabase
-          .from('venues')
-          .select('name, active')
-          .eq('id', venueId)
-          .single();
-
-      return <String, dynamic>{
-        'venue_id': venueId,
-        'venue_name': venueResponse['name'] as String,
-        'venue_active': venueResponse['active'] as bool,
-      };
-    } catch (e) {
-      print('Error fetching manager info: $e');
+    if (membershipResponse == null) {
       return null;
     }
+
+    final venueId = membershipResponse['venue_id'] as String;
+
+    // Get venue info
+    final venueResponse = await _supabase
+        .from('venues')
+        .select('name, active')
+        .eq('id', venueId)
+        .single();
+
+    return <String, dynamic>{
+      'venue_id': venueId,
+      'venue_name': venueResponse['name'] as String,
+      'venue_active': venueResponse['active'] as bool,
+    };
   }
 
+  /// Returns `null` only when there is genuinely no employee membership.
+  /// Query failures throw, so [_checkUserRole] can tell them apart.
   Future<Map<String, dynamic>?> _getEmployeeInfo(String userId) async {
-    try {
-      // Get employee membership
-      final membershipResponse = await _supabase
-          .from('memberships')
-          .select('venue_id, employee_name')
-          .eq('user_id', userId)
-          .eq('role', 'employee')
-          .eq('active', true)
-          .maybeSingle();
+    // Get employee membership
+    final membershipResponse = await _supabase
+        .from('memberships')
+        .select('venue_id, employee_name')
+        .eq('user_id', userId)
+        .eq('role', 'employee')
+        .eq('active', true)
+        .maybeSingle();
 
-      if (membershipResponse == null) {
-        return null;
-      }
-
-      final venueId = membershipResponse['venue_id'] as String;
-      final employeeName = membershipResponse['employee_name'] as String?;
-
-      // Get venue info
-      final venueResponse = await _supabase
-          .from('venues')
-          .select('name, active')
-          .eq('id', venueId)
-          .single();
-
-      return <String, dynamic>{
-        'venue_id': venueId,
-        'venue_name': venueResponse['name'] as String,
-        'venue_active': venueResponse['active'] as bool,
-        if (employeeName != null) 'employee_name': employeeName,
-      };
-    } catch (e) {
-      print('Error fetching employee info: $e');
+    if (membershipResponse == null) {
       return null;
     }
+
+    final venueId = membershipResponse['venue_id'] as String;
+    final employeeName = membershipResponse['employee_name'] as String?;
+
+    // Get venue info
+    final venueResponse = await _supabase
+        .from('venues')
+        .select('name, active')
+        .eq('id', venueId)
+        .single();
+
+    return <String, dynamic>{
+      'venue_id': venueId,
+      'venue_name': venueResponse['name'] as String,
+      'venue_active': venueResponse['active'] as bool,
+      if (employeeName != null) 'employee_name': employeeName,
+    };
   }
 
   void _subscribeToVenueChanges(String venueId) {
