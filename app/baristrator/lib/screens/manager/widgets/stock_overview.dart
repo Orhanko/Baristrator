@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/inventory_item.dart';
 import '../../../models/stock_warning_threshold.dart';
+import '../../../utils/format_quantity.dart';
 
 /// Bar vs storage tints used on overview badges; legend uses the same values.
 class StockOverviewLocationColors {
@@ -183,9 +184,7 @@ class StockOverviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final totalStr = total == total.roundToDouble()
-        ? total.toInt().toString()
-        : total.toStringAsFixed(1);
+    final totalStr = formatQuantity(total);
 
     final bool isCritical = threshold != null && threshold!.isCritical(total);
     final bool isLowStock =
@@ -312,9 +311,6 @@ class CombinedLocationBadge extends StatelessWidget {
     required this.unit,
   });
 
-  String _format(double value) =>
-      value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1);
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -342,7 +338,7 @@ class CombinedLocationBadge extends StatelessWidget {
                     color: StockOverviewLocationColors.barFill,
                   ),
                   child: Text(
-                    '${_format(barQuantity)} $unit',
+                    '${formatQuantity(barQuantity)} $unit',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: StockOverviewLocationColors.barForeground,
                         ),
@@ -362,7 +358,7 @@ class CombinedLocationBadge extends StatelessWidget {
                     color: StockOverviewLocationColors.storageFill,
                   ),
                   child: Text(
-                    '${_format(storageQuantity)} $unit',
+                    '${formatQuantity(storageQuantity)} $unit',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: StockOverviewLocationColors.storageForeground,
                         ),
