@@ -2443,11 +2443,9 @@ class _HomeTabState extends State<HomeTab> {
             : 1.0;
     final enforceBottleStep =
         fromLocation == Location.bar && item.isLiquidSellable && stepQty > 0;
-    final quantityController = TextEditingController(
-      text: defaultQty != null
-          ? defaultQty.toStringAsFixed(defaultQty % 1 == 0 ? 0 : 2)
-          : '',
-    );
+    // Opens empty: a prefilled amount is as likely to be wrong as right, and
+    // a wrong one that gets confirmed is worse than typing the real number.
+    final quantityController = TextEditingController();
     final formKey = GlobalKey<FormState>();
     final parentContext = context;
     final isBarToStorage =
@@ -2944,11 +2942,9 @@ class _HomeTabState extends State<HomeTab> {
         (item.isLiquidSellable && defaultQty != null && defaultQty > 0)
             ? defaultQty
             : 1.0;
-    final quantityController = TextEditingController(
-      text: defaultQty != null
-          ? defaultQty.toStringAsFixed(defaultQty % 1 == 0 ? 0 : 2)
-          : '',
-    );
+    // Opens empty: a prefilled amount is as likely to be wrong as right, and
+    // a wrong one that gets confirmed is worse than typing the real number.
+    final quantityController = TextEditingController();
     final formKey = GlobalKey<FormState>();
     final parentContext = context;
 
@@ -3192,11 +3188,8 @@ class _HomeTabState extends State<HomeTab> {
             : 1.0;
     final enforceServingStep =
         item.isLiquidSellable && servingStep != null && servingStep > 0;
-    final quantityController = TextEditingController(
-      text: item.isLiquidSellable && servingStep != null
-          ? servingStep.toStringAsFixed(servingStep % 1 == 0 ? 0 : 2)
-          : '',
-    );
+    // Opens empty — see the note in _showMoveStockModal.
+    final quantityController = TextEditingController();
     final formKey = GlobalKey<FormState>();
     final parentContext = context;
 
