@@ -404,7 +404,14 @@ class AuthCubit extends Cubit<AuthState> {
     final previousState =
         state is AuthPasswordRecovery ? state as AuthPasswordRecovery : null;
     try {
-      emit(AuthLoading());
+      if (previousState != null) {
+        emit(AuthPasswordRecovery(
+          user: previousState.user,
+          isSubmitting: true,
+        ));
+      } else {
+        emit(AuthLoading());
+      }
       await _supabase.auth.updateUser(
         UserAttributes(password: newPassword),
       );
