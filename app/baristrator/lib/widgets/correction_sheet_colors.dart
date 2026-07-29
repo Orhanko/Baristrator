@@ -47,6 +47,47 @@ class CorrectionSheetColors {
   }
 }
 
+/// Per-row colours for the three corrections in the "Ispravi stanje" chooser.
+///
+/// The hues sit roughly 125° apart so no two rows read as the same colour —
+/// the previous amber/orange pair was 2° apart — and each tint clears WCAG AA
+/// (4.5:1) against its own theme's sheet background, which the old
+/// `Colors.purple` did not on dark (2.6:1).
+class CorrectionOptionPalette {
+  const CorrectionOptionPalette({
+    required this.stock,
+    required this.sale,
+    required this.startSnapshot,
+  });
+
+  /// Stock wrongly added to the bar.
+  final Color stock;
+
+  /// Sale recorded incorrectly during the shift.
+  final Color sale;
+
+  /// Opening quantity of the shift was wrong.
+  final Color startSnapshot;
+
+  factory CorrectionOptionPalette.of(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (isDark) {
+      return const CorrectionOptionPalette(
+        stock: Color(0xFFFFB74D),
+        sale: Color(0xFF4DD0E1),
+        startSnapshot: Color(0xFFCE93D8),
+      );
+    }
+
+    return const CorrectionOptionPalette(
+      stock: Color(0xFFBF360C),
+      sale: Color(0xFF006064),
+      startSnapshot: Color(0xFF7B1FA2),
+    );
+  }
+}
+
 /// Info banner using [CorrectionSheetColors] (readable in light and dark mode).
 class CorrectionInfoBanner extends StatelessWidget {
   const CorrectionInfoBanner({

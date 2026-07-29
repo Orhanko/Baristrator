@@ -25,6 +25,7 @@ import '../../../utils/shift_sale_row_match.dart';
 import '../../../utils/user_facing_error.dart';
 import '../../../widgets/app_modal_bottom_sheet.dart';
 import '../../../widgets/correction_chooser.dart';
+import '../../../widgets/correction_sheet_colors.dart';
 import '../../../widgets/app_bar_location_toggle.dart';
 import '../../../widgets/segmented_toggle.dart';
 import '../../../widgets/inventory_stock_correction_dialog.dart';
@@ -2276,11 +2277,12 @@ class _HomeTabState extends State<HomeTab> {
     required bool showSaleCorrection,
     required bool showStartSnapshotCorrection,
   }) {
+    final palette = CorrectionOptionPalette.of(context);
     final options = <CorrectionOption>[
       if (showStockCorrection)
         CorrectionOption(
           icon: Icons.inventory_2_outlined,
-          color: Colors.amber.shade800,
+          color: palette.stock,
           title: 'Pogrešno evidentirana zaliha',
           description:
               'Nabavka je unesena pogrešno. '
@@ -2290,7 +2292,7 @@ class _HomeTabState extends State<HomeTab> {
       if (showSaleCorrection)
         CorrectionOption(
           icon: Icons.edit_note,
-          color: Colors.orange,
+          color: palette.sale,
           title: 'Pogrešno evidentirana prodaja',
           description:
               'Prodano je više ili manje nego što je zabilježeno u ovoj smjeni.',
@@ -2299,7 +2301,7 @@ class _HomeTabState extends State<HomeTab> {
       if (showStartSnapshotCorrection)
         CorrectionOption(
           icon: Icons.history_toggle_off,
-          color: Colors.purple,
+          color: palette.startSnapshot,
           title: 'Početno stanje je bilo pogrešno',
           description: 'Količina na otvaranju smjene nije bila tačna.',
           onSelected: () => _onManagerStartSnapshotCorrection(context, item),
