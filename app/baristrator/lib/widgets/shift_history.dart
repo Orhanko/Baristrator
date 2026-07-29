@@ -1480,7 +1480,7 @@ class ClosedShiftDetailContent extends StatelessWidget {
                 final inventoryItemId =
                     item['inventory_item_id'] as String? ?? '';
                 final qtyLabel =
-                    '${sold.toStringAsFixed(sold % 1 == 0 ? 0 : 1)} x ${price.toStringAsFixed(2)}';
+                    '${sold.toStringAsFixed(sold % 1 == 0 ? 0 : 1)} × ${price.toStringAsFixed(2)}';
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Row(
@@ -1702,6 +1702,8 @@ Future<void> _showManagerSaleCorrectionDialog(
     unit: unit,
     currentNetSold: currentNetSold,
     barStockUnit: barStockUnit,
+    // Every caller here corrects a shift that has already been closed.
+    isActiveShift: false,
     inventoryServingSize: inventoryServingSize,
   );
   if (result == null) return;

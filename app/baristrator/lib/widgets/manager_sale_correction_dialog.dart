@@ -27,6 +27,11 @@ class ManagerSaleCorrectionDialog extends StatefulWidget {
   final String barStockUnit;
   final double? inventoryServingSize;
 
+  /// Whether the shift being corrected is the one currently running. The
+  /// same sheet corrects a closed shift from the shift history, where copy
+  /// about "the active shift" would be plainly wrong.
+  final bool isActiveShift;
+
   const ManagerSaleCorrectionDialog({
     super.key,
     required this.itemName,
@@ -34,6 +39,7 @@ class ManagerSaleCorrectionDialog extends StatefulWidget {
     required this.unit,
     required this.currentNetSold,
     required this.barStockUnit,
+    required this.isActiveShift,
     this.inventoryServingSize,
   });
 
@@ -69,6 +75,26 @@ class _ManagerSaleCorrectionDialogState
 
   String _formatQty(double q) => q.toStringAsFixed(q % 1 == 0 ? 0 : 2);
 
+  /// True when a sale of this item is counted in servings (e.g. 0.05 L
+  /// measures poured out of a litre bottle) rather than whole units.
+  bool get _isServing =>
+      widget.inventoryServingSize != null && widget.inventoryServingSize! > 0;
+
+  /// "2 × 0.05 L" for servings, "3 kom" for whole units. Without the ×, a
+  /// count next to a serving label reads as one number ("2 0.05 L").
+  String _qtyLabel(double q) => _isServing
+      ? '${_formatQty(q)} × ${widget.unit}'
+      : '${_formatQty(q)} ${inventoryUnitDisplayLabel(widget.unit)}';
+
+  String _moneyLabel(double q) => '${(q * widget.price).toStringAsFixed(2)} KM';
+
+  /// Spells out what the typed count amounts to, so a manager entering "5"
+  /// for a 0.05 L item can see it means a quarter litre and not five.
+  String _entryEcho(double q) => _isServing
+      ? '= ${_formatQty(q * widget.inventoryServingSize!)} '
+          '${widget.barStockUnit} · ${_moneyLabel(q)}'
+      : '= ${_moneyLabel(q)}';
+
   double? _inventoryDeltaForPreview(double correctedSold) {
     final saleDelta = correctedSold - widget.currentNetSold;
     if (saleDelta.abs() < 1e-12) return 0;
@@ -86,7 +112,6 @@ class _ManagerSaleCorrectionDialogState
     required ThemeData theme,
     required String label,
     required double quantity,
-    required String unit,
     required bool highlighted,
     required Color neutralBorder,
     required Color neutralBackground,
@@ -129,7 +154,22 @@ class _ManagerSaleCorrectionDialogState
               color: highlighted ? highlightValue : neutralValue,
             ),
             child: Text(
-              '${_formatQty(quantity)} $unit',
+              _qtyLabel(quantity),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 2),
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeInOut,
+            style: theme.textTheme.bodySmall!.copyWith(
+              fontWeight: FontWeight.w600,
+              color: highlighted
+                  ? highlightValue.withValues(alpha: 0.85)
+                  : theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.75),
+            ),
+            child: Text(
+              _moneyLabel(quantity),
               textAlign: TextAlign.center,
             ),
           ),
@@ -241,8 +281,11 @@ class _ManagerSaleCorrectionDialogState
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Zaposlenik je u aktivnoj smjeni možda unio pogrešan broj prodanih komada. '
-                        'Ispravite ukupnu prodaju na stvarnu vrijednost, u suprotnom će obračun smjene biti pogrešan i stanje šanka se neće poklapati sa stvarnim stanjem.',
+                        widget.isActiveShift
+                            ? 'Zaposlenik je u aktivnoj smjeni možda unio pogrešan broj prodanih komada. '
+                                'Ispravite ukupnu prodaju na stvarnu vrijednost, u suprotnom će obračun smjene biti pogrešan i stanje šanka se neće poklapati sa stvarnim stanjem.'
+                            : 'Zaposlenik je u ovoj smjeni možda unio pogrešan broj prodanih komada. '
+                                'Ispravite ukupnu prodaju na stvarnu vrijednost — obračun te smjene i stanje šanka se ispravljaju za istu razliku.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           height: 1.4,
                           color: colors.infoForeground,
@@ -279,6 +322,15 @@ class _ManagerSaleCorrectionDialogState
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Cijena: ${widget.price.toStringAsFixed(2)} KM / '
+                        '${inventoryUnitDisplayLabel(widget.unit)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.textTheme.bodyMedium?.color
+                              ?.withValues(alpha: 0.75),
+                        ),
+                      ),
                       const SizedBox(height: 10),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -288,7 +340,6 @@ class _ManagerSaleCorrectionDialogState
                               theme: theme,
                               label: 'Zabilježeno u smjeni',
                               quantity: widget.currentNetSold,
-                              unit: widget.unit,
                               highlighted: false,
                               neutralBorder: neutralBorder,
                               neutralBackground: neutralBackground,
@@ -317,7 +368,6 @@ class _ManagerSaleCorrectionDialogState
                               theme: theme,
                               label: 'Ispravna prodaja',
                               quantity: correctedQty,
-                              unit: widget.unit,
                               highlighted: hasChange,
                               neutralBorder: neutralBorder,
                               neutralBackground: neutralBackground,
@@ -376,30 +426,28 @@ class _ManagerSaleCorrectionDialogState
                   );
                 },
               ),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  'Cijena: ${widget.price.toStringAsFixed(2)} KM / ${inventoryUnitDisplayLabel(widget.unit)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.textTheme.bodyMedium?.color
-                        ?.withValues(alpha: 0.75),
-                  ),
-                ),
-              ),
               const SizedBox(height: 20),
-              AppTextField(
-                controller: _qtyController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: const [DecimalSeparatorInputFormatter()],
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Koliko je stvarno prodano u smjeni?',
-                  helperText:
-                      'Ukupna prodaja ovog artikla u aktivnoj smjeni nakon ispravke',
-                  prefixIcon: Icon(Icons.numbers),
-                ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _qtyController,
+                builder: (_, textValue, __) {
+                  final parsed = tryParseDecimalInput(textValue.text);
+                  return AppTextField(
+                    controller: _qtyController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: const [DecimalSeparatorInputFormatter()],
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Ukupno stvarno prodano u smjeni',
+                      // The count is in servings, not litres — say so next to
+                      // the field so nobody types 0.1 meaning two 0.05 L shots.
+                      suffixText: _isServing ? '× ${widget.unit}' : null,
+                      helperText: parsed == null ? null : _entryEcho(parsed),
+                      prefixIcon: const Icon(Icons.numbers),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 16),
               AppTextField(
@@ -450,6 +498,7 @@ Future<SaleCorrectionDialogResult?> showManagerSaleCorrectionDialog(
   required String unit,
   required double currentNetSold,
   required String barStockUnit,
+  required bool isActiveShift,
   double? inventoryServingSize,
 }) {
   return showAppModalBottomSheet<SaleCorrectionDialogResult>(
@@ -462,6 +511,7 @@ Future<SaleCorrectionDialogResult?> showManagerSaleCorrectionDialog(
       unit: unit,
       currentNetSold: currentNetSold,
       barStockUnit: barStockUnit,
+      isActiveShift: isActiveShift,
       inventoryServingSize: inventoryServingSize,
     ),
   );

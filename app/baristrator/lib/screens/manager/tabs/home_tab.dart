@@ -786,6 +786,7 @@ class _HomeTabState extends State<HomeTab> {
       unit: unit,
       currentNetSold: currentNetSold,
       barStockUnit: item.unit,
+      isActiveShift: true,
       inventoryServingSize: inventoryServingSize,
     );
     if (result == null || !context.mounted) return;
