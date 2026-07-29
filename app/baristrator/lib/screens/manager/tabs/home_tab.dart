@@ -2277,10 +2277,10 @@ class _HomeTabState extends State<HomeTab> {
         CorrectionOption(
           icon: Icons.inventory_2_outlined,
           color: Colors.amber.shade800,
-          title: 'Količina u šanku je pogrešno uvećana',
+          title: 'Zaliha je greškom dodana u šank',
           description:
-              'Radnik je greškom zabilježio dodavanje artikla. '
-              'Postavi na stvarno prebrojano stanje — ne bilježi se kao prodaja.',
+              'Nabavka je unesena pogrešno. '
+              'Unesite koliko treba oduzeti — ne bilježi se kao prodaja.',
           onSelected: () => _onManagerStockCorrection(context, item),
         ),
       if (showSaleCorrection)
