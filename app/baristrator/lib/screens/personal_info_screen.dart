@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/user_facing_error.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_text_field.dart';
 
@@ -132,7 +133,10 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Greška pri ažuriranju korisničkog imena: $e'),
+            content: Text(userFacingError(
+              e,
+              fallback: 'Korisničko ime nije promijenjeno. Pokušajte ponovo.',
+            )),
             backgroundColor: Colors.red,
           ),
         );
@@ -182,7 +186,10 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Greška pri ažuriranju lozinke: $e'),
+            content: Text(userFacingError(
+              e,
+              fallback: 'Lozinka nije promijenjena. Pokušajte ponovo.',
+            )),
             backgroundColor: Colors.red,
           ),
         );
