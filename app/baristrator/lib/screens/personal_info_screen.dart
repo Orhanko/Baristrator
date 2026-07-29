@@ -164,6 +164,34 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     try {
       final supabase = Supabase.instance.client;
 
+      final email = supabase.auth.currentUser?.email;
+      if (email == null) {
+        throw Exception('Sesija je istekla. Prijavite se ponovo.');
+      }
+
+      // Supabase lets any open session set a new password without proving the
+      // old one, so verify it here — otherwise "Trenutna lozinka" is a box that
+      // accepts anything. A wrong password leaves the current session intact.
+      try {
+        await supabase.auth.signInWithPassword(
+          email: email,
+          password: _currentPasswordController.text,
+        );
+      } on AuthException catch (e) {
+        if (!e.message.toLowerCase().contains('invalid login credentials')) {
+          rethrow;
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Trenutna lozinka nije tačna'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+
       await supabase.auth.updateUser(
         UserAttributes(
           password: _newPasswordController.text,
@@ -195,7 +223,8 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
         );
       }
     } finally {
-      setState(() => _isLoading = false);
+      // Two network round-trips now, so the screen may be gone by this point.
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
