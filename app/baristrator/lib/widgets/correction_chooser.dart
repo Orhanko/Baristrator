@@ -9,12 +9,18 @@ class CorrectionOption {
   final String description;
   final VoidCallback onSelected;
 
+  /// Draws a separator line above this row, setting it apart from the ones
+  /// before it. Used to split everyday actions from the correction entry.
+  /// Ignored on the first row.
+  final bool dividerAbove;
+
   const CorrectionOption({
     required this.icon,
     required this.color,
     required this.title,
     required this.description,
     required this.onSelected,
+    this.dividerAbove = false,
   });
 }
 
@@ -81,7 +87,18 @@ class CorrectionChooserSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             for (var i = 0; i < options.length; i++) ...[
-              if (i > 0) const SizedBox(height: 12),
+              if (i > 0)
+                if (options[i].dividerAbove)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: theme.dividerColor.withValues(alpha: 0.6),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 12),
               _CorrectionOptionCard(option: options[i]),
             ],
           ],
@@ -171,6 +188,7 @@ Future<void> showCorrectionChooser(
               color: o.color,
               title: o.title,
               description: o.description,
+              dividerAbove: o.dividerAbove,
               onSelected: () {
                 Navigator.of(sheetContext).pop();
                 o.onSelected();

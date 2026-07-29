@@ -5,13 +5,19 @@ import 'package:baristrator/widgets/correction_chooser.dart';
 void main() {
   Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
-  CorrectionOption opt(String title, String desc, VoidCallback onTap) =>
+  CorrectionOption opt(
+    String title,
+    String desc,
+    VoidCallback onTap, {
+    bool dividerAbove = false,
+  }) =>
       CorrectionOption(
         icon: Icons.edit_outlined,
         color: Colors.amber,
         title: title,
         description: desc,
         onSelected: onTap,
+        dividerAbove: dividerAbove,
       );
 
   testWidgets('renders header, prompt, and one row per option', (tester) async {
@@ -46,5 +52,53 @@ void main() {
 
     expect(sale, 1);
     expect(stock, 0);
+  });
+
+  testWidgets('draws no divider when no option asks for one', (tester) async {
+    await tester.pumpWidget(wrap(CorrectionChooserSheet(
+      itemName: 'Cola',
+      options: [
+        opt('Stigla je roba', 'x', () {}),
+        opt('Prodano', 'y', () {}),
+      ],
+    )));
+
+    expect(find.byType(Divider), findsNothing);
+  });
+
+  testWidgets('draws a divider above an option that asks for one',
+      (tester) async {
+    await tester.pumpWidget(wrap(CorrectionChooserSheet(
+      itemName: 'Cola',
+      options: [
+        opt('Stigla je roba', 'x', () {}),
+        opt('Prodano', 'y', () {}),
+        opt('Ispravi stanje', 'z', () {}, dividerAbove: true),
+      ],
+    )));
+
+    expect(find.byType(Divider), findsOneWidget);
+  });
+
+  testWidgets('keeps the divider flag through showCorrectionChooser',
+      (tester) async {
+    await tester.pumpWidget(wrap(Builder(
+      builder: (context) => ElevatedButton(
+        onPressed: () => showCorrectionChooser(
+          context,
+          itemName: 'Cola',
+          options: [
+            opt('Prodano', 'y', () {}),
+            opt('Ispravi stanje', 'z', () {}, dividerAbove: true),
+          ],
+        ),
+        child: const Text('open'),
+      ),
+    )));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Divider), findsOneWidget);
   });
 }

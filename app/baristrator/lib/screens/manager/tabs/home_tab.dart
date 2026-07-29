@@ -2207,7 +2207,7 @@ class _HomeTabState extends State<HomeTab> {
         color: Colors.green,
         title: 'Stigla je roba',
         description: shiftActive
-            ? 'Dodaj zalihe (nabavka). Povećava ukupno stanje.'
+            ? 'Dodavanje zaliha u šank (nabavka). Povećava se stanje u šanku.'
             : 'Dodaj zalihe. Povećava ukupno stanje.',
         onSelected: () => _showAddStockModal(context, item,
             cubit: cubit, venueId: venueId, userName: widget.userName),
@@ -2217,7 +2217,7 @@ class _HomeTabState extends State<HomeTab> {
         color: Colors.red,
         title: removeIsSale ? 'Prodano' : 'Ukloni zalihe',
         description: removeIsSale
-            ? 'Skida sa šanka i ubraja se u prodaju ove smjene.'
+            ? 'Uklanja se iz šanka i ubraja se u prodaju aktivne smjene.'
             : 'Kvar, rasipanje ili ručno skidanje. Smanjuje stanje.',
         onSelected: () => _showRemoveStockModal(context, item,
             cubit: cubit, venueId: venueId, userName: widget.userName),
@@ -2243,7 +2243,10 @@ class _HomeTabState extends State<HomeTab> {
           icon: Icons.edit_outlined,
           color: Colors.amber.shade800,
           title: 'Ispravi stanje',
-          description: 'Broj je pogrešan. Ne bilježi se kao prodaja.',
+          description: 'Stanje je pogrešno. Za više opcija, kliknite ovdje.',
+          // Set apart from the three everyday actions above it: this one
+          // fixes a mistake rather than recording something that happened.
+          dividerAbove: true,
           onSelected: () => _openCorrectionFlow(
             context,
             item,
@@ -2277,7 +2280,7 @@ class _HomeTabState extends State<HomeTab> {
         CorrectionOption(
           icon: Icons.inventory_2_outlined,
           color: Colors.amber.shade800,
-          title: 'Zaliha je greškom dodana u šank',
+          title: 'Pogrešno evidentirana zaliha',
           description:
               'Nabavka je unesena pogrešno. '
               'Unesite koliko treba oduzeti — ne bilježi se kao prodaja.',
