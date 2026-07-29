@@ -39,7 +39,7 @@ void main() {
       expect(find.text('× 0.05 L'), findsOneWidget);
     });
 
-    testWidgets('echoes volume and money as the manager types',
+    testWidgets('updates the corrected card as the manager types',
         (tester) async {
       await tester.pumpWidget(servingDialog());
 
@@ -49,7 +49,18 @@ void main() {
 
       expect(find.text('5 × 0.05 L'), findsOneWidget);
       expect(find.text('15.00 KM'), findsOneWidget);
-      expect(find.text('= 0.25 L · 15.00 KM'), findsOneWidget);
+    });
+
+    testWidgets('multiplies in the impact message too', (tester) async {
+      await tester.pumpWidget(servingDialog());
+
+      await tester.enterText(find.byType(TextField).first, '5');
+      await tester.pump();
+
+      expect(
+        find.textContaining('se povećava za 3 × 0.05 L'),
+        findsOneWidget,
+      );
     });
   });
 

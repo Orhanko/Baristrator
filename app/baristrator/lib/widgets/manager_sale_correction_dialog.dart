@@ -88,13 +88,6 @@ class _ManagerSaleCorrectionDialogState
 
   String _moneyLabel(double q) => '${(q * widget.price).toStringAsFixed(2)} KM';
 
-  /// Spells out what the typed count amounts to, so a manager entering "5"
-  /// for a 0.05 L item can see it means a quarter litre and not five.
-  String _entryEcho(double q) => _isServing
-      ? '= ${_formatQty(q * widget.inventoryServingSize!)} '
-          '${widget.barStockUnit} · ${_moneyLabel(q)}'
-      : '= ${_moneyLabel(q)}';
-
   double? _inventoryDeltaForPreview(double correctedSold) {
     final saleDelta = correctedSold - widget.currentNetSold;
     if (saleDelta.abs() < 1e-12) return 0;
@@ -182,8 +175,8 @@ class _ManagerSaleCorrectionDialogState
     if (saleDelta.abs() < 1e-9) return null;
     final absSale = saleDelta.abs();
     final salePart = saleDelta < 0
-        ? 'Prodaja u smjeni se smanjuje za ${_formatQty(absSale)} ${inventoryUnitDisplayLabel(widget.unit)}.'
-        : 'Prodaja u smjeni se povećava za ${_formatQty(absSale)} ${inventoryUnitDisplayLabel(widget.unit)}.';
+        ? 'Prodaja u smjeni se smanjuje za ${_qtyLabel(absSale)}.'
+        : 'Prodaja u smjeni se povećava za ${_qtyLabel(absSale)}.';
     if (invDelta == null || invDelta.abs() < 1e-9) {
       return '$salePart Bez automatske promjene zaliha (jedinice se ne podudaraju).';
     }
@@ -427,27 +420,20 @@ class _ManagerSaleCorrectionDialogState
                 },
               ),
               const SizedBox(height: 20),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _qtyController,
-                builder: (_, textValue, __) {
-                  final parsed = tryParseDecimalInput(textValue.text);
-                  return AppTextField(
-                    controller: _qtyController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: const [DecimalSeparatorInputFormatter()],
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: 'Ukupno stvarno prodano u smjeni',
-                      // The count is in servings, not litres — say so next to
-                      // the field so nobody types 0.1 meaning two 0.05 L shots.
-                      suffixText: _isServing ? '× ${widget.unit}' : null,
-                      helperText: parsed == null ? null : _entryEcho(parsed),
-                      prefixIcon: const Icon(Icons.numbers),
-                    ),
-                  );
-                },
+              AppTextField(
+                controller: _qtyController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: const [DecimalSeparatorInputFormatter()],
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: 'Ukupno stvarno prodano u smjeni',
+                  // The count is in servings, not litres — say so next to
+                  // the field so nobody types 0.1 meaning two 0.05 L shots.
+                  suffixText: _isServing ? '× ${widget.unit}' : null,
+                  prefixIcon: const Icon(Icons.numbers),
+                ),
               ),
               const SizedBox(height: 16),
               AppTextField(
