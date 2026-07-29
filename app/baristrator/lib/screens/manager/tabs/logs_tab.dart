@@ -371,8 +371,6 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
   }
 
   Widget _buildSliverAppBar() {
-    final employeePillKey = GlobalKey();
-    final actionPillKey = GlobalKey();
     return SliverAppBar(
       expandedHeight: 180.0,
       collapsedHeight: 56,
@@ -462,78 +460,120 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
         preferredSize: const Size.fromHeight(56),
         child: AppBarFilterPillsRow(
           children: [
-            if (!widget.employeeSelfView)
-              _buildEmployeePill(context, employeePillKey),
-            _buildActionPill(context, actionPillKey),
+            if (!widget.employeeSelfView) _buildEmployeePill(context),
+            _buildActionPill(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildEmployeePill(BuildContext context, GlobalKey pillKey) {
-    final iconColor =
-        Theme.of(context).iconTheme.color?.withOpacity(0.7);
+  Widget _buildEmployeePill(BuildContext context) {
+    final iconColor = Theme.of(context).iconTheme.color?.withOpacity(0.7);
     return AppBarFilterPill(
-      key: pillKey,
       label: _selectedEmployeeLabel,
       leadingIcon: Icons.person_outline,
       leadingIconColor: iconColor,
       chevronColor: iconColor,
       horizontalPadding: 16,
-      onTap: () async {
-        final items = [
-          const PopupMenuItem<String?>(
-            value: null,
-            child: Text('Svi zaposlenici'),
-          ),
-          ..._employeeNames.map(
-            (name) => PopupMenuItem<String?>(value: name, child: Text(name)),
-          ),
-        ];
-        final selected = await showMenuBelowPill<String?>(
-          context: context,
-          anchorKey: pillKey,
-          items: items,
-        );
-        if (mounted) setState(() => _selectedEmployee = selected);
-      },
+      onTap: () => _openEmployeeModal(context),
     );
   }
 
-  Widget _buildActionPill(BuildContext context, GlobalKey pillKey) {
-    final iconColor =
-        Theme.of(context).iconTheme.color?.withOpacity(0.7);
+  Widget _buildActionPill(BuildContext context) {
+    final iconColor = Theme.of(context).iconTheme.color?.withOpacity(0.7);
     return AppBarFilterPill(
-      key: pillKey,
       label: _selectedActionLabel,
       leadingIcon: Icons.filter_list,
       leadingIconColor: iconColor,
       chevronColor: iconColor,
       horizontalPadding: 16,
-      onTap: () async {
-        final selected = await showMenuBelowPill<LogAction?>(
-          context: context,
-          anchorKey: pillKey,
-          items: const [
-            PopupMenuItem<LogAction?>(
-              value: null,
-              child: Text('Sve radnje'),
-            ),
-            PopupMenuItem(value: LogAction.add, child: Text('Dodaj')),
-            PopupMenuItem(value: LogAction.remove, child: Text('Ukloni')),
-            PopupMenuItem(value: LogAction.move, child: Text('Premjesti')),
-            PopupMenuItem(
-              value: LogAction.shiftCash,
-              child: Text('Smjena (gotovina)'),
-            ),
-            PopupMenuItem(
-              value: LogAction.correction,
-              child: Text('Ispravka'),
+      onTap: () => _openActionModal(context),
+    );
+  }
+
+  Future<void> _openEmployeeModal(BuildContext context) async {
+    String? employee = _selectedEmployee;
+
+    await showFilterSortSheet(
+      context: context,
+      builder: (sheetContext, setSheetState) {
+        return FilterSortSheetScaffold(
+          sheetContext: sheetContext,
+          title: 'Zaposlenik',
+          showReset: employee != null,
+          onReset: () => setSheetState(() => employee = null),
+          onApply: () {
+            setState(() => _selectedEmployee = employee);
+            Navigator.pop(sheetContext);
+          },
+          children: [
+            FilterSortSheetSection<String?>(
+              selected: employee,
+              onSelected: (v) => setSheetState(() => employee = v),
+              options: [
+                const FilterSortOption<String?>(
+                  value: null,
+                  label: 'Svi zaposlenici',
+                ),
+                for (final name in _employeeNames)
+                  FilterSortOption<String?>(value: name, label: name),
+              ],
             ),
           ],
         );
-        if (mounted) setState(() => _selectedActionFilter = selected);
+      },
+    );
+  }
+
+  Future<void> _openActionModal(BuildContext context) async {
+    LogAction? action = _selectedActionFilter;
+
+    await showFilterSortSheet(
+      context: context,
+      builder: (sheetContext, setSheetState) {
+        return FilterSortSheetScaffold(
+          sheetContext: sheetContext,
+          title: 'Radnja',
+          showReset: action != null,
+          onReset: () => setSheetState(() => action = null),
+          onApply: () {
+            setState(() => _selectedActionFilter = action);
+            Navigator.pop(sheetContext);
+          },
+          children: [
+            FilterSortSheetSection<LogAction?>(
+              selected: action,
+              onSelected: (v) => setSheetState(() => action = v),
+              options: const [
+                FilterSortOption<LogAction?>(
+                  value: null,
+                  label: 'Sve radnje',
+                ),
+                FilterSortOption<LogAction?>(
+                  value: LogAction.add,
+                  label: 'Dodaj',
+                ),
+                FilterSortOption<LogAction?>(
+                  value: LogAction.remove,
+                  label: 'Ukloni',
+                ),
+                FilterSortOption<LogAction?>(
+                  value: LogAction.move,
+                  label: 'Premjesti',
+                ),
+                FilterSortOption<LogAction?>(
+                  value: LogAction.shiftCash,
+                  label: 'Smjena (gotovina)',
+                ),
+                FilterSortOption<LogAction?>(
+                  value: LogAction.correction,
+                  label: 'Ispravka',
+                ),
+              ],
+            ),
+          ],
+        );
       },
     );
   }
