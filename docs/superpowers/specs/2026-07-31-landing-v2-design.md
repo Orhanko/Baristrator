@@ -101,9 +101,25 @@ new. The page stays recognisably the same system as the app while going dark-fir
 `--tan` is the accent that text uses. The primary button is a `--tan` fill with a `--bg` label
 — not the reverse.
 
-Every foreground/background pair must be computed with a contrast checker during
-implementation and the measured values recorded in the implementation plan. The estimates above
-are estimates; the design decisions that follow from them stand regardless.
+**Measured** (WCAG 2.1 relative luminance, computed at implementation):
+
+| Pair | Ratio | Required | |
+|---|---|---|---|
+| `--text` on `--bg` | 15.91 | 4.5 | pass |
+| `--text` on `--surface` | 14.67 | 4.5 | pass |
+| `--text-muted` on `--bg` | 7.88 | 4.5 | pass |
+| `--text-muted` on `--surface` | 7.26 | 4.5 | pass |
+| `--tan` on `--bg` (eyebrow) | 9.95 | 4.5 | pass |
+| `--tan` on `--surface` (card h3) | 9.17 | 4.5 | pass |
+| `--bg` on `--tan` (primary button) | 9.95 | 4.5 | pass |
+| `--bg` on button hover `#f0c8a6` | 11.91 | 4.5 | pass |
+| `--tan` focus ring on `--bg` | 9.95 | 3.0 | pass |
+| `--espresso` border/fill on `--bg` | 3.83 | 3.0 | pass |
+| `--bar` diagram stroke on `--bg` | 9.39 | 3.0 | pass |
+| `--storage` diagram stroke on `--bg` | 5.03 | 3.0 | pass |
+
+`--espresso` measures 3.83 — above the 3:1 needed for non-text UI, below the 4.5:1 needed for
+body text. The rule barring it from text rules therefore stands as written.
 
 `--bar` and `--storage` appear **only** inside the section 6 diagram. They must not leak into
 general page styling.
@@ -261,6 +277,7 @@ without a row here.** This is the primary defence against invention.
 | 3 | Sales and costs recorded during service | `PRODUCT.md:68`, `:69`, `:111` |
 | 3 | App compares expected against counted cash | `PRODUCT.md:70`, `:111` |
 | 3 | Manager sees every article's quantity, plans ordering | `PRODUCT.md:3`, `:48` |
+| 4 | Less manual work, more accurate numbers (section h2) | `PRODUCT.md:3`, `:56`, `:113` |
 | 4a | Reconciliation is not done by hand | `PRODUCT.md:70`, `:111` |
 | 4a | Starting cash + sales − costs vs counted cash, shows the difference | `PRODUCT.md:70`, `:74`, `:111` |
 | 4b | Per-article quantity on the phone | `PRODUCT.md:3`, `:48` |
@@ -279,6 +296,7 @@ without a row here.** This is the primary defence against invention.
 | 6 | Transfers between them are recorded | `PRODUCT.md:55`, `:78` |
 | 6 | Each change is recorded as the kind of event it was | `PRODUCT-impeccable.md` Positioning |
 | 6 | A correction never counts as a sale | `PRODUCT.md:56` |
+| 6 | Diagram: each location holds its own quantity (`vlastita količina`) | `PRODUCT.md:48`, `:60` |
 
 ---
 
@@ -287,8 +305,13 @@ without a row here.** This is the primary defence against invention.
 Screenshots are deferred to a later stage. The slot is built now so enabling them is not a
 redesign.
 
-- Markup: `<div class="shot-slot" hidden>` inside section 3, holding one or two `<figure>`
-  elements. The `hidden` attribute carries a comment stating exactly what to remove.
+- Markup: `<div class="shot-slot" hidden>` inside section 3, holding one or two empty
+  `<figure class="shot-frame">` elements, with a comment stating exactly what to change.
+- **No image element ships.** An empty `src` makes the browser re-request the page URL and
+  renders as a broken-image box the moment the slot is un-hidden for testing. The frame holds
+  its box through `aspect-ratio` instead, so the two-column layout is testable before any
+  screenshot exists. Enabling means adding an image element with a real `src` and Bosnian alt
+  text, then removing `hidden`.
 - **Aspect ratio `--shot-aspect: 748 / 1506`**, measured from
   `landing/Screenshot 2026-06-25 at 15.38.09.png` (748 × 1506).
 - **No CSS device bezel.** The existing exports are already rendered inside a device frame; a

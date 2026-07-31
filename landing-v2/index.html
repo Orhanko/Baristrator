@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="bs">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Baristrator je mobilna aplikacija za kafiće i barove: zalihe odvojeno za šank i skladište, smjene i obračun na kraju smjene — bez papira i ručnog računanja."
+    >
+    <title>Baristrator | Zalihe i smjene za kafiće i barove</title>
+    <link rel="icon" href="assets/baristrator-icon.png">
+    <link rel="stylesheet" href="styles/tokens.css">
+    <link rel="stylesheet" href="styles/base.css">
+    <link rel="stylesheet" href="styles/sections.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Preskoči na sadržaj</a>
+
+    <header class="site-header">
+      <a class="brand" href="#top">
+        <img src="assets/baristrator-icon.png" alt="" width="32" height="32">
+        <span>Baristrator</span>
+      </a>
+
+      <button
+        class="nav-toggle"
+        type="button"
+        aria-label="Otvori navigaciju"
+        aria-expanded="false"
+        aria-controls="site-nav"
+      >
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+      </button>
+
+      <nav class="nav-links" id="site-nav" aria-label="Sekcije stranice">
+        <a href="#rjesenje">Rješenje</a>
+        <a href="#dobijate">Šta dobijate</a>
+        <a href="#zasto-tacno">Zašto tačno</a>
+        <a href="#kontakt">Kontakt</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- 1. Hero -->
+      <section class="section hero" id="top" aria-labelledby="hero-title">
+        <div class="container">
+          <p class="eyebrow">Za kafiće i barove</p>
+          <h1 id="hero-title">Kraj smjene bez papira i ručnog računanja.</h1>
+          <p class="hero-sub">
+            Baristrator vodi zalihe i smjene vašeg lokala na telefonu — od početnog novca
+            do obračuna na kraju smjene.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#kontakt">Kontaktirajte nas</a>
+            <a class="button button-secondary" href="#rjesenje">Kako radi</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Problem -->
+      <section class="section problem" id="problem" aria-labelledby="problem-title" data-reveal>
+        <div class="container">
+          <p class="eyebrow">Poznata situacija</p>
+          <h2 id="problem-title">
+            Svaki artikal se zapisuje rukom. Na kraju smjene sve se slaže ponovo.
+          </h2>
+          <p>
+            Papir se gomila, a na kraju smjene menadžer troši vrijeme na ručno računanje.
+            Pregled završene smjene traje, pa i odluke o daljem radu lokala čekaju.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Rješenje -->
+      <section class="section solution" id="rjesenje" aria-labelledby="solution-title" data-reveal>
+        <div class="container solution-grid">
+          <div class="solution-copy">
+            <p class="eyebrow">Rješenje</p>
+            <h2 id="solution-title">Zalihe i smjene na jednom mjestu.</h2>
+            <p>
+              Baristrator je mobilna aplikacija za kafiće i barove koja prati zalihe
+              i vodi smjene.
+            </p>
+            <p>
+              Smjena se otvara s početnim novcem, prodaja i troškovi se bilježe tokom rada,
+              a na kraju aplikacija uporedi očekivani iznos sa prebrojanim novcem.
+            </p>
+            <p>
+              Menadžer u svakom trenutku vidi količinu svakog artikla i na osnovu toga
+              planira nabavku.
+            </p>
+          </div>
+
+          <!--
+            SCREENSHOT SLOT — ships hidden (spec §8).
+
+            No image tag ships: an empty src would re-request the page URL and
+            render as a broken-image box. The frame keeps its box via
+            aspect-ratio, so the two-column layout can be tested by un-hiding
+            this div even before any screenshot exists.
+
+            To enable: drop the exports into assets/, add an image element with
+            a real src and Bosnian alt text inside each .shot-frame, and DELETE
+            the `hidden` attribute on this div. Nothing else changes —
+            .solution-grid and .shot-frame are authored for both states.
+          -->
+          <div class="shot-slot" hidden>
+            <figure class="shot-frame"></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Šta dobijate -->
+      <section class="section benefits" id="dobijate" aria-labelledby="benefits-title" data-reveal>
+        <div class="container">
+          <p class="eyebrow">Šta dobijate</p>
+          <h2 id="benefits-title">Manje ručnog posla, tačniji brojevi.</h2>
+
+          <div class="benefits-grid">
+            <article class="benefit">
+              <h3>Brži kraj smjene</h3>
+              <p>
+                Obračun se ne radi ručno. Aplikacija uporedi početni novac, prodaju
+                i troškove sa novcem prebrojanim u kasi i pokaže razliku.
+              </p>
+            </article>
+
+            <article class="benefit">
+              <h3>Stanje bez papira</h3>
+              <p>
+                Količina svakog artikla je na telefonu, odvojeno za šank i skladište.
+              </p>
+            </article>
+
+            <article class="benefit">
+              <h3>Lakša nabavka</h3>
+              <p>
+                Kad vidite stvarno stanje, lakše planirate šta naručiti. Za svaki artikal
+                možete postaviti niski i kritični prag.
+              </p>
+            </article>
+
+            <article class="benefit">
+              <h3>Greške ne kvare obračun</h3>
+              <p>
+                Pogrešno unesena roba ili prodaja ispravlja se kao ispravka, a ne kao
+                prodaja — pa iznos smjene ostaje tačan.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Za koga je -->
+      <section class="section audience" id="za-koga" aria-labelledby="audience-title" data-reveal>
+        <div class="container">
+          <p class="eyebrow">Za koga je</p>
+          <h2 id="audience-title">Za vlasnike, menadžere i njihov tim.</h2>
+
+          <div class="audience-grid">
+            <div class="audience-block">
+              <h3>Vlasnik i menadžer</h3>
+              <p>
+                Postavljaju artikle i cijene, prate smjene, ispravljaju greške
+                i pregledaju završene smjene.
+              </p>
+            </div>
+
+            <div class="audience-block">
+              <h3>Zaposlenici</h3>
+              <p>
+                Rade u aktivnoj smjeni — bilježe prodaju i stanje šanka, u okviru onoga
+                što im menadžer dozvoli.
+              </p>
+            </div>
+          </div>
+
+          <p class="audience-note">
+            Svaki lokal je odvojen. Korisnik vidi samo podatke svog lokala.
+          </p>
+        </div>
+      </section>
+
+      <!-- 6. Zašto tačno -->
+      <section class="section proof" id="zasto-tacno" aria-labelledby="proof-title" data-reveal>
+        <div class="container">
+          <p class="eyebrow">Zašto brojkama možete vjerovati</p>
+          <h2 id="proof-title">Šank i skladište su dvije odvojene količine.</h2>
+          <p>
+            Roba u šanku i roba u skladištu vode se odvojeno, a svaki prenos između njih
+            se bilježi. Svaka promjena se upisuje kao ono što zaista jeste, pa ispravka
+            greške nikada ne uđe u prodaju — i iznos smjene ostaje tačan.
+          </p>
+
+          <svg
+            class="proof-diagram"
+            viewBox="0 0 640 250"
+            role="img"
+            aria-labelledby="dgm-title dgm-desc"
+          >
+            <title id="dgm-title">Šank i skladište kao dvije odvojene količine</title>
+            <desc id="dgm-desc">
+              Dijagram prikazuje dvije odvojene zalihe — skladište i šank. Roba se
+              premješta iz skladišta u šank i nazad, a prodaja se bilježi iz šanka.
+            </desc>
+
+            <defs>
+              <marker
+                id="dgm-arrow"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path class="dgm-arrowhead" d="M 0 0 L 10 5 L 0 10 z"></path>
+              </marker>
+            </defs>
+
+            <rect class="dgm-node dgm-node--storage" x="20" y="45" width="230" height="110" rx="12"></rect>
+            <text class="dgm-label" x="135" y="98" text-anchor="middle">SKLADIŠTE</text>
+            <text class="dgm-caption" x="135" y="122" text-anchor="middle">vlastita količina</text>
+
+            <rect class="dgm-node dgm-node--bar" x="390" y="45" width="230" height="110" rx="12"></rect>
+            <text class="dgm-label" x="505" y="98" text-anchor="middle">ŠANK</text>
+            <text class="dgm-caption" x="505" y="122" text-anchor="middle">vlastita količina</text>
+
+            <line
+              class="dgm-flow"
+              x1="266"
+              y1="100"
+              x2="374"
+              y2="100"
+              marker-start="url(#dgm-arrow)"
+              marker-end="url(#dgm-arrow)"
+            ></line>
+            <text class="dgm-caption" x="320" y="86" text-anchor="middle">PREMJEŠTAJ</text>
+
+            <line
+              class="dgm-flow"
+              x1="505"
+              y1="170"
+              x2="505"
+              y2="212"
+              marker-end="url(#dgm-arrow)"
+            ></line>
+            <text class="dgm-caption" x="505" y="236" text-anchor="middle">PRODAJA</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 7. Kontakt -->
+      <section class="section contact" id="kontakt" aria-labelledby="contact-title" data-reveal>
+        <div class="container">
+          <h2 id="contact-title">Želite vidjeti Baristrator u svom lokalu?</h2>
+          <p>Pišite nam — rado ćemo odgovoriti na pitanja o aplikaciji.</p>
+
+          <!--
+            CONTACT_EMAIL — the single source of truth for the contact address.
+            NO CONFIRMED VALUE YET (spec §11). Replace the mailto: target below
+            before publishing.
+            Do NOT default to hello@baristrator.app from landing/index.html — it
+            is unverified and may itself be a placeholder.
+          -->
+          <a class="button button-primary" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">
+            Pišite nam
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Baristrator · 2026</p>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>
