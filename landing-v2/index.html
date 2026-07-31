@@ -44,17 +44,35 @@
 
     <main id="main">
       <!-- 1. Hero -->
-      <section class="section hero" id="top" aria-labelledby="hero-title">
-        <div class="container">
-          <p class="eyebrow">Za kafiće i barove</p>
-          <h1 id="hero-title">Kraj smjene bez papira i ručnog računanja.</h1>
-          <p class="hero-sub">
-            Baristrator vodi zalihe i smjene vašeg lokala na telefonu — od početnog novca
-            do obračuna na kraju smjene.
-          </p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#kontakt">Kontaktirajte nas</a>
-            <a class="button button-secondary" href="#rjesenje">Kako radi</a>
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Za kafiće i barove</p>
+            <h1 id="hero-title">Kraj smjene bez papira i ručnog računanja.</h1>
+            <p class="hero-sub">
+              Baristrator vodi zalihe i smjene vašeg lokala na telefonu — od početnog novca
+              do obračuna na kraju smjene.
+            </p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#kontakt">Kontaktirajte nas</a>
+              <a class="button button-secondary" href="#rjesenje">Kako radi</a>
+            </div>
+          </div>
+
+          <!--
+            The device is the hero's one decisive move: real product evidence
+            above the fold. Its lower edge is clipped by the section boundary so
+            the app reads as continuing past the fold. Asset cropping rules are
+            in the spec, §8.
+          -->
+          <div class="hero-visual">
+            <img
+              src="assets/shot-ukupno-stanje.png"
+              alt="Ekran aplikacije Baristrator: ukupno stanje po artiklu, odvojeno za šank i skladište"
+              width="700"
+              height="1446"
+              fetchpriority="high"
+            >
           </div>
         </div>
       </section>
@@ -105,10 +123,11 @@
           <div class="shot-slot">
             <figure class="shot-frame">
               <img
-                src="assets/shot-ukupno-stanje.png"
-                alt="Ekran aplikacije Baristrator: ukupno stanje po artiklu, odvojeno za šank i skladište"
+                src="assets/shot-zapisnici.png"
+                alt="Ekran aplikacije Baristrator: zapisnici s unosima dodavanja i uklanjanja zaliha"
                 width="700"
                 height="1446"
+                loading="lazy"
               >
             </figure>
           </div>

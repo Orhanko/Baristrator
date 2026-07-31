@@ -171,13 +171,22 @@ below `h3` is used. Eyebrows are `<p>`, never headings — they carry no documen
 
 ### 1. Hero
 
-Full-width, centred, type-led. **No image and no reserved slot**, so there is no empty box on
-the page today.
+**Product-led split.** Copy left, the real app device right, left-aligned rather than centred.
 
 - eyebrow — `Za kafiće i barove`
 - h1 — `Kraj smjene bez papira i ručnog računanja.`
 - sub — `Baristrator vodi zalihe i smjene vašeg lokala na telefonu — od početnog novca do obračuna na kraju smjene.`
 - primary button `Kontaktirajte nas` → `#kontakt`; secondary `Kako radi` → `#rjesenje`
+- visual — `assets/shot-ukupno-stanje.png`
+
+**The device is the hero's one decisive move.** `.hero-visual` is a window deliberately shorter
+than the image, and `.hero` clips the overflow, so the device's lower edge is cut by the
+section boundary and the app reads as continuing past the fold. Below 900px the composition
+stacks: copy, then device, still clipped.
+
+The original hero was centred type on flat background with no image — the only section that
+opted out of every device the rest of the page uses. Putting real product evidence above the
+fold is what makes the page legible at a glance; it is not decoration.
 
 ### 2. Problem — `#problem`
 
@@ -281,7 +290,8 @@ without a row here.** This is the primary defence against invention.
 | 3 | Sales and costs recorded during service | `PRODUCT.md:68`, `:69`, `:111` |
 | 3 | App compares expected against counted cash | `PRODUCT.md:70`, `:111` |
 | 3 | Manager sees every article's quantity, plans ordering | `PRODUCT.md:3`, `:48` |
-| 3 | Screenshot alt text: total stock per item, split Šank/Skladište | `PRODUCT.md:60` |
+| 1 | Hero screenshot alt: total stock per item, split Šank/Skladište | `PRODUCT.md:60` |
+| 3 | Rješenje screenshot alt: log entries for adding and removing stock | `PRODUCT.md:76`, `:78` |
 | 4 | Less manual work, more accurate numbers (section h2) | `PRODUCT.md:3`, `:56`, `:113` |
 | 4a | Reconciliation is not done by hand | `PRODUCT.md:70`, `:111` |
 | 4a | Starting cash + sales − costs vs counted cash, shows the difference | `PRODUCT.md:70`, `:74`, `:111` |
@@ -305,16 +315,22 @@ without a row here.** This is the primary defence against invention.
 
 ---
 
-## 8. Screenshot slot contract
+## 8. Screenshot contract
 
-The slot sits in section 3 and is **enabled**, showing one screenshot.
+Two screenshots ship, both cropped to 700 × 1446 from 936 × 1770 exports.
 
-- **Asset:** `assets/shot-ukupno-stanje.png`, 700 × 1446, cropped from
-  `screenshots/Screenshot 2026-07-31 at 13.24.46.png` (936 × 1770).
-- **Aspect ratio `--shot-aspect: 700 / 1446`**, matching the cropped asset.
-- **Why this screenshot.** It is the only supplied export that is simultaneously free of the
-  `Bordeaux` venue name, free of implausible test data, and directly illustrative of the
-  section's third sentence — it shows each item's quantity split across Šank and Skladište.
+| Where | Asset | Source |
+|---|---|---|
+| Hero | `assets/shot-ukupno-stanje.png` | `screenshots/…13.24.46.png` |
+| Rješenje (§6.3) | `assets/shot-zapisnici.png` | `screenshots/…13.24.59.png` |
+
+- **Aspect ratio `--shot-aspect: 700 / 1446`**, matching both cropped assets.
+- **Why these two.** They are the only supplied exports simultaneously free of the `Bordeaux`
+  venue name and free of implausible test data. Ukupno stanje shows each item's quantity split
+  across Šank and Skladište, which is the page's central claim, so it leads. Zapisnici shows
+  who did what, supporting the Rješenje copy.
+- The hero image is `fetchpriority="high"` (above the fold); the Rješenje image is
+  `loading="lazy"`.
 - **Cropping is mandatory.** Every export in `screenshots/` carries an iOS Simulator toolbar
   ("iPhone 17 Pro / iOS 26.4" with window controls) across the top. It is cropped away. The
   crop bounds were measured from pixel data, not estimated.
@@ -363,6 +379,17 @@ Fluid `clamp()` type keeps the breakpoint count low. Three, in ascending order:
 
 Container caps at `1100px` with side padding scaling `--space-lg` → `--space-xl`. Verified at
 360 / 768 / 1280 with no horizontal scroll at any width.
+
+### Motion and depth
+
+- **One authored moment.** The hero copy and device have a staggered rise-and-settle on an
+  exponential ease-out; every other section shares a single quiet reveal. Scattering distinct
+  entrances across sections is what makes motion read as noise.
+- **Depth uses offset shadows, never haloes.** Both devices use
+  `drop-shadow(0 Npx Mpx rgba(0,0,0,…))`, which follows the PNG's alpha and so traces the device
+  rather than a bounding box. An earlier zero-offset espresso glow was decoration, not depth,
+  and was removed.
+- All of it collapses under `prefers-reduced-motion: reduce`.
 
 ### `main.js`
 
