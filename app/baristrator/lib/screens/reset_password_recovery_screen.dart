@@ -70,7 +70,7 @@ class _ResetPasswordRecoveryBodyState extends State<_ResetPasswordRecoveryBody> 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(message),
-            backgroundColor: Colors.red.withValues(alpha: 0.2),
+            backgroundColor: Colors.red,
           ),
         );
       }
@@ -99,7 +99,9 @@ class _ResetPasswordRecoveryBodyState extends State<_ResetPasswordRecoveryBody> 
                 }
               },
               builder: (context, blocState) {
-                final isLoading = blocState is auth.AuthLoading;
+                final isLoading = blocState is auth.AuthLoading ||
+                    (blocState is auth.AuthPasswordRecovery &&
+                        blocState.isSubmitting);
                 final errorMessage = blocState is auth.AuthPasswordRecovery
                     ? blocState.errorMessage
                     : widget.recoveryState.errorMessage;
@@ -130,10 +132,11 @@ class _ResetPasswordRecoveryBodyState extends State<_ResetPasswordRecoveryBody> 
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      if (errorMessage != null &&
-                          errorMessage.isNotEmpty &&
-                          errorMessage ==
-                              'New password should be different from the old password.') ...[
+                      // Shows whatever AuthCubit reported. It used to match on
+                      // the raw English Supabase message, which the cubit
+                      // never emits — it maps through userFacingError first —
+                      // so this banner never appeared.
+                      if (errorMessage != null && errorMessage.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -145,15 +148,15 @@ class _ResetPasswordRecoveryBodyState extends State<_ResetPasswordRecoveryBody> 
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: Colors.red),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.error_outline,
+                              const Icon(Icons.error_outline,
                                   color: Colors.red, size: 24),
-                              SizedBox(width: 12),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Lozinka ne može biti ista kao prethodna. Molimo unesite novu lozinku.',
-                                  style: TextStyle(
+                                  errorMessage,
+                                  style: const TextStyle(
                                     color: Colors.red,
                                     fontSize: 14,
                                   ),

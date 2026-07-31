@@ -50,11 +50,9 @@ class _InventoryStockCorrectionDialogState
   @override
   void initState() {
     super.initState();
-    final initial =
-        widget.enforceServingStep && widget.stepQty > 0 ? widget.stepQty : 1.0;
-    _qtyController = TextEditingController(
-      text: formatQuantity(initial),
-    );
+    // Opens empty: the manager types the amount to remove. A prefilled 1 was
+    // meaningless for anything not counted in whole pieces.
+    _qtyController = TextEditingController();
     _reasonController = TextEditingController();
   }
 

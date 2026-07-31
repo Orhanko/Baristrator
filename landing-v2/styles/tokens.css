@@ -1,0 +1,83 @@
+/* tokens.css — design tokens only. No layout, no component rules.
+ *
+ * Derived from ../../.impeccable/design.json, which is the app's LIGHT-mode
+ * palette. The espresso and tan hues carry over verbatim; only the surface and
+ * ink values are new, so the page stays recognisably the same system as the app
+ * while going dark-first.
+ */
+
+:root {
+  /* ---- Surfaces and ink -------------------------------------------------- */
+  /* New values. Warm near-black, espresso-tinted rather than neutral grey. */
+  --bg: #161311;
+  --surface: #201b18;
+  --surface-raised: #2a2320;
+  --text: #f2ede9;
+  --text-muted: #b3a79f;
+
+  /* ---- Brand accents ----------------------------------------------------- */
+  /* Verbatim from design.json: espresso, espresso-tan. */
+  --espresso: #8e6a55;
+  --tan: #e7b48a;
+
+  /* CONTRAST RULE (binding, see spec §5):
+   * --espresso on --bg measures ~3.2:1. It is barred from every body-text rule
+   * and is used only for borders, fills, and large display type. --tan is the
+   * accent that text uses. The primary button is a --tan fill with a --bg
+   * label, never the reverse. */
+
+  /* ---- Semantic ---------------------------------------------------------- */
+  /* Verbatim from design.json: bar-amber, storage-blue.
+   * SCOPED: these appear ONLY inside the section 6 diagram. Do not use them
+   * anywhere else in the page. */
+  --bar: #f9a825;
+  --storage: #1e88e5;
+
+  /* ---- Lines ------------------------------------------------------------- */
+  --line: rgba(231, 180, 138, 0.14);
+  --line-strong: rgba(231, 180, 138, 0.28);
+
+  /* ---- Typography -------------------------------------------------------- */
+  /* System stack kept verbatim from design.json: no webfont, so no network
+   * dependency and no FOUT. design.json's scale tops out at 22px, far too small
+   * for a landing hero, so the fluid scale below is layered on top. */
+  --font: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+
+  --fs-display: clamp(2.5rem, 6vw, 4.5rem);
+  --fs-h2: clamp(1.75rem, 3.5vw, 2.75rem);
+  --fs-h3: 1.125rem;
+  --fs-body: clamp(1rem, 1.2vw, 1.125rem);
+  --fs-eyebrow: 0.8125rem;
+
+  --lh-display: 1.1;
+  --lh-heading: 1.2;
+  --lh-body: 1.6;
+
+  --measure: 68ch;
+
+  /* ---- Spacing ----------------------------------------------------------- */
+  /* design.json's 4/8/12/16/24 scale, extended with section rhythm. */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 48px;
+  --space-3xl: 80px;
+  --space-4xl: 128px;
+
+  /* ---- Radii ------------------------------------------------------------- */
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+
+  /* ---- Layout ------------------------------------------------------------ */
+  --container: 1100px;
+
+  /* ---- Screenshot slot --------------------------------------------------- */
+  /* Measured from assets/shot-ukupno-stanje.png (700 x 1446), cropped from the
+   * 936x1770 export in screenshots/ to remove the iOS Simulator toolbar.
+   * The export is ALREADY rendered inside a device bezel on a transparent
+   * background, so the slot draws no frame of its own and needs no plate
+   * behind it — see sections.css .shot-frame. */
+  --shot-aspect: 700 / 1446;
+}

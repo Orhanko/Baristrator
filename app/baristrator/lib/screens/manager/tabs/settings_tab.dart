@@ -292,7 +292,7 @@ class _SettingsMainScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Artikli za prodaju i potrošni materijal',
+                              'Artikli za prodaju i materijal',
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium

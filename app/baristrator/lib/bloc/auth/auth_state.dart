@@ -61,13 +61,20 @@ class AuthPasswordRecovery extends AuthState {
   final User user;
   final String? errorMessage;
 
+  /// Set while the new password is being saved. Kept on this state rather
+  /// than emitting [AuthLoading], which would swap the recovery screen for a
+  /// spinner and rebuild it — losing the typed passwords and the listener
+  /// that reports the failure.
+  final bool isSubmitting;
+
   const AuthPasswordRecovery({
     required this.user,
     this.errorMessage,
+    this.isSubmitting = false,
   });
 
   @override
-  List<Object?> get props => [user, errorMessage];
+  List<Object?> get props => [user, errorMessage, isSubmitting];
 }
 
 class AuthUnauthenticated extends AuthState {}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/user_facing_error.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_text_field.dart';
 
@@ -132,7 +133,10 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Greška pri ažuriranju korisničkog imena: $e'),
+            content: Text(userFacingError(
+              e,
+              fallback: 'Korisničko ime nije promijenjeno. Pokušajte ponovo.',
+            )),
             backgroundColor: Colors.red,
           ),
         );
@@ -160,6 +164,34 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     try {
       final supabase = Supabase.instance.client;
 
+      final email = supabase.auth.currentUser?.email;
+      if (email == null) {
+        throw Exception('Sesija je istekla. Prijavite se ponovo.');
+      }
+
+      // Supabase lets any open session set a new password without proving the
+      // old one, so verify it here — otherwise "Trenutna lozinka" is a box that
+      // accepts anything. A wrong password leaves the current session intact.
+      try {
+        await supabase.auth.signInWithPassword(
+          email: email,
+          password: _currentPasswordController.text,
+        );
+      } on AuthException catch (e) {
+        if (!e.message.toLowerCase().contains('invalid login credentials')) {
+          rethrow;
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Trenutna lozinka nije tačna'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+
       await supabase.auth.updateUser(
         UserAttributes(
           password: _newPasswordController.text,
@@ -182,13 +214,17 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Greška pri ažuriranju lozinke: $e'),
+            content: Text(userFacingError(
+              e,
+              fallback: 'Lozinka nije promijenjena. Pokušajte ponovo.',
+            )),
             backgroundColor: Colors.red,
           ),
         );
       }
     } finally {
-      setState(() => _isLoading = false);
+      // Two network round-trips now, so the screen may be gone by this point.
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
