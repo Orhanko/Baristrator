@@ -74,8 +74,10 @@
   --container: 1100px;
 
   /* ---- Screenshot slot --------------------------------------------------- */
-  /* Measured from landing/Screenshot 2026-06-25 at 15.38.09.png (748 x 1506).
-   * The existing exports are ALREADY rendered inside a device bezel, so the
-   * slot draws no frame of its own — see sections.css .shot-frame. */
-  --shot-aspect: 748 / 1506;
+  /* Measured from assets/shot-ukupno-stanje.png (700 x 1446), cropped from the
+   * 936x1770 export in screenshots/ to remove the iOS Simulator toolbar.
+   * The export is ALREADY rendered inside a device bezel on a transparent
+   * background, so the slot draws no frame of its own and needs no plate
+   * behind it — see sections.css .shot-frame. */
+  --shot-aspect: 700 / 1446;
 }

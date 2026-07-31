@@ -94,20 +94,23 @@
           </div>
 
           <!--
-            SCREENSHOT SLOT — ships hidden (spec §8).
+            SCREENSHOT SLOT — enabled (spec §8).
 
-            No image tag ships: an empty src would re-request the page URL and
-            render as a broken-image box. The frame keeps its box via
-            aspect-ratio, so the two-column layout can be tested by un-hiding
-            this div even before any screenshot exists.
-
-            To enable: drop the exports into assets/, add an image element with
-            a real src and Bosnian alt text inside each .shot-frame, and DELETE
-            the `hidden` attribute on this div. Nothing else changes —
-            .solution-grid and .shot-frame are authored for both states.
+            assets/shot-ukupno-stanje.png is cropped from the 936x1770 export in
+            screenshots/ to strip the iOS Simulator toolbar. Its background is
+            transparent and the device bezel is part of the export, so no frame
+            or plate is drawn behind it. Any replacement must be cropped the
+            same way, and --shot-aspect updated to its dimensions.
           -->
-          <div class="shot-slot" hidden>
-            <figure class="shot-frame"></figure>
+          <div class="shot-slot">
+            <figure class="shot-frame">
+              <img
+                src="assets/shot-ukupno-stanje.png"
+                alt="Ekran aplikacije Baristrator: ukupno stanje po artiklu, odvojeno za šank i skladište"
+                width="700"
+                height="1446"
+              >
+            </figure>
           </div>
         </div>
       </section>

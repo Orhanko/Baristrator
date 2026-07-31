@@ -30,7 +30,11 @@ These are non-negotiable and every implementation decision defers to them.
    a duration. Copy says *brže* / *bez ručnog računanja*, never "za nekoliko minuta", "za 5
    minuta", "2 sata manje", or any figure. If a real measured figure is supplied later, it may
    be added — until then, none.
-4. **No app screenshots at launch.** Slots are reserved (§8) but ship hidden.
+4. **Screenshots are permitted, with conditions (§8).** Originally deferred; enabled once
+   `screenshots/` was supplied. Any screenshot must be cropped free of simulator chrome, must
+   not show the `Bordeaux` venue name — flagged in `PRODUCT-impeccable.md` as development data,
+   so publishing it would read as a customer reference — and must not display test data that
+   makes the product look broken (multi-day shift durations, cash shortfalls).
 5. **Bosnian only.** No English version, no language toggle. Bosnian-only and KM are a
    deliberate, durable product constraint (`PRODUCT-impeccable.md`, Operating Context).
 6. **`landing/` is not modified.** v1 stays intact as a comparison and fallback.
@@ -196,7 +200,7 @@ Exactly three sentences. Not four.
 - ② `Smjena se otvara s početnim novcem, prodaja i troškovi se bilježe tokom rada, a na kraju aplikacija uporedi očekivani iznos sa prebrojanim novcem.`
 - ③ `Menadžer u svakom trenutku vidi količinu svakog artikla i na osnovu toga planira nabavku.`
 
-**The reserved screenshot slot lives in this section** (§8).
+**The screenshot slot lives in this section** and is enabled (§8).
 
 ### 4. Šta dobijate — `#dobijate`
 
@@ -277,6 +281,7 @@ without a row here.** This is the primary defence against invention.
 | 3 | Sales and costs recorded during service | `PRODUCT.md:68`, `:69`, `:111` |
 | 3 | App compares expected against counted cash | `PRODUCT.md:70`, `:111` |
 | 3 | Manager sees every article's quantity, plans ordering | `PRODUCT.md:3`, `:48` |
+| 3 | Screenshot alt text: total stock per item, split Šank/Skladište | `PRODUCT.md:60` |
 | 4 | Less manual work, more accurate numbers (section h2) | `PRODUCT.md:3`, `:56`, `:113` |
 | 4a | Reconciliation is not done by hand | `PRODUCT.md:70`, `:111` |
 | 4a | Starting cash + sales − costs vs counted cash, shows the difference | `PRODUCT.md:70`, `:74`, `:111` |
@@ -302,25 +307,29 @@ without a row here.** This is the primary defence against invention.
 
 ## 8. Screenshot slot contract
 
-Screenshots are deferred to a later stage. The slot is built now so enabling them is not a
-redesign.
+The slot sits in section 3 and is **enabled**, showing one screenshot.
 
-- Markup: `<div class="shot-slot" hidden>` inside section 3, holding one or two empty
-  `<figure class="shot-frame">` elements, with a comment stating exactly what to change.
-- **No image element ships.** An empty `src` makes the browser re-request the page URL and
-  renders as a broken-image box the moment the slot is un-hidden for testing. The frame holds
-  its box through `aspect-ratio` instead, so the two-column layout is testable before any
-  screenshot exists. Enabling means adding an image element with a real `src` and Bosnian alt
-  text, then removing `hidden`.
-- **Aspect ratio `--shot-aspect: 748 / 1506`**, measured from
-  `landing/Screenshot 2026-06-25 at 15.38.09.png` (748 × 1506).
-- **No CSS device bezel.** The existing exports are already rendered inside a device frame; a
-  drawn bezel would double-frame them. The slot styles a soft `--espresso` glow behind the
-  image instead.
-- **Section 3's grid is authored for both states from the outset** — one column with the slot
-  hidden, two columns with it shown. Enabling screenshots is removing an attribute, not
-  re-laying-out the section. Both states must be visually checked at implementation, with the
-  slot temporarily un-hidden against a placeholder.
+- **Asset:** `assets/shot-ukupno-stanje.png`, 700 × 1446, cropped from
+  `screenshots/Screenshot 2026-07-31 at 13.24.46.png` (936 × 1770).
+- **Aspect ratio `--shot-aspect: 700 / 1446`**, matching the cropped asset.
+- **Why this screenshot.** It is the only supplied export that is simultaneously free of the
+  `Bordeaux` venue name, free of implausible test data, and directly illustrative of the
+  section's third sentence — it shows each item's quantity split across Šank and Skladište.
+- **Cropping is mandatory.** Every export in `screenshots/` carries an iOS Simulator toolbar
+  ("iPhone 17 Pro / iOS 26.4" with window controls) across the top. It is cropped away. The
+  crop bounds were measured from pixel data, not estimated.
+- **No CSS device bezel and no plate.** The exports are already rendered inside a device frame
+  on a **transparent** background, so the device blends into the page. A drawn bezel would
+  double-frame it. The slot styles only a soft `--espresso` glow behind the image.
+- **Section 3's grid is authored for both states** — one column with the slot hidden, two
+  columns with it shown. Both states were rendered and checked.
+- **`.shot-slot[hidden]` must keep its explicit `display: none` rule.** `.shot-slot`'s
+  `display: flex` is a class selector and outranks the UA's `[hidden]` rule; without the
+  override a hidden slot still renders, as an empty flex row that `aspect-ratio` inflates into
+  hundreds of pixels of dead space. This was a live defect during implementation.
+
+**Replacing or adding screenshots:** crop off the simulator toolbar, keep the transparent
+background, update `--shot-aspect` to the new dimensions, and re-check the §2 conditions.
 
 ---
 
