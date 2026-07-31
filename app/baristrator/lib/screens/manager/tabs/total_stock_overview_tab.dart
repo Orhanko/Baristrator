@@ -9,6 +9,7 @@ import '../../../models/inventory_item.dart';
 import '../../../utils/inventory_unit.dart';
 import '../widgets/stock_overview.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/filter_sort_sheet.dart';
 import '../../../widgets/profile_avatar_button.dart';
 
@@ -51,7 +52,7 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
 
   Widget _buildSliverAppBar(BuildContext context) {
     return SliverAppBar(
-      expandedHeight: 180.0,
+      expandedHeight: 180.0 + ModalSheetSurface.capExtent,
       collapsedHeight: 56,
       pinned: true,
       stretch: true,
@@ -102,7 +103,8 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
                     ],
                   ),
                 ),
-                titlePadding: const EdgeInsets.only(bottom: 64),
+                titlePadding: const EdgeInsets.only(
+                    bottom: 64 + ModalSheetSurface.capHeight),
                 background: const SizedBox.shrink(),
               ),
             ],
@@ -111,8 +113,7 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
       ),
       leadingWidth: 50,
       leading: ProfileAvatarButton(userName: widget.userName),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
+      bottom: ModalSheetAppBarBottom(
         child: AppBarFilterPillsRow(
           children: [
             _buildCategoryPill(context),
@@ -185,17 +186,20 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
           isDense: true,
           prefixIcon: Icon(Icons.search,
               color: theme.iconTheme.color?.withOpacity(0.7), size: 20),
-          prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 24),
+          prefixIconConstraints:
+              const BoxConstraints(minWidth: 44, minHeight: 24),
           suffixIcon: _searchQueryLower.isNotEmpty
               ? IconButton(
                   icon: Icon(Icons.clear,
                       color: theme.iconTheme.color?.withOpacity(0.7), size: 20),
                   onPressed: () => _searchController.clear(),
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 24),
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 24),
                 )
               : null,
-          suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 24),
+          suffixIconConstraints:
+              const BoxConstraints(minWidth: 44, minHeight: 24),
         ),
       ),
     );
@@ -257,8 +261,7 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
           sheetContext: sheetContext,
           title: 'Sortiranje',
           showReset: sort != StockOverviewSort.nameAsc,
-          onReset: () =>
-              setSheetState(() => sort = StockOverviewSort.nameAsc),
+          onReset: () => setSheetState(() => sort = StockOverviewSort.nameAsc),
           onApply: () {
             setState(() => _sort = sort);
             Navigator.pop(sheetContext);
@@ -297,7 +300,9 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
         builder: (context, invState) {
           return RefreshIndicator(
             onRefresh: () async {
-              await context.read<InventoryCubit>().refreshInventory(widget.venueId);
+              await context
+                  .read<InventoryCubit>()
+                  .refreshInventory(widget.venueId);
             },
             color: Colors.white,
             backgroundColor: Colors.brown[500],
@@ -358,7 +363,8 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
     );
   }
 
-  Widget _buildOverviewListSliver(BuildContext context, List<InventoryItem> items) {
+  Widget _buildOverviewListSliver(
+      BuildContext context, List<InventoryItem> items) {
     final grouped = groupItemsByArticle(items);
     return BlocBuilder<StockWarningCubit, StockWarningState>(
       builder: (context, warningState) {
@@ -422,4 +428,3 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
     );
   }
 }
-

@@ -6,6 +6,7 @@ import '../../../bloc/logs/logs_cubit.dart';
 import '../../../bloc/logs/logs_state.dart';
 import '../../../models/inventory_log.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/app_bar_square_action.dart';
 import '../../../widgets/filter_sort_sheet.dart';
 import '../../../widgets/profile_avatar_button.dart';
@@ -188,7 +189,8 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
               return RefreshIndicator(
                 onRefresh: () async {
                   await context.read<LogsCubit>().refreshLogs(widget.venueId);
-                  if (mounted && context.read<LogsCubit>().state is LogsLoaded) {
+                  if (mounted &&
+                      context.read<LogsCubit>().state is LogsLoaded) {
                     setState(() => _lastRefreshedAt = DateTime.now());
                   }
                 },
@@ -351,8 +353,7 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
       _selectedDateRange != _LogsDateRange.all ||
       _sortOrder != _LogsSortOrder.newestFirst;
 
-  String get _selectedEmployeeLabel =>
-      _selectedEmployee ?? 'Svi zaposlenici';
+  String get _selectedEmployeeLabel => _selectedEmployee ?? 'Svi zaposlenici';
 
   String get _selectedActionLabel {
     if (_selectedActionFilter == null) return 'Sve radnje';
@@ -372,7 +373,7 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
 
   Widget _buildSliverAppBar() {
     return SliverAppBar(
-      expandedHeight: 180.0,
+      expandedHeight: 180.0 + ModalSheetSurface.capExtent,
       collapsedHeight: 56,
       pinned: true,
       stretch: true,
@@ -425,10 +426,7 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
                     children: [
                       Text(
                         _logsTitle,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge
-                            ?.copyWith(
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                             ),
@@ -437,27 +435,25 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
                         const SizedBox(height: 2),
                         Text(
                           _formatLastRefreshed(_lastRefreshedAt!),
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: Colors.white70,
-                                fontSize: 10,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Colors.white70,
+                                    fontSize: 10,
+                                  ),
                         ),
                       ],
                     ],
                   ),
                 ),
-                titlePadding: const EdgeInsets.only(bottom: 64),
+                titlePadding: const EdgeInsets.only(
+                    bottom: 64 + ModalSheetSurface.capHeight),
                 background: const SizedBox.shrink(),
               ),
             ],
           );
         },
       ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
+      bottom: ModalSheetAppBarBottom(
         child: AppBarFilterPillsRow(
           children: [
             if (!widget.employeeSelfView) _buildEmployeePill(context),
@@ -688,17 +684,14 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          Icon(Icons.calendar_today,
-              size: 14,
-              color: Colors.grey[600]),
+          Icon(Icons.calendar_today, size: 14, color: Colors.grey[600]),
           const SizedBox(width: 8),
           Text(
             date.toUpperCase(),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: Colors.grey[600]
-                  ?.withValues(alpha: 0.8),
+              color: Colors.grey[600]?.withValues(alpha: 0.8),
               letterSpacing: 0.5,
             ),
           ),
@@ -838,8 +831,7 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
               children: [
                 Icon(Icons.inventory_2,
                     size: 18,
-                    color:
-                        Theme.of(context).iconTheme.color?.withOpacity(0.7)),
+                    color: Theme.of(context).iconTheme.color?.withOpacity(0.7)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: log.action == LogAction.shiftCash
@@ -882,8 +874,7 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
               children: [
                 Icon(Icons.person,
                     size: 16,
-                    color:
-                        Theme.of(context).iconTheme.color?.withOpacity(0.7)),
+                    color: Theme.of(context).iconTheme.color?.withOpacity(0.7)),
                 const SizedBox(width: 6),
                 Text(
                   log.employeeName!,

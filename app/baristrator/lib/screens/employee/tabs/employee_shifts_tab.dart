@@ -16,6 +16,7 @@ import '../../../widgets/shift_detail_rows.dart';
 import '../../../widgets/correction_sheet_colors.dart';
 import '../../../widgets/app_text_field.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/profile_avatar_button.dart';
 
 /// Employee-only shifts tab: start/end shift, active shift view, simple "shift ended" success.
@@ -148,12 +149,10 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
                   Expanded(
                     child: Text(
                       item['name'] as String,
-                      style: Theme.of(modalContext)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style:
+                          Theme.of(modalContext).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                     ),
                   ),
                   IconButton(
@@ -326,7 +325,7 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
 
   Widget _buildSliverAppBar(BuildContext context, ShiftState state) {
     return SliverAppBar(
-      expandedHeight: 180.0,
+      expandedHeight: 180.0 + ModalSheetSurface.capExtent,
       collapsedHeight: 56,
       pinned: true,
       stretch: true,
@@ -390,15 +389,15 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
                     ],
                   ),
                 ),
-                titlePadding: const EdgeInsets.only(bottom: 64),
+                titlePadding: const EdgeInsets.only(
+                    bottom: 64 + ModalSheetSurface.capHeight),
                 background: const SizedBox.shrink(),
               ),
             ],
           );
         },
       ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
+      bottom: ModalSheetAppBarBottom(
         child: AppBarFilterPillsRow(
           children: [_buildShiftActionPill(context, state)],
         ),
@@ -876,7 +875,8 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
           onTap: () => _deleteCostEntry(context, entry, shift),
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(Icons.delete_outline, size: 18, color: Colors.grey[400]),
+            child:
+                Icon(Icons.delete_outline, size: 18, color: Colors.grey[400]),
           ),
         ),
       ),

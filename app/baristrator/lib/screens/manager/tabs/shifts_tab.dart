@@ -11,6 +11,7 @@ import '../../../models/shift.dart';
 import '../../../models/shift_cost_entry.dart';
 import '../../../utils/parse_decimal_input.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/app_bar_square_action.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_modal_bottom_sheet.dart';
@@ -149,12 +150,10 @@ class _ShiftsTabState extends State<ShiftsTab> {
                   Expanded(
                     child: Text(
                       item['name'] as String,
-                      style: Theme.of(modalContext)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style:
+                          Theme.of(modalContext).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                     ),
                   ),
                   IconButton(
@@ -340,7 +339,7 @@ class _ShiftsTabState extends State<ShiftsTab> {
 
   Widget _buildSliverAppBar(BuildContext context, ShiftState state) {
     return SliverAppBar(
-      expandedHeight: 180.0,
+      expandedHeight: 180.0 + ModalSheetSurface.capExtent,
       collapsedHeight: 56,
       pinned: true,
       stretch: true,
@@ -429,15 +428,15 @@ class _ShiftsTabState extends State<ShiftsTab> {
                     ],
                   ),
                 ),
-                titlePadding: const EdgeInsets.only(bottom: 64),
+                titlePadding: const EdgeInsets.only(
+                    bottom: 64 + ModalSheetSurface.capHeight),
                 background: const SizedBox.shrink(),
               ),
             ],
           );
         },
       ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
+      bottom: ModalSheetAppBarBottom(
         child: AppBarFilterPillsRow(
           children: [_buildShiftActionPill(context, state)],
         ),
@@ -1078,7 +1077,8 @@ class _ShiftsTabState extends State<ShiftsTab> {
           onTap: () => _deleteCostEntry(context, entry, shift),
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(Icons.delete_outline, size: 18, color: Colors.grey[400]),
+            child:
+                Icon(Icons.delete_outline, size: 18, color: Colors.grey[400]),
           ),
         ),
       ),

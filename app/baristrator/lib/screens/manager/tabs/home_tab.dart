@@ -14,6 +14,7 @@ import '../../../bloc/shift/shift_state.dart';
 import '../../../models/inventory_item.dart';
 import '../../../models/serving_option.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/app_bar_square_action.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/quantity_stepper_field.dart';
@@ -1167,7 +1168,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Widget _buildHomeSliverAppBar(BuildContext context, InventoryState? state) {
     return SliverAppBar(
-      expandedHeight: 180.0,
+      expandedHeight: 180.0 + ModalSheetSurface.capExtent,
       collapsedHeight: 56,
       pinned: true,
       stretch: true,
@@ -1229,7 +1230,8 @@ class _HomeTabState extends State<HomeTab> {
                     ],
                   ),
                 ),
-                titlePadding: const EdgeInsets.only(bottom: 64),
+                titlePadding: const EdgeInsets.only(
+                    bottom: 64 + ModalSheetSurface.capHeight),
                 background: const SizedBox.shrink(),
               ),
             ],
@@ -1241,8 +1243,7 @@ class _HomeTabState extends State<HomeTab> {
       actions: [
         _buildAppBarSortAction(context),
       ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
+      bottom: ModalSheetAppBarBottom(
         child: AppBarFilterPillsRow(
           children: [
             AppBarLocationToggle(
@@ -1894,12 +1895,14 @@ class _HomeTabState extends State<HomeTab> {
                                   builder: (context) {
                                     const valueFontSize = 16.0;
                                     const unitFontSize = 12.0;
-                                    final valueLineHeight = MediaQuery.textScalerOf(
+                                    final valueLineHeight =
+                                        MediaQuery.textScalerOf(
                                       context,
                                     ).scale(valueFontSize);
 
                                     return Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       mainAxisSize: MainAxisSize.min,
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,
@@ -1929,7 +1932,8 @@ class _HomeTabState extends State<HomeTab> {
                                                 fontSize: unitFontSize,
                                                 height: 1.0,
                                                 leadingDistribution:
-                                                    TextLeadingDistribution.even,
+                                                    TextLeadingDistribution
+                                                        .even,
                                                 color: hasPendingChange
                                                     ? Colors.orange[700]
                                                     : Colors.grey,
@@ -2230,13 +2234,9 @@ class _HomeTabState extends State<HomeTab> {
         title: moveToStorage ? 'Premjesti u skladište' : 'Premjesti u šank',
         description:
             'Prebacivanje između šanka i skladišta. Ukupno stanje ostaje isto.',
-        onSelected: () => _showMoveStockModal(
-            context,
-            item,
-            item.location,
+        onSelected: () => _showMoveStockModal(context, item, item.location,
             moveToStorage ? Location.storage : Location.bar,
-            cubit: cubit,
-            venueId: venueId),
+            cubit: cubit, venueId: venueId),
       ),
       if (showStockCorrection ||
           showSaleCorrection ||
@@ -2284,8 +2284,7 @@ class _HomeTabState extends State<HomeTab> {
           icon: Icons.inventory_2_outlined,
           color: palette.stock,
           title: 'Pogrešno evidentirana zaliha',
-          description:
-              'Nabavka je unesena pogrešno. '
+          description: 'Nabavka je unesena pogrešno. '
               'Unesite koliko treba oduzeti — ne bilježi se kao prodaja.',
           onSelected: () => _onManagerStockCorrection(context, item),
         ),
@@ -2517,414 +2516,404 @@ class _HomeTabState extends State<HomeTab> {
                               hasChange ? remainingQty : item.quantity;
 
                           if (isBarToStorage) {
-                              final barQty =
-                                  hasChange ? remainingQty : item.quantity;
-                              final storageQty = hasChange
-                                  ? storageBaseQty + enteredQty
-                                  : storageBaseQty;
-                              return _buildMoveStockDualQuantityPreview(
-                                theme: theme,
-                                item: item,
-                                title: 'Premještanje u skladište',
-                                sourceLabel: 'Šank',
-                                sourceQuantity: barQty,
-                                destinationLabel: 'Skladište',
-                                destinationQuantity: storageQty,
-                                hasChange: hasChange,
-                              );
-                            }
-
-                            if (isStorageToBar) {
-                              final storageQty =
-                                  hasChange ? remainingQty : item.quantity;
-                              final barQty = hasChange
-                                  ? barBaseQty + enteredQty
-                                  : barBaseQty;
-                              return _buildMoveStockDualQuantityPreview(
-                                theme: theme,
-                                item: item,
-                                title: 'Premještanje u šank',
-                                sourceLabel: 'Skladište',
-                                sourceQuantity: storageQty,
-                                destinationLabel: 'Šank',
-                                destinationQuantity: barQty,
-                                hasChange: hasChange,
-                              );
-                            }
-
-                            return AnimatedContainer(
-                              width: double.infinity,
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: hasChange
-                                    ? Colors.blue.withValues(alpha: 0.2)
-                                    : theme.cardColor,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: hasChange
-                                      ? Colors.blue
-                                      : theme.dividerColor
-                                          .withValues(alpha: 0.6),
-                                  width: hasChange ? 2 : 0,
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Premještanje u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: hasChange
-                                          ? Colors.blue
-                                          : theme.textTheme.bodyMedium?.color
-                                              ?.withValues(alpha: 0.7),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    hasChange
-                                        ? '${formatQuantity(displayQty)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
-                                        : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: hasChange
-                                          ? Colors.blue
-                                          : theme.textTheme.titleLarge?.color,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            final barQty =
+                                hasChange ? remainingQty : item.quantity;
+                            final storageQty = hasChange
+                                ? storageBaseQty + enteredQty
+                                : storageBaseQty;
+                            return _buildMoveStockDualQuantityPreview(
+                              theme: theme,
+                              item: item,
+                              title: 'Premještanje u skladište',
+                              sourceLabel: 'Šank',
+                              sourceQuantity: barQty,
+                              destinationLabel: 'Skladište',
+                              destinationQuantity: storageQty,
+                              hasChange: hasChange,
                             );
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        QuantityStepperField(
-                          controller: quantityController,
-                          enabled: !isSubmitting,
-                          stepQty: stepQty,
-                          onDecrement: () {
-                            final current =
-                                tryParseDecimalInput(quantityController.text) ??
-                                    0;
-                            if (current > 0) {
-                              quantityController.text = formatQuantityValue(
-                                (current - stepQty).clamp(0.0, double.infinity),
-                                stepQty,
-                              );
-                            }
-                          },
-                          onIncrement: () {
-                            final current =
-                                tryParseDecimalInput(quantityController.text) ??
-                                    0;
-                            final newValue =
-                                (current + stepQty).clamp(0.0, item.quantity);
-                            quantityController.text =
-                                formatQuantityValue(newValue, stepQty);
-                          },
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Unesite količinu';
-                            }
-                            final qty = tryParseDecimalInput(value);
-                            if (qty == null || qty <= 0) {
-                              return 'Količina mora biti veća od 0';
-                            }
-                            if (qty > item.quantity) {
-                              return 'Količina ne može preći ${item.quantity}';
-                            }
-                            if (enforceBottleStep) {
-                              if (qty < stepQty) {
-                                return 'Minimalno premještanje je ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
-                              }
-                              final ratio = qty / stepQty;
-                              final isMultiple =
-                                  (ratio - ratio.round()).abs() < 0.0001;
-                              if (!isMultiple) {
-                                return 'Premještanje mora biti višekratnik od ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
-                              }
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        ShiftModalButtonRow(
-                          secondaryLabel: 'Odustani',
-                          primaryLabel: 'Potvrdi',
-                          secondary: AppButton(
-                            label: 'Odustani',
-                            variant: AppButtonVariant.cancel,
-                            fullWidth: true,
-                            onPressed: isSubmitting
-                                ? null
-                                : () => Navigator.pop(modalContext),
-                          ),
-                          primary: AppButton(
-                            label: 'Potvrdi',
-                            variant: AppButtonVariant.moveStockModal,
-                            fullWidth: true,
-                            isLoading: isSubmitting,
-                            onPressed: isSubmitting
-                                ? null
-                                : () async {
-                                        if (!formKey.currentState!.validate()) {
-                                          return;
-                                        }
-                                        submitting.value = true;
-                                        try {
-                                          final quantity = parseDecimalInput(
-                                              quantityController.text);
-                                          final itemExists =
-                                              await cubit.itemExistsInLocation(
-                                            venueId: venueId,
-                                            itemName: item.name,
-                                            location: toLocation,
-                                          );
+                          }
 
-                                          if (!itemExists) {
-                                            if (modalContext.mounted) {
-                                              Navigator.pop(modalContext);
-                                            }
-                                            final scaffoldMessenger =
-                                                ScaffoldMessenger.of(
-                                                    parentContext);
-                                            final moveOk =
-                                                await showDialog<bool>(
-                                              context: parentContext,
-                                              barrierDismissible: false,
-                                              useRootNavigator: true,
-                                              builder: (dialogContext) {
-                                                var dialogLoading = false;
-                                                return StatefulBuilder(
-                                                  builder:
-                                                      (dCtx, setDialogState) {
-                                                    return PopScope(
-                                                      canPop: !dialogLoading,
-                                                      child: AlertDialog(
-                                                        backgroundColor:
-                                                            Colors.grey[50],
-                                                        title: Row(
-                                                          children: [
-                                                            Icon(
-                                                                Icons
-                                                                    .warning_amber_rounded,
-                                                                color: Colors
-                                                                        .orange[
-                                                                    700],
-                                                                size: 28),
-                                                            const SizedBox(
-                                                                width: 12),
-                                                            Expanded(
-                                                              child: Text(
-                                                                'Artikal nije pronađen',
-                                                                style: Theme.of(
-                                                                        dialogContext)
-                                                                    .textTheme
-                                                                    .titleLarge
-                                                                    ?.copyWith(
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .bold,
-                                                                    ),
+                          if (isStorageToBar) {
+                            final storageQty =
+                                hasChange ? remainingQty : item.quantity;
+                            final barQty = hasChange
+                                ? barBaseQty + enteredQty
+                                : barBaseQty;
+                            return _buildMoveStockDualQuantityPreview(
+                              theme: theme,
+                              item: item,
+                              title: 'Premještanje u šank',
+                              sourceLabel: 'Skladište',
+                              sourceQuantity: storageQty,
+                              destinationLabel: 'Šank',
+                              destinationQuantity: barQty,
+                              hasChange: hasChange,
+                            );
+                          }
+
+                          return AnimatedContainer(
+                            width: double.infinity,
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: hasChange
+                                  ? Colors.blue.withValues(alpha: 0.2)
+                                  : theme.cardColor,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: hasChange
+                                    ? Colors.blue
+                                    : theme.dividerColor.withValues(alpha: 0.6),
+                                width: hasChange ? 2 : 0,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Premještanje u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: hasChange
+                                        ? Colors.blue
+                                        : theme.textTheme.bodyMedium?.color
+                                            ?.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  hasChange
+                                      ? '${formatQuantity(displayQty)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
+                                      : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: hasChange
+                                        ? Colors.blue
+                                        : theme.textTheme.titleLarge?.color,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      QuantityStepperField(
+                        controller: quantityController,
+                        enabled: !isSubmitting,
+                        stepQty: stepQty,
+                        onDecrement: () {
+                          final current =
+                              tryParseDecimalInput(quantityController.text) ??
+                                  0;
+                          if (current > 0) {
+                            quantityController.text = formatQuantityValue(
+                              (current - stepQty).clamp(0.0, double.infinity),
+                              stepQty,
+                            );
+                          }
+                        },
+                        onIncrement: () {
+                          final current =
+                              tryParseDecimalInput(quantityController.text) ??
+                                  0;
+                          final newValue =
+                              (current + stepQty).clamp(0.0, item.quantity);
+                          quantityController.text =
+                              formatQuantityValue(newValue, stepQty);
+                        },
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Unesite količinu';
+                          }
+                          final qty = tryParseDecimalInput(value);
+                          if (qty == null || qty <= 0) {
+                            return 'Količina mora biti veća od 0';
+                          }
+                          if (qty > item.quantity) {
+                            return 'Količina ne može preći ${item.quantity}';
+                          }
+                          if (enforceBottleStep) {
+                            if (qty < stepQty) {
+                              return 'Minimalno premještanje je ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
+                            }
+                            final ratio = qty / stepQty;
+                            final isMultiple =
+                                (ratio - ratio.round()).abs() < 0.0001;
+                            if (!isMultiple) {
+                              return 'Premještanje mora biti višekratnik od ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
+                            }
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      ShiftModalButtonRow(
+                        secondaryLabel: 'Odustani',
+                        primaryLabel: 'Potvrdi',
+                        secondary: AppButton(
+                          label: 'Odustani',
+                          variant: AppButtonVariant.cancel,
+                          fullWidth: true,
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.pop(modalContext),
+                        ),
+                        primary: AppButton(
+                          label: 'Potvrdi',
+                          variant: AppButtonVariant.moveStockModal,
+                          fullWidth: true,
+                          isLoading: isSubmitting,
+                          onPressed: isSubmitting
+                              ? null
+                              : () async {
+                                  if (!formKey.currentState!.validate()) {
+                                    return;
+                                  }
+                                  submitting.value = true;
+                                  try {
+                                    final quantity = parseDecimalInput(
+                                        quantityController.text);
+                                    final itemExists =
+                                        await cubit.itemExistsInLocation(
+                                      venueId: venueId,
+                                      itemName: item.name,
+                                      location: toLocation,
+                                    );
+
+                                    if (!itemExists) {
+                                      if (modalContext.mounted) {
+                                        Navigator.pop(modalContext);
+                                      }
+                                      final scaffoldMessenger =
+                                          ScaffoldMessenger.of(parentContext);
+                                      final moveOk = await showDialog<bool>(
+                                        context: parentContext,
+                                        barrierDismissible: false,
+                                        useRootNavigator: true,
+                                        builder: (dialogContext) {
+                                          var dialogLoading = false;
+                                          return StatefulBuilder(
+                                            builder: (dCtx, setDialogState) {
+                                              return PopScope(
+                                                canPop: !dialogLoading,
+                                                child: AlertDialog(
+                                                  backgroundColor:
+                                                      Colors.grey[50],
+                                                  title: Row(
+                                                    children: [
+                                                      Icon(
+                                                          Icons
+                                                              .warning_amber_rounded,
+                                                          color: Colors
+                                                              .orange[700],
+                                                          size: 28),
+                                                      const SizedBox(width: 12),
+                                                      Expanded(
+                                                        child: Text(
+                                                          'Artikal nije pronađen',
+                                                          style: Theme.of(
+                                                                  dialogContext)
+                                                              .textTheme
+                                                              .titleLarge
+                                                              ?.copyWith(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
                                                               ),
-                                                            ),
-                                                          ],
                                                         ),
-                                                        content: Column(
-                                                          mainAxisSize:
-                                                              MainAxisSize.min,
-                                                          crossAxisAlignment:
-                                                              CrossAxisAlignment
-                                                                  .start,
-                                                          children: [
-                                                            Text(
-                                                              '${item.name} ne postoji u ${toLocation == Location.bar ? 'šanku' : 'skladištu'}.',
-                                                              style: const TextStyle(
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w600),
-                                                            ),
-                                                            const SizedBox(
-                                                                height: 12),
-                                                            Text(
-                                                              'Novi artikal će biti kreiran u ${toLocation == Location.bar ? 'šanku' : 'skladištu'} s količinom ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}.',
-                                                            ),
-                                                            const SizedBox(
-                                                                height: 8),
-                                                            const Text(
-                                                              'Želite li nastaviti?',
-                                                              style: TextStyle(
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w500),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        actions: [
-                                                          AppButton(
-                                                            label: 'Odustani',
-                                                            variant:
-                                                                AppButtonVariant
-                                                                    .cancel,
-                                                            fullWidth: true,
-                                                            onPressed: dialogLoading
-                                                                ? null
-                                                                : () => Navigator
-                                                                    .pop(
-                                                                        dialogContext,
-                                                                        false),
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 12),
-                                                          AppButton(
-                                                            label: 'Nastavi',
-                                                            variant:
-                                                                AppButtonVariant
-                                                                    .success,
-                                                            fullWidth: true,
-                                                            isLoading:
-                                                                dialogLoading,
-                                                            onPressed:
-                                                                dialogLoading
-                                                                    ? null
-                                                                    : () async {
-                                                                        setDialogState(() =>
-                                                                            dialogLoading =
-                                                                                true);
-                                                                        try {
-                                                                          await cubit
-                                                                              .moveStock(
-                                                                            venueId:
-                                                                                venueId,
-                                                                            itemName:
-                                                                                item.name,
-                                                                            fromLocation:
-                                                                                fromLocation,
-                                                                            toLocation:
-                                                                                toLocation,
-                                                                            quantity:
-                                                                                quantity,
-                                                                            employeeName:
-                                                                                widget.userName,
-                                                                          );
-                                                                          if (dialogContext
-                                                                              .mounted) {
-                                                                            Navigator.pop(dialogContext,
-                                                                                true);
-                                                                          }
-                                                                        } catch (e) {
-                                                                          if (dialogContext
-                                                                              .mounted) {
-                                                                            setDialogState(() =>
-                                                                                dialogLoading = false);
-                                                                            ScaffoldMessenger.of(dialogContext).showSnackBar(
-                                                                              SnackBar(
-                                                                                content: Text(userFacingError(
-                                                                                  e,
-                                                                                  fallback:
-                                                                                      'Nije moguće premjestiti zalihe. Pokušajte ponovo.',
-                                                                                )),
-                                                                                backgroundColor: Colors.red,
-                                                                                duration: const Duration(seconds: 4),
-                                                                              ),
-                                                                            );
-                                                                          }
-                                                                        }
-                                                                      },
-                                                          ),
-                                                        ],
                                                       ),
-                                                    );
-                                                  },
-                                                );
-                                              },
-                                            );
-
-                                            if (moveOk == true &&
-                                                parentContext.mounted) {
-                                              Future.delayed(
-                                                const Duration(
-                                                    milliseconds: 200),
-                                                () {
-                                                  if (parentContext.mounted) {
-                                                    scaffoldMessenger
-                                                        .showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          'Uspješno premješteno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
-                                                        ),
-                                                        backgroundColor:
-                                                            Colors.green,
+                                                    ],
+                                                  ),
+                                                  content: Column(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        '${item.name} ne postoji u ${toLocation == Location.bar ? 'šanku' : 'skladištu'}.',
+                                                        style: const TextStyle(
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w600),
                                                       ),
-                                                    );
-                                                  }
-                                                },
-                                              );
-                                            }
-                                            return;
-                                          }
-
-                                          final scaffoldMessenger =
-                                              ScaffoldMessenger.of(
-                                                  parentContext);
-                                          try {
-                                            await cubit.moveStock(
-                                              venueId: venueId,
-                                              itemName: item.name,
-                                              fromLocation: fromLocation,
-                                              toLocation: toLocation,
-                                              quantity: quantity,
-                                              employeeName: widget.userName,
-                                            );
-                                            if (modalContext.mounted) {
-                                              Navigator.pop(modalContext);
-                                              Future.delayed(
-                                                const Duration(
-                                                    milliseconds: 200),
-                                                () {
-                                                  scaffoldMessenger
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Uspješno premješteno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
+                                                      const SizedBox(
+                                                          height: 12),
+                                                      Text(
+                                                        'Novi artikal će biti kreiran u ${toLocation == Location.bar ? 'šanku' : 'skladištu'} s količinom ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}.',
                                                       ),
-                                                      backgroundColor:
-                                                          Colors.green,
+                                                      const SizedBox(height: 8),
+                                                      const Text(
+                                                        'Želite li nastaviti?',
+                                                        style: TextStyle(
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w500),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  actions: [
+                                                    AppButton(
+                                                      label: 'Odustani',
+                                                      variant: AppButtonVariant
+                                                          .cancel,
+                                                      fullWidth: true,
+                                                      onPressed: dialogLoading
+                                                          ? null
+                                                          : () => Navigator.pop(
+                                                              dialogContext,
+                                                              false),
                                                     ),
-                                                  );
-                                                },
+                                                    const SizedBox(height: 12),
+                                                    AppButton(
+                                                      label: 'Nastavi',
+                                                      variant: AppButtonVariant
+                                                          .success,
+                                                      fullWidth: true,
+                                                      isLoading: dialogLoading,
+                                                      onPressed: dialogLoading
+                                                          ? null
+                                                          : () async {
+                                                              setDialogState(() =>
+                                                                  dialogLoading =
+                                                                      true);
+                                                              try {
+                                                                await cubit
+                                                                    .moveStock(
+                                                                  venueId:
+                                                                      venueId,
+                                                                  itemName:
+                                                                      item.name,
+                                                                  fromLocation:
+                                                                      fromLocation,
+                                                                  toLocation:
+                                                                      toLocation,
+                                                                  quantity:
+                                                                      quantity,
+                                                                  employeeName:
+                                                                      widget
+                                                                          .userName,
+                                                                );
+                                                                if (dialogContext
+                                                                    .mounted) {
+                                                                  Navigator.pop(
+                                                                      dialogContext,
+                                                                      true);
+                                                                }
+                                                              } catch (e) {
+                                                                if (dialogContext
+                                                                    .mounted) {
+                                                                  setDialogState(() =>
+                                                                      dialogLoading =
+                                                                          false);
+                                                                  ScaffoldMessenger.of(
+                                                                          dialogContext)
+                                                                      .showSnackBar(
+                                                                    SnackBar(
+                                                                      content: Text(
+                                                                          userFacingError(
+                                                                        e,
+                                                                        fallback:
+                                                                            'Nije moguće premjestiti zalihe. Pokušajte ponovo.',
+                                                                      )),
+                                                                      backgroundColor:
+                                                                          Colors
+                                                                              .red,
+                                                                      duration: const Duration(
+                                                                          seconds:
+                                                                              4),
+                                                                    ),
+                                                                  );
+                                                                }
+                                                              }
+                                                            },
+                                                    ),
+                                                  ],
+                                                ),
                                               );
-                                            }
-                                          } catch (e) {
-                                            if (modalContext.mounted) {
-                                              ScaffoldMessenger.of(modalContext)
-                                                  .showSnackBar(
+                                            },
+                                          );
+                                        },
+                                      );
+
+                                      if (moveOk == true &&
+                                          parentContext.mounted) {
+                                        Future.delayed(
+                                          const Duration(milliseconds: 200),
+                                          () {
+                                            if (parentContext.mounted) {
+                                              scaffoldMessenger.showSnackBar(
                                                 SnackBar(
-                                                  content: Text(userFacingError(
-                                                    e,
-                                                    fallback:
-                                                        'Nije moguće premjestiti zalihe. Pokušajte ponovo.',
-                                                  )),
-                                                  backgroundColor: Colors.red,
-                                                  duration: const Duration(
-                                                      seconds: 4),
+                                                  content: Text(
+                                                    'Uspješno premješteno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
+                                                  ),
+                                                  backgroundColor: Colors.green,
                                                 ),
                                               );
                                             }
-                                          }
-                                        } finally {
-                                          if (modalContext.mounted) {
-                                            submitting.value = false;
-                                          }
-                                        }
-                                      },
-                          ),
+                                          },
+                                        );
+                                      }
+                                      return;
+                                    }
+
+                                    final scaffoldMessenger =
+                                        ScaffoldMessenger.of(parentContext);
+                                    try {
+                                      await cubit.moveStock(
+                                        venueId: venueId,
+                                        itemName: item.name,
+                                        fromLocation: fromLocation,
+                                        toLocation: toLocation,
+                                        quantity: quantity,
+                                        employeeName: widget.userName,
+                                      );
+                                      if (modalContext.mounted) {
+                                        Navigator.pop(modalContext);
+                                        Future.delayed(
+                                          const Duration(milliseconds: 200),
+                                          () {
+                                            scaffoldMessenger.showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Uspješno premješteno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)} u ${toLocation == Location.bar ? 'šank' : 'skladište'}',
+                                                ),
+                                                backgroundColor: Colors.green,
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (modalContext.mounted) {
+                                        ScaffoldMessenger.of(modalContext)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(userFacingError(
+                                              e,
+                                              fallback:
+                                                  'Nije moguće premjestiti zalihe. Pokušajte ponovo.',
+                                            )),
+                                            backgroundColor: Colors.red,
+                                            duration:
+                                                const Duration(seconds: 4),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  } finally {
+                                    if (modalContext.mounted) {
+                                      submitting.value = false;
+                                    }
+                                  }
+                                },
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
             );
           },
         );
@@ -3003,172 +2992,169 @@ class _HomeTabState extends State<HomeTab> {
                           final previewQty = item.quantity + enteredQty;
 
                           return AnimatedContainer(
-                              width: double.infinity,
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
+                            width: double.infinity,
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: hasChange
+                                  ? Colors.green.withValues(alpha: 0.2)
+                                  : theme.cardColor,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
                                 color: hasChange
-                                    ? Colors.green.withValues(alpha: 0.2)
-                                    : theme.cardColor,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: hasChange
-                                      ? Colors.green
-                                      : theme.dividerColor
-                                          .withValues(alpha: 0.6),
-                                  width: hasChange ? 2 : 0,
+                                    ? Colors.green
+                                    : theme.dividerColor.withValues(alpha: 0.6),
+                                width: hasChange ? 2 : 0,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Dodavanje zaliha',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: hasChange
+                                        ? Colors.green
+                                        : theme.textTheme.bodyMedium?.color
+                                            ?.withOpacity(0.7),
+                                  ),
                                 ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Dodavanje zaliha',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: hasChange
-                                          ? Colors.green
-                                          : theme.textTheme.bodyMedium?.color
-                                              ?.withOpacity(0.7),
-                                    ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  hasChange
+                                      ? '${formatQuantity(previewQty)} ${inventoryUnitDisplayLabel(item.unit)} nakon dodavanja'
+                                      : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: hasChange
+                                        ? Colors.green
+                                        : theme.textTheme.titleLarge?.color,
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    hasChange
-                                        ? '${formatQuantity(previewQty)} ${inventoryUnitDisplayLabel(item.unit)} nakon dodavanja'
-                                        : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: hasChange
-                                          ? Colors.green
-                                          : theme.textTheme.titleLarge?.color,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        QuantityStepperField(
-                          controller: quantityController,
-                          enabled: !isSubmitting,
-                          stepQty: stepQty,
-                          onDecrement: () {
-                            final current =
-                                tryParseDecimalInput(quantityController.text) ??
-                                    0;
-                            if (current > 0) {
-                              quantityController.text = formatQuantityValue(
-                                (current - stepQty).clamp(0.0, double.infinity),
-                                stepQty,
-                              );
-                            }
-                          },
-                          onIncrement: () {
-                            final current =
-                                tryParseDecimalInput(quantityController.text) ??
-                                    0;
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      QuantityStepperField(
+                        controller: quantityController,
+                        enabled: !isSubmitting,
+                        stepQty: stepQty,
+                        onDecrement: () {
+                          final current =
+                              tryParseDecimalInput(quantityController.text) ??
+                                  0;
+                          if (current > 0) {
                             quantityController.text = formatQuantityValue(
-                              current + stepQty,
+                              (current - stepQty).clamp(0.0, double.infinity),
                               stepQty,
                             );
-                          },
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Unesite količinu';
-                            }
-                            final qty = tryParseDecimalInput(value);
-                            if (qty == null || qty <= 0) {
-                              return 'Količina mora biti veća od 0';
-                            }
-                            return null;
-                          },
+                          }
+                        },
+                        onIncrement: () {
+                          final current =
+                              tryParseDecimalInput(quantityController.text) ??
+                                  0;
+                          quantityController.text = formatQuantityValue(
+                            current + stepQty,
+                            stepQty,
+                          );
+                        },
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Unesite količinu';
+                          }
+                          final qty = tryParseDecimalInput(value);
+                          if (qty == null || qty <= 0) {
+                            return 'Količina mora biti veća od 0';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      ShiftModalButtonRow(
+                        secondaryLabel: 'Odustani',
+                        primaryLabel: 'Potvrdi',
+                        secondary: AppButton(
+                          label: 'Odustani',
+                          variant: AppButtonVariant.cancel,
+                          fullWidth: true,
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.pop(modalContext),
                         ),
-                        const SizedBox(height: 24),
-                        ShiftModalButtonRow(
-                          secondaryLabel: 'Odustani',
-                          primaryLabel: 'Potvrdi',
-                          secondary: AppButton(
-                            label: 'Odustani',
-                            variant: AppButtonVariant.cancel,
-                            fullWidth: true,
-                            onPressed: isSubmitting
-                                ? null
-                                : () => Navigator.pop(modalContext),
-                          ),
-                          primary: AppButton(
-                            label: 'Potvrdi',
-                            variant: AppButtonVariant.success,
-                            fullWidth: true,
-                            isLoading: isSubmitting,
-                            onPressed: isSubmitting
-                                ? null
-                                : () async {
-                                        if (!formKey.currentState!.validate()) {
-                                          return;
-                                        }
-                                        submitting.value = true;
-                                        var succeeded = false;
-                                        late final double quantity;
-                                        try {
-                                          quantity = parseDecimalInput(
-                                              quantityController.text);
-                                          await cubit.addStock(
-                                            itemId: item.id,
-                                            quantity: quantity,
-                                            venueId: venueId,
-                                            employeeName: userName,
-                                          );
-                                          succeeded = true;
-                                        } catch (e) {
-                                          if (modalContext.mounted) {
-                                            ScaffoldMessenger.of(modalContext)
-                                                .showSnackBar(
-                                              SnackBar(
-                                                content: Text(userFacingError(
-                                                  e,
-                                                  fallback:
-                                                      'Nije moguće dodati zalihe. Pokušajte ponovo.',
-                                                )),
-                                                backgroundColor: Colors.red,
-                                                duration:
-                                                    const Duration(seconds: 4),
-                                              ),
-                                            );
-                                          }
-                                        } finally {
-                                          if (modalContext.mounted &&
-                                              !succeeded) {
-                                            submitting.value = false;
-                                          }
-                                        }
+                        primary: AppButton(
+                          label: 'Potvrdi',
+                          variant: AppButtonVariant.success,
+                          fullWidth: true,
+                          isLoading: isSubmitting,
+                          onPressed: isSubmitting
+                              ? null
+                              : () async {
+                                  if (!formKey.currentState!.validate()) {
+                                    return;
+                                  }
+                                  submitting.value = true;
+                                  var succeeded = false;
+                                  late final double quantity;
+                                  try {
+                                    quantity = parseDecimalInput(
+                                        quantityController.text);
+                                    await cubit.addStock(
+                                      itemId: item.id,
+                                      quantity: quantity,
+                                      venueId: venueId,
+                                      employeeName: userName,
+                                    );
+                                    succeeded = true;
+                                  } catch (e) {
+                                    if (modalContext.mounted) {
+                                      ScaffoldMessenger.of(modalContext)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(userFacingError(
+                                            e,
+                                            fallback:
+                                                'Nije moguće dodati zalihe. Pokušajte ponovo.',
+                                          )),
+                                          backgroundColor: Colors.red,
+                                          duration: const Duration(seconds: 4),
+                                        ),
+                                      );
+                                    }
+                                  } finally {
+                                    if (modalContext.mounted && !succeeded) {
+                                      submitting.value = false;
+                                    }
+                                  }
 
-                                        if (!succeeded) return;
-                                        if (!modalContext.mounted) return;
+                                  if (!succeeded) return;
+                                  if (!modalContext.mounted) return;
 
-                                        Navigator.pop(modalContext);
-                                        WidgetsBinding.instance
-                                            .addPostFrameCallback((_) {
-                                          if (!parentContext.mounted) {
-                                            return;
-                                          }
-                                          ScaffoldMessenger.of(parentContext)
-                                              .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                'Uspješno dodano ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
-                                              ),
-                                              backgroundColor: Colors.green,
-                                            ),
-                                          );
-                                        });
-                                      },
-                          ),
+                                  Navigator.pop(modalContext);
+                                  WidgetsBinding.instance
+                                      .addPostFrameCallback((_) {
+                                    if (!parentContext.mounted) {
+                                      return;
+                                    }
+                                    ScaffoldMessenger.of(parentContext)
+                                        .showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Uspješno dodano ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                        ),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
+                                  });
+                                },
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
             );
           },
         );
@@ -3249,181 +3235,178 @@ class _HomeTabState extends State<HomeTab> {
                               .clamp(0.0, double.infinity);
 
                           return AnimatedContainer(
-                              width: double.infinity,
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
+                            width: double.infinity,
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: hasChange
+                                  ? Colors.red.withValues(alpha: 0.2)
+                                  : theme.cardColor,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
                                 color: hasChange
-                                    ? Colors.red.withValues(alpha: 0.2)
-                                    : theme.cardColor,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: hasChange
-                                      ? Colors.red
-                                      : theme.dividerColor.withOpacity(0.6),
-                                  width: hasChange ? 2 : 0,
+                                    ? Colors.red
+                                    : theme.dividerColor.withOpacity(0.6),
+                                width: hasChange ? 2 : 0,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Uklanjanje zaliha',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: hasChange
+                                        ? theme.colorScheme.error
+                                        : theme.textTheme.bodyMedium?.color
+                                            ?.withOpacity(0.7),
+                                  ),
                                 ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Uklanjanje zaliha',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: hasChange
-                                          ? theme.colorScheme.error
-                                          : theme.textTheme.bodyMedium?.color
-                                              ?.withOpacity(0.7),
-                                    ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  hasChange
+                                      ? '${formatQuantity(remainingQty)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
+                                      : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: hasChange
+                                        ? Colors.red
+                                        : theme.textTheme.titleLarge?.color,
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    hasChange
-                                        ? '${formatQuantity(remainingQty)} ${inventoryUnitDisplayLabel(item.unit)} preostalo'
-                                        : 'Trenutno: ${formatQuantity(item.quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: hasChange
-                                          ? Colors.red
-                                          : theme.textTheme.titleLarge?.color,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      QuantityStepperField(
+                        controller: quantityController,
+                        enabled: !isSubmitting,
+                        stepQty: stepQty,
+                        onDecrement: () {
+                          final current =
+                              tryParseDecimalInput(quantityController.text) ??
+                                  0;
+                          if (current > 0) {
+                            quantityController.text = formatQuantityValue(
+                              (current - stepQty).clamp(0.0, double.infinity),
+                              stepQty,
                             );
-                          },
+                          }
+                        },
+                        onIncrement: () {
+                          final current =
+                              tryParseDecimalInput(quantityController.text) ??
+                                  0;
+                          final newValue =
+                              (current + stepQty).clamp(0.0, item.quantity);
+                          quantityController.text =
+                              formatQuantityValue(newValue, stepQty);
+                        },
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Unesite količinu';
+                          }
+                          final qty = tryParseDecimalInput(value);
+                          if (qty == null || qty <= 0) {
+                            return 'Količina mora biti veća od 0';
+                          }
+                          if (qty > item.quantity) {
+                            return 'Količina ne može preći ${item.quantity}';
+                          }
+                          if (enforceServingStep) {
+                            if (qty < stepQty) {
+                              return 'Minimalno uklanjanje je ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
+                            }
+                            final ratio = qty / stepQty;
+                            final isMultiple =
+                                (ratio - ratio.round()).abs() < 0.0001;
+                            if (!isMultiple) {
+                              return 'Uklanjanje mora biti višekratnik od ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
+                            }
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      ShiftModalButtonRow(
+                        secondaryLabel: 'Odustani',
+                        primaryLabel: 'Potvrdi',
+                        secondary: AppButton(
+                          label: 'Odustani',
+                          variant: AppButtonVariant.cancel,
+                          fullWidth: true,
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.pop(modalContext),
                         ),
-                        const SizedBox(height: 24),
-                        QuantityStepperField(
-                          controller: quantityController,
-                          enabled: !isSubmitting,
-                          stepQty: stepQty,
-                          onDecrement: () {
-                            final current =
-                                tryParseDecimalInput(quantityController.text) ??
-                                    0;
-                            if (current > 0) {
-                              quantityController.text = formatQuantityValue(
-                                (current - stepQty).clamp(0.0, double.infinity),
-                                stepQty,
-                              );
-                            }
-                          },
-                          onIncrement: () {
-                            final current =
-                                tryParseDecimalInput(quantityController.text) ??
-                                    0;
-                            final newValue =
-                                (current + stepQty).clamp(0.0, item.quantity);
-                            quantityController.text =
-                                formatQuantityValue(newValue, stepQty);
-                          },
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Unesite količinu';
-                            }
-                            final qty = tryParseDecimalInput(value);
-                            if (qty == null || qty <= 0) {
-                              return 'Količina mora biti veća od 0';
-                            }
-                            if (qty > item.quantity) {
-                              return 'Količina ne može preći ${item.quantity}';
-                            }
-                            if (enforceServingStep) {
-                              if (qty < stepQty) {
-                                return 'Minimalno uklanjanje je ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
-                              }
-                              final ratio = qty / stepQty;
-                              final isMultiple =
-                                  (ratio - ratio.round()).abs() < 0.0001;
-                              if (!isMultiple) {
-                                return 'Uklanjanje mora biti višekratnik od ${formatQuantity(stepQty)} ${inventoryUnitDisplayLabel(item.unit)}';
-                              }
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        ShiftModalButtonRow(
-                          secondaryLabel: 'Odustani',
-                          primaryLabel: 'Potvrdi',
-                          secondary: AppButton(
-                            label: 'Odustani',
-                            variant: AppButtonVariant.cancel,
-                            fullWidth: true,
-                            onPressed: isSubmitting
-                                ? null
-                                : () => Navigator.pop(modalContext),
-                          ),
-                          primary: AppButton(
-                            label: 'Potvrdi',
-                            variant: AppButtonVariant.destructive,
-                            fullWidth: true,
-                            isLoading: isSubmitting,
-                            onPressed: isSubmitting
-                                ? null
-                                : () async {
-                                        if (!formKey.currentState!.validate()) {
-                                          return;
-                                        }
-                                        submitting.value = true;
-                                        try {
-                                          final quantity = parseDecimalInput(
-                                              quantityController.text);
-                                          final shiftCubit =
-                                              parentContext.read<ShiftCubit>();
-                                          await cubit.removeStock(
-                                            itemId: item.id,
-                                            quantity: quantity,
-                                            venueId: venueId,
-                                            employeeName: userName,
-                                          );
-                                          _recordSaleWithCubit(
-                                              shiftCubit, item, quantity);
-                                          if (modalContext.mounted) {
-                                            Navigator.pop(modalContext);
-                                            WidgetsBinding.instance
-                                                .addPostFrameCallback((_) {
-                                              if (parentContext.mounted) {
-                                                ScaffoldMessenger.of(
-                                                        parentContext)
-                                                    .showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(
-                                                      'Uspješno uklonjeno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
-                                                    ),
-                                                    backgroundColor:
-                                                        Colors.green,
-                                                  ),
-                                                );
-                                              }
-                                            });
-                                          }
-                                        } catch (e) {
-                                          if (modalContext.mounted) {
-                                            ScaffoldMessenger.of(modalContext)
-                                                .showSnackBar(
-                                              SnackBar(
-                                                content: Text(userFacingError(
-                                                  e,
-                                                  fallback:
-                                                      'Nije moguće ukloniti zalihe. Pokušajte ponovo.',
-                                                )),
-                                                backgroundColor: Colors.red,
-                                                duration:
-                                                    const Duration(seconds: 4),
+                        primary: AppButton(
+                          label: 'Potvrdi',
+                          variant: AppButtonVariant.destructive,
+                          fullWidth: true,
+                          isLoading: isSubmitting,
+                          onPressed: isSubmitting
+                              ? null
+                              : () async {
+                                  if (!formKey.currentState!.validate()) {
+                                    return;
+                                  }
+                                  submitting.value = true;
+                                  try {
+                                    final quantity = parseDecimalInput(
+                                        quantityController.text);
+                                    final shiftCubit =
+                                        parentContext.read<ShiftCubit>();
+                                    await cubit.removeStock(
+                                      itemId: item.id,
+                                      quantity: quantity,
+                                      venueId: venueId,
+                                      employeeName: userName,
+                                    );
+                                    _recordSaleWithCubit(
+                                        shiftCubit, item, quantity);
+                                    if (modalContext.mounted) {
+                                      Navigator.pop(modalContext);
+                                      WidgetsBinding.instance
+                                          .addPostFrameCallback((_) {
+                                        if (parentContext.mounted) {
+                                          ScaffoldMessenger.of(parentContext)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Uspješno uklonjeno ${formatQuantity(quantity)} ${inventoryUnitDisplayLabel(item.unit)}',
                                               ),
-                                            );
-                                            submitting.value = false;
-                                          }
+                                              backgroundColor: Colors.green,
+                                            ),
+                                          );
                                         }
-                                      },
-                          ),
+                                      });
+                                    }
+                                  } catch (e) {
+                                    if (modalContext.mounted) {
+                                      ScaffoldMessenger.of(modalContext)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(userFacingError(
+                                            e,
+                                            fallback:
+                                                'Nije moguće ukloniti zalihe. Pokušajte ponovo.',
+                                          )),
+                                          backgroundColor: Colors.red,
+                                          duration: const Duration(seconds: 4),
+                                        ),
+                                      );
+                                      submitting.value = false;
+                                    }
+                                  }
+                                },
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
             );
           },
         );
