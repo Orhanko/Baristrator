@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Varijanta 5 · Modal — Baristrator Početna</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* ------- Modal: the list is an elevated bottom-sheet surface with a grabber,
+             exactly echoing the app's "Šta se desilo" dialog; today's cards
+             stay unchanged inside it ------- */
+
+  .screen {
+    --loc-bottom: 42px;
+    /* elevated sheet surface — one step lighter than the scaffold, like the modal */
+    --sheet: #2a2a2a;
+    --card: #323232;
+    --card-inset: #232323;
+    --btn-raised: #3b3b3b;
+    --seam-shadow: drop-shadow(0 -10px 24px rgba(0, 0, 0, 0.45));
+  }
+  .screen[data-theme="light"] {
+    --sheet: #ffffff;
+    --card: #f6f4f2;
+    --card-inset: #eceae8;
+    --btn-raised: #ffffff;
+    --seam-shadow: drop-shadow(0 -8px 20px rgba(0, 0, 0, 0.10));
+  }
+
+  /* the whole scrolling body sits on the sheet surface */
+  .scroll { background: var(--sheet); }
+  .seam .seam-fill { fill: var(--sheet); }
+  .seam svg { filter: var(--seam-shadow); }
+  .seam .grabber { fill: var(--muted); opacity: 0.55; }
+
+  /* ------- today's card, replicated 1:1 from the current app ------- */
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .card .top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .card .icon-tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--card-inset);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .card .icon-tile svg { width: 21px; height: 21px; }
+  .card .icon-tile.green { color: var(--green-fg); }
+  .card .icon-tile.slate { color: var(--slate-fg); }
+
+  .card .name-block { flex: 1; min-width: 0; }
+  .card .name {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card .price {
+    margin-top: 3px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green-fg);
+  }
+  .card .price.mat { color: var(--slate-fg); }
+  .card .grip {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    border-radius: 10px;
+  }
+  .card .grip svg { width: 19px; height: 19px; }
+
+  .card .bottom {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .card .qty-box {
+    flex: 1;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--card-inset);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    padding-top: 12px;
+  }
+  .card .qty-box b {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .card .qty-box .unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .card .qty-box.low b { color: var(--orange-fg); }
+
+  .card .change-btn {
+    flex: 1;
+    height: 48px;
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--btn-raised);
+    color: var(--text);
+    box-shadow: var(--card-shadow);
+    transition: filter 140ms ease;
+  }
+  .card .change-btn:hover { filter: brightness(1.08); }
+  .card .change-btn svg { width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+<script>
+  window.VARIANT = {
+    number: 5,
+    title: "Modal — lista kao modalni prozor",
+    thesis:
+      "Lista artikala je izdignuta ploha koja klizi preko zaglavlja kao modalni prozor — ista površina, isti veliki radijus i ista ručkica kao dijalog „Šta se desilo”. Kartice unutra su današnje, nepromijenjene: mijenja se samo vrh liste.",
+    seamHeight: 30,
+    seamSVG:
+      '<svg viewBox="0 0 393 30" preserveAspectRatio="none" aria-hidden="true"><path class="seam-fill" d="M0 30 A28 28 0 0 1 28 2 H365 A28 28 0 0 1 393 30 Z"/><rect class="grabber" x="174.5" y="12" width="44" height="5" rx="2.5"/></svg>',
+    notes: [
+      "Vrh liste ponavlja jezik modalnog prozora iz aplikacije: izdignuta svjetlija površina, radijus 28 i ručkica (grabber) po sredini.",
+      "Ploha nosi sjenku prema gore, pa lista djeluje kao sloj iznad zaglavlja — kao bottom-sheet koji je uvijek otvoren.",
+      "Kartice su današnje, 1:1 — ikona, naziv, cijena, količina i „Promjena” — samo sada sjede na modalnoj plohi.",
+      "Tamna tema: ploha #2a2a2a na #202020 pozadini (kao dijalog); svijetla: bijela ploha na Paper pozadini.",
+    ],
+    pager: { prev: "variant-4-udubljenje.html" },
+    renderItem(it, state, i) {
+      const I = window.ICONS;
+      const low = window.isLow(it);
+      const qty = window.fmtQty(window.qtyOf(it));
+      const prodaja = it.type === "prodaja";
+      return `
+      <div class="card item-anim">
+        <div class="top">
+          <div class="icon-tile ${prodaja ? "green" : "slate"}">${I[it.icon]}</div>
+          <div class="name-block">
+            <div class="name">${it.name}</div>
+            <div class="price ${prodaja ? "" : "mat"}">${prodaja ? it.price : "Materijal"}</div>
+          </div>
+          <button class="grip" title="Premjesti u listi">${I.grip}</button>
+        </div>
+        <div class="bottom">
+          <div class="qty-box ${low ? "low" : ""}">
+            <b>${qty}</b><span class="unit">${it.unit}</span>
+          </div>
+          <button class="change-btn">${I.swap}<span>Promjena</span></button>
+        </div>
+      </div>`;
+    },
+  };
+</script>
+<div id="root"></div>
+<script src="shared.js"></script>
+</body>
+</html>
