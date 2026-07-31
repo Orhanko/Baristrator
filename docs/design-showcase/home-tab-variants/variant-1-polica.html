@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Varijanta 1 · Polica — Baristrator Početna</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* ------- Polica: the list is one rounded sheet; items are ledger rows ------- */
+
+  .screen { --loc-bottom: 42px; }
+
+  .ledger {
+    background: var(--card);
+    border-radius: 16px;
+    border: 1px solid var(--hairline);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  .ledger + .ledger-caption { margin-top: 10px; }
+
+  .lrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 10px 12px 14px;
+    min-height: 66px;
+    position: relative;
+  }
+  .lrow + .lrow::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 64px;
+    right: 0;
+    height: 1px;
+    background: var(--hairline);
+  }
+
+  .lrow .dot-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .lrow .dot-icon svg { width: 19px; height: 19px; }
+  .dot-green { background: rgba(102, 187, 106, 0.16); color: var(--green-fg); }
+  .dot-slate { background: rgba(144, 164, 174, 0.16); color: var(--slate-fg); }
+
+  .lrow .mid { flex: 1; min-width: 0; }
+  .lrow .name {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lrow .price {
+    margin-top: 2px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--green-fg);
+  }
+  .lrow .price.mat { color: var(--slate-fg); }
+
+  .lrow .qty {
+    text-align: right;
+    flex-shrink: 0;
+    min-width: 64px;
+  }
+  .lrow .qty b {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .lrow .qty.low b { color: var(--orange-fg); }
+  .lrow .qty .unit {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    margin-left: 3px;
+  }
+  .lrow .qty .low-note {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--orange-fg);
+    margin-top: 1px;
+  }
+
+  .lrow .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .lrow .act {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .lrow .act:hover { background: var(--card-inset); }
+  .lrow .act svg { width: 18px; height: 18px; }
+  .lrow .act.grip { color: var(--muted); cursor: grab; }
+  .lrow .act.grip svg { width: 17px; height: 17px; }
+
+  .ledger-caption {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    text-align: center;
+    padding-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+<script>
+  window.VARIANT = {
+    number: 1,
+    title: "Polica — lista kao ladica",
+    thesis:
+      "Lista se podiže preko zaglavlja kao jedna zaobljena ploha (polica). Kartice postaju redovi u jednoj knjizi zaliha: gušće, mirnije i brže za skeniranje — broj je uvijek na istom mjestu, krajnje desno.",
+    seamHeight: 26,
+    seamSVG:
+      '<svg viewBox="0 0 393 26" preserveAspectRatio="none" aria-hidden="true"><path class="seam-fill" d="M0 26 A26 26 0 0 1 26 0 H367 A26 26 0 0 1 393 26 Z"/></svg>',
+    notes: [
+      "Vrh liste je jedna kontinuirana zaobljena ivica (radijus 26) — miran, klasičan „sheet” potez.",
+      "Artikli su redovi u jednoj grupisanoj plohi, s tankim razdjelnicama — najveća gustina od sve četiri varijante.",
+      "Količina je najteži element reda (800), poravnata desno; nisko stanje dobija narandžastu boju i napomenu.",
+      "Brza akcija ⇄ i hvataljka za prevlačenje ostaju uz svaki red.",
+    ],
+    pager: { next: "variant-2-luk.html" },
+    renderList(items, state) {
+      const rows = items.map((it, i) => this.renderItem(it, state, i)).join("");
+      return `<div class="ledger">${rows}</div>
+        <p class="ledger-caption">${items.length} artikala · povucite red za novi raspored</p>`;
+    },
+    renderItem(it, state, i) {
+      const I = window.ICONS;
+      const low = window.isLow(it);
+      const qty = window.fmtQty(window.qtyOf(it));
+      const prodaja = it.type === "prodaja";
+      return `
+      <div class="lrow item-anim">
+        <div class="dot-icon ${prodaja ? "dot-green" : "dot-slate"}">${I[it.icon]}</div>
+        <div class="mid">
+          <div class="name">${it.name}</div>
+          <div class="price ${prodaja ? "" : "mat"}">${prodaja ? it.price : "Materijal"}</div>
+        </div>
+        <div class="qty ${low ? "low" : ""}">
+          <b>${qty}</b><span class="unit">${it.unit}</span>
+          ${low ? '<span class="low-note">nisko stanje</span>' : ""}
+        </div>
+        <div class="row-actions">
+          <button class="act" title="Promjena">${I.swap}</button>
+          <button class="act grip" title="Premjesti u listi">${I.grip}</button>
+        </div>
+      </div>`;
+    },
+  };
+</script>
+<div id="root"></div>
+<script src="shared.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Varijanta 2 · Luk — Baristrator Početna</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* ------- Luk: the header ends in a full-width convex dome;
+             cards are tiles with a −/+ quick-action stepper ------- */
+
+  .screen { --loc-bottom: 58px; }
+
+  .app-header {
+    border-radius: 0 0 100% 100% / 0 0 48px 48px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+  }
+
+  .tile {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    padding: 14px 14px 12px;
+    margin-bottom: 14px;
+  }
+
+  .tile .top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .tile .name-block { flex: 1; min-width: 0; }
+  .tile .name {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tile .price-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 8px;
+  }
+  .price-chip.sale { background: rgba(102, 187, 106, 0.14); color: var(--green-fg); }
+  .price-chip.mat { background: rgba(144, 164, 174, 0.14); color: var(--slate-fg); }
+  .tile .price-chip svg { width: 13px; height: 13px; }
+
+  .tile .more {
+    width: 38px;
+    height: 38px;
+    margin: -4px -6px 0 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .tile .more:hover { background: var(--card-inset); }
+  .tile .more svg { width: 19px; height: 19px; }
+
+  .tile .stepper {
+    margin-top: 12px;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    background: var(--card-inset);
+    border-radius: 12px;
+    padding: 5px;
+  }
+  .tile .step-btn {
+    width: 52px;
+    border: 0;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    height: 44px;
+    transition: filter 140ms ease;
+  }
+  .tile .step-btn:hover { filter: brightness(1.12); }
+  .tile .step-btn svg { width: 19px; height: 19px; }
+  .step-out { background: rgba(244, 67, 54, 0.14); color: #ef7367; }
+  .screen[data-theme="light"] .step-out { color: #c62828; }
+  .step-in { background: rgba(102, 187, 106, 0.16); color: var(--green-fg); }
+
+  .tile .step-qty {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    text-align: center;
+  }
+  .tile .step-qty b {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .tile .step-qty.low b { color: var(--orange-fg); }
+  .tile .step-qty .unit {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .step-hint {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding: 0 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<script>
+  window.VARIANT = {
+    number: 2,
+    title: "Luk — svod iznad liste",
+    thesis:
+      "Zaglavlje se završava punim konveksnim lukom preko cijele širine — kao svod iznad šanka. Kartice su pločice s ugrađenim −/+ akcijama: prodaja i nabavka su jedan dodir, bez otvaranja lista opcija.",
+    headerMax: 272,
+    headerMin: 202,
+    seamHeight: 0,
+    seamSVG: "",
+    notes: [
+      "Kriva je na samom zaglavlju: puni elipsasti luk (svod), vidljiv i kad se lista skroluje ispod njega.",
+      "Kartica dobija stepper: − je prodaja/uklanjanje (crveno), + je nabavka (zeleno) — po pravilu jedne boje za jedno značenje.",
+      "Količina stoji u sredini steppera, najveća od sve četiri varijante (21 px / 800).",
+      "Cijena je tiha zelena značka ispod naziva; „više opcija” ostaje u uglu.",
+    ],
+    pager: { prev: "variant-1-polica.html", next: "variant-3-pult.html" },
+    renderItem(it, state, i) {
+      const I = window.ICONS;
+      const low = window.isLow(it);
+      const qty = window.fmtQty(window.qtyOf(it));
+      const prodaja = it.type === "prodaja";
+      return `
+      <div class="tile item-anim">
+        <div class="top">
+          <div class="name-block">
+            <div class="name">${it.name}</div>
+            <span class="price-chip ${prodaja ? "sale" : "mat"}">
+              ${prodaja ? I.cart + it.price : I.box + "Materijal"}
+            </span>
+          </div>
+          <button class="more" title="Više opcija">${I.more}</button>
+        </div>
+        <div class="stepper">
+          <button class="step-btn step-out" title="${prodaja ? "Prodano" : "Ukloni zalihe"}">${I.minus}</button>
+          <div class="step-qty ${low ? "low" : ""}">
+            <b>${qty}</b>
+            <span class="unit">${it.unit}${low ? " · nisko" : ""}</span>
+          </div>
+          <button class="step-btn step-in" title="Stigla je roba">${I.plus}</button>
+        </div>
+        <div class="step-hint"><span>${prodaja ? "Prodano" : "Ukloni"}</span><span>Stigla roba</span></div>
+      </div>`;
+    },
+  };
+</script>
+<div id="root"></div>
+<script src="shared.js"></script>
+</body>
+</html>

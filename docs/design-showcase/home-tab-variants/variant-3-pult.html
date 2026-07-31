@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Varijanta 3 · Pult — Baristrator Početna</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* ------- Pult: an asymmetric counter-sweep seam; cards lead with a
+             location-colored quantity slab ------- */
+
+  .screen {
+    --loc-bottom: 54px;
+    --slab-amber-bg: rgba(249, 168, 37, 0.15);
+    --slab-amber-fg: #f9a825;
+    --slab-blue-bg: rgba(30, 136, 229, 0.16);
+    --slab-blue-fg: #64b5f6;
+  }
+  .screen[data-theme="light"] {
+    --slab-amber-fg: #9a6400;
+    --slab-blue-fg: #1565c0;
+  }
+
+  .split {
+    display: flex;
+    align-items: stretch;
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 12px;
+    min-height: 84px;
+  }
+
+  .slab {
+    width: 94px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .slab.amber { background: var(--slab-amber-bg); color: var(--slab-amber-fg); }
+  .slab.blue { background: var(--slab-blue-bg); color: var(--slab-blue-fg); }
+  .slab b {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .slab .unit {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .slab.low b { color: var(--orange-fg); }
+  .slab .low-note {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--orange-fg);
+  }
+
+  .split .content {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 6px 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .split .name {
+    font-size: 15.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .split .price {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--green-fg);
+    margin-top: 2px;
+  }
+  .split .price.mat { color: var(--slate-fg); }
+
+  .split .actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .split .qact {
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter 140ms ease;
+  }
+  .split .qact:hover { filter: brightness(1.12); }
+  .split .qact svg { width: 15px; height: 15px; }
+  .qact.in { background: rgba(102, 187, 106, 0.16); color: var(--green-fg); }
+  .qact.out { background: rgba(244, 67, 54, 0.14); color: #ef7367; }
+  .screen[data-theme="light"] .qact.out { color: #c62828; }
+
+  .split .rail {
+    width: 40px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--muted);
+  }
+  .split .rail button {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .split .rail button:hover { background: var(--card-inset); }
+  .split .rail svg { width: 17px; height: 17px; }
+</style>
+</head>
+<body>
+<script>
+  window.VARIANT = {
+    number: 3,
+    title: "Pult — kosa linija šanka",
+    thesis:
+      "Ivica liste je asimetrična kriva — profil radne ploče pulta koji se spušta s lijeva na desno. Kartica vodi količinom: obojeni blok slijeva nosi broj u boji lokacije (ćilibar za Šank, plavo za Skladište), pa se stanje čita i prije naziva.",
+    seamHeight: 44,
+    seamSVG:
+      '<svg viewBox="0 0 393 44" preserveAspectRatio="none" aria-hidden="true"><path class="seam-fill" d="M0 4 C 150 6, 238 40, 393 40 L393 44 L0 44 Z"/></svg>',
+    notes: [
+      "Kriva je asimetrična — jedan potez s lijeva na desno, kao profil pulta; ističe se od uobičajenih simetričnih „sheet” ivica.",
+      "Blok količine je uvijek u boji aktivne lokacije: ćilibar za Šank, plavo za Skladište — lokacija se čita bez gledanja u toggle.",
+      "Dvije imenovane brze akcije na kartici: „Stigla” (zeleno) i „Prodano” (crveno), plus desna traka s više opcija i hvataljkom.",
+      "Nisko stanje preuzima narandžastu unutar bloka količine, s natpisom.",
+    ],
+    pager: { prev: "variant-2-luk.html", next: "variant-4-udubljenje.html" },
+    renderItem(it, state, i) {
+      const I = window.ICONS;
+      const low = window.isLow(it);
+      const qty = window.fmtQty(window.qtyOf(it));
+      const prodaja = it.type === "prodaja";
+      const slab = state.location === "sank" ? "amber" : "blue";
+      return `
+      <div class="split item-anim">
+        <div class="slab ${slab} ${low ? "low" : ""}">
+          <b>${qty}</b>
+          <span class="unit">${it.unit}</span>
+          ${low ? '<span class="low-note">Nisko</span>' : ""}
+        </div>
+        <div class="content">
+          <div>
+            <div class="name">${it.name}</div>
+            <div class="price ${prodaja ? "" : "mat"}">${prodaja ? it.price : "Materijal"}</div>
+          </div>
+          <div class="actions">
+            <button class="qact in">${I.truck}<span>Stigla</span></button>
+            <button class="qact out">${I.cartOut}<span>${prodaja ? "Prodano" : "Ukloni"}</span></button>
+          </div>
+        </div>
+        <div class="rail">
+          <button title="Više opcija">${I.more}</button>
+          <button title="Premjesti u listi" style="cursor:grab">${I.grip}</button>
+        </div>
+      </div>`;
+    },
+  };
+</script>
+<div id="root"></div>
+<script src="shared.js"></script>
+</body>
+</html>

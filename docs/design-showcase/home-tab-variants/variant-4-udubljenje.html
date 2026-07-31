@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Varijanta 4 · Udubljenje — Baristrator Početna</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  /* ------- Udubljenje: the sheet's top edge scoops around the pinned
+             location toggle; cards are a refined version of today's card ------- */
+
+  .screen { --loc-bottom: 10px; }
+
+  /* the toggle nests into the scoop — give it a stronger surface */
+  .loc-row .seg {
+    background: rgba(20, 14, 10, 0.72);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  .rcard {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .rcard .top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .rcard .icon-tile {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .rcard .icon-tile svg { width: 20px; height: 20px; }
+  .tile-green { background: rgba(102, 187, 106, 0.15); color: var(--green-fg); }
+  .tile-slate { background: rgba(144, 164, 174, 0.15); color: var(--slate-fg); }
+
+  .rcard .name-block { flex: 1; min-width: 0; }
+  .rcard .name {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rcard .price {
+    margin-top: 2px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--green-fg);
+  }
+  .rcard .price.mat { color: var(--slate-fg); }
+  .rcard .grip {
+    width: 38px;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    border-radius: 10px;
+  }
+  .rcard .grip svg { width: 18px; height: 18px; }
+
+  .rcard .bottom {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .rcard .qty-pill {
+    flex: 1.15;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--card-inset);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    padding-top: 11px;
+  }
+  .rcard .qty-pill b {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .rcard .qty-pill .unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .rcard .qty-pill.low { border-color: rgba(245, 124, 0, 0.5); }
+  .rcard .qty-pill.low b { color: var(--orange-fg); }
+
+  .rcard .change-btn {
+    flex: 1;
+    height: 46px;
+    border: 0;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    background: rgba(231, 180, 138, 0.16);
+    color: var(--espresso-tan);
+    transition: filter 140ms ease;
+  }
+  .screen[data-theme="light"] .rcard .change-btn {
+    background: rgba(142, 106, 85, 0.14);
+    color: var(--espresso);
+  }
+  .rcard .change-btn:hover { filter: brightness(1.1); }
+  .rcard .change-btn svg { width: 17px; height: 17px; }
+</style>
+</head>
+<body>
+<script>
+  window.VARIANT = {
+    number: 4,
+    title: "Udubljenje — greben oko prekidača",
+    thesis:
+      "Ivica liste se udubljuje oko prikačenog Šank/Skladište prekidača, pa toggle sjedi napola u zaglavlju, napola u listi — kriva i kontrola su jedan potez. Kartica zadržava današnju strukturu, ali pročišćenu: espresso tonalno „Promjena” dugme i čvršći blok količine.",
+    headerMax: 268,
+    headerMin: 200,
+    seamHeight: 56,
+    seamSVG:
+      '<svg viewBox="0 0 393 56" preserveAspectRatio="none" aria-hidden="true"><path class="seam-fill" d="M0 56 V44 Q0 18 24 18 H82 C 130 18, 130 50, 196.5 50 C 263 50, 263 18, 311 18 H369 Q393 18 393 44 V56 Z"/></svg>',
+    notes: [
+      "Kriva je „greben”: zaobljena ivica koja se ugiba oko prekidača lokacije — toggle postaje dio same krive, kao dugme utisnuto u pult.",
+      "Najbliža današnjem izgledu: ista struktura kartice (ikona · naziv · količina · akcija), samo dotjerana.",
+      "„Promjena” prelazi iz sive u espresso tonalno dugme — brend boja radi posao, po pravilu jednog značenja.",
+      "Blok količine dobija okvir i tamniju podlogu; nisko stanje oivičeno narandžastom.",
+    ],
+    pager: { prev: "variant-3-pult.html" },
+    renderItem(it, state, i) {
+      const I = window.ICONS;
+      const low = window.isLow(it);
+      const qty = window.fmtQty(window.qtyOf(it));
+      const prodaja = it.type === "prodaja";
+      return `
+      <div class="rcard item-anim">
+        <div class="top">
+          <div class="icon-tile ${prodaja ? "tile-green" : "tile-slate"}">${I[it.icon]}</div>
+          <div class="name-block">
+            <div class="name">${it.name}</div>
+            <div class="price ${prodaja ? "" : "mat"}">${prodaja ? it.price : "Materijal"}</div>
+          </div>
+          <button class="grip" title="Premjesti u listi">${I.grip}</button>
+        </div>
+        <div class="bottom">
+          <div class="qty-pill ${low ? "low" : ""}">
+            <b>${qty}</b><span class="unit">${it.unit}</span>
+          </div>
+          <button class="change-btn">${I.swap}<span>Promjena</span></button>
+        </div>
+      </div>`;
+    },
+  };
+</script>
+<div id="root"></div>
+<script src="shared.js"></script>
+</body>
+</html>

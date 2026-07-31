@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Baristrator · Početna — 4 varijante liste artikala</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .hub-header { max-width: 1180px; margin: 0 auto; padding: 44px 24px 8px; }
+  .hub-header .kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--espresso-tan);
+  }
+  .hub-header h1 {
+    margin-top: 8px;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .hub-header p {
+    margin-top: 12px;
+    max-width: 68ch;
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: #c9bcb1;
+  }
+  .hub-header p b { color: #efe9e4; }
+
+  .grid {
+    max-width: 1180px;
+    margin: 34px auto 90px;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+    gap: 22px;
+  }
+
+  .vcard {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: #211a15;
+    border: 1px solid #372c24;
+    border-radius: 18px;
+    overflow: hidden;
+    transition: border-color 180ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .vcard:hover { border-color: var(--espresso); transform: translateY(-4px); }
+
+  .vcard .preview {
+    height: 400px;
+    overflow: hidden;
+    position: relative;
+    background: #17110d;
+    display: flex;
+    justify-content: center;
+  }
+  .vcard .preview iframe {
+    width: 411px;
+    height: 830px;
+    border: 0;
+    transform: scale(0.55);
+    transform-origin: top center;
+    margin-top: 18px;
+    pointer-events: none;
+  }
+  .vcard .preview::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 62%, #211a15 100%);
+  }
+
+  .vcard .meta { padding: 18px 20px 20px; }
+  .vcard .num {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--espresso-tan);
+  }
+  .vcard h2 {
+    margin-top: 6px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .vcard p {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #b6a99e;
+  }
+  .vcard .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--espresso-tan);
+  }
+  .vcard:hover .open { text-decoration: underline; }
+
+  .hub-footnote {
+    max-width: 1180px;
+    margin: -50px auto 70px;
+    padding: 0 24px;
+    font-size: 13px;
+    color: #8f8378;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+  <header class="hub-header">
+    <div class="kicker">Baristrator · dizajn-galerija</div>
+    <h1>Početna — redizajn liste artikala</h1>
+    <p>
+      Četiri pravca za listu artikala i za <b>zakrivljeni spoj liste sa zaglavljem</b>.
+      Sve varijante ostaju u postojećem espresso svijetu (ćilibar = Šank, plavo = Skladište,
+      zeleno = prodaja). U svakoj varijanti radi: <b>tamna/svijetla tema</b>, prekidači
+      Šank/Skladište i Za&nbsp;prodaju/Materijal, pretraga i skrolanje sa skupljanjem zaglavlja.
+      Otvorite varijantu za pun prikaz.
+    </p>
+  </header>
+
+  <main class="grid">
+    <a class="vcard" href="variant-1-polica.html">
+      <div class="preview"><iframe src="variant-1-polica.html?embed" title="Varijanta 1 pregled" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta">
+        <div class="num">Varijanta 1 · mirna</div>
+        <h2>Polica — lista kao ladica</h2>
+        <p>Jedna zaobljena ploha podiže se preko zaglavlja; artikli postaju gusti redovi jedne knjige zaliha — najbrže skeniranje.</p>
+        <span class="open">Otvori varijantu →</span>
+      </div>
+    </a>
+
+    <a class="vcard" href="variant-2-luk.html">
+      <div class="preview"><iframe src="variant-2-luk.html?embed" title="Varijanta 2 pregled" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta">
+        <div class="num">Varijanta 2 · izražajna</div>
+        <h2>Luk — svod iznad liste</h2>
+        <p>Zaglavlje se završava punim konveksnim lukom; kartice dobijaju −/+ stepper pa su prodaja i nabavka jedan dodir.</p>
+        <span class="open">Otvori varijantu →</span>
+      </div>
+    </a>
+
+    <a class="vcard" href="variant-3-pult.html">
+      <div class="preview"><iframe src="variant-3-pult.html?embed" title="Varijanta 3 pregled" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta">
+        <div class="num">Varijanta 3 · operativna</div>
+        <h2>Pult — kosa linija šanka</h2>
+        <p>Asimetrična kriva kao profil pulta; kartica vodi količinom u boji lokacije, s imenovanim brzim akcijama.</p>
+        <span class="open">Otvori varijantu →</span>
+      </div>
+    </a>
+
+    <a class="vcard" href="variant-4-udubljenje.html">
+      <div class="preview"><iframe src="variant-4-udubljenje.html?embed" title="Varijanta 4 pregled" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta">
+        <div class="num">Varijanta 4 · najbliža današnjoj</div>
+        <h2>Udubljenje — greben oko prekidača</h2>
+        <p>Ivica liste se ugiba oko Šank/Skladište prekidača — kriva i kontrola su jedan potez; kartica je dotjerana današnja.</p>
+        <span class="open">Otvori varijantu →</span>
+      </div>
+    </a>
+  </main>
+
+  <p class="hub-footnote">
+    Mockupi su HTML skice za odluku o smjeru — implementacija ide u Flutter
+    (<code>home_tab.dart</code>) nakon što izaberete varijantu. Sadržaj i nazivi su iz stvarne aplikacije.
+  </p>
+</body>
+</html>
