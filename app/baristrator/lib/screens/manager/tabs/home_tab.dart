@@ -1287,7 +1287,7 @@ class _HomeTabState extends State<HomeTab> {
       return [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: _buildTypeSearchRow(context),
           ),
         ),

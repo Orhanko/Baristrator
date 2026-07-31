@@ -60,7 +60,8 @@ class ModalSheetAppBarBottom extends StatelessWidget
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    // A plain opaque cap: no shadow and no gradients anywhere near the seam —
+    // the curve is a crisp edge between the header artwork and the sheet.
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -72,13 +73,6 @@ class ModalSheetAppBarBottom extends StatelessWidget
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(ModalSheetSurface.capHeight),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.10),
-                blurRadius: 18,
-                offset: const Offset(0, -8),
-              ),
-            ],
           ),
         ),
       ],

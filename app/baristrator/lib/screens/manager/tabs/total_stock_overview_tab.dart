@@ -324,7 +324,7 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
                     _buildSliverAppBar(context),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                         child: _buildSearchField(context),
                       ),
                     ),
