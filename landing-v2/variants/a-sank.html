@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<!--
+DIRECTION CONTRACT — "ŠANK"
+
+THESIS: The page is the back bar at night. Light comes through glass and brass from
+behind; the product is the one lit object on the shelf. It REFUSES the category
+default: near-black page + one accent + floating phone mockup with a symmetric glow
++ three feature cards. Also refused: warm cream ground with serif display and
+terracotta accent.
+
+OWN-WORLD: Bottle-green-black ground (#14110e), glass surfaces (#121a17), brass as
+the ONLY rule/hairline color (#b8925a), a warm amber backlight (#e0a45c) that reads
+as light rising from BEHIND objects rather than a halo around them. Warm off-white
+text (#eceae4), muted (#9aa39c). Heavy grotesque display type from the system
+stack, very tight tracking on display sizes. Signature devices: a continuous brass
+hairline "rail" that runs horizontally across the page and organizes sections; an
+amber horizon bloom low behind the device; a dark contact pool at the device
+base. Devices float just above the rail — no reflection below it (user call).
+
+STORY: A café owner sees an instrument that belongs in a serious bar, understands
+in one line that this is a platform for stock + shifts + reconciliation, and
+contacts.
+
+FIRST VIEWPORT: One short sentence in large type on the left, sitting ON the brass
+rail line; the app device standing on that rail to the right with amber light
+blooming behind it; deep dark everywhere else. Primary action visible without
+scrolling.
+
+DEPTH RULE: shadows have an OFFSET and a soft blur; zero-offset halos are banned.
+drop-shadow() on the device PNG so the shadow traces the device's alpha.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — digitalna platforma za kafiće i barove</title>
+<meta name="description" content="Baristrator je digitalna platforma koja vam omogućuje da vodite zalihe, smjene i obračun — bez papira.">
+<style>
+  :root{
+    --bg:#211a13;
+    --glass:#2b2219;
+    --glass-2:#251d15;
+    --brass:#b8925a;
+    --brass-soft:rgba(184,146,90,.32);
+    --brass-line:rgba(184,146,90,.55);
+    --amber:#e0a45c;
+    --ink:#eceae4;
+    --muted:#b3a89b;
+    --maxw:1120px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{overflow-x:clip}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%;height:auto;display:block}
+
+  /* ---------- focus / a11y ---------- */
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:2px}
+  .skip{
+    position:absolute;left:1rem;top:-4rem;z-index:100;
+    background:var(--brass);color:#14110e;font-weight:700;
+    padding:.6rem 1rem;border-radius:4px;text-decoration:none;
+    transition:top .15s ease;
+  }
+  .skip:focus-visible{top:1rem}
+
+  /* ---------- type scale ---------- */
+  h1,h2{
+    font-weight:800;
+    letter-spacing:-.035em;
+    line-height:1.04;
+    margin:0;
+    text-wrap:balance;
+  }
+  h1{font-size:clamp(2.5rem,6.4vw,4.6rem)}
+  h2{font-size:clamp(1.75rem,3.6vw,2.6rem)}
+  .eyebrow{
+    color:var(--brass);
+    font-size:.8rem;
+    font-weight:700;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    margin:0 0 1.1rem;
+  }
+  .lede{
+    color:var(--muted);
+    font-size:clamp(1.02rem,1.5vw,1.2rem);
+    max-width:34ch;
+    margin:1.4rem 0 0;
+  }
+  p{margin:0}
+
+  /* ---------- rail ---------- */
+  .rail{
+    height:1px;border:0;margin:0;
+    background:linear-gradient(90deg,transparent,var(--brass-line) 14%,var(--brass-line) 86%,transparent);
+  }
+
+  /* ---------- buttons ---------- */
+  .cta-row{display:flex;gap:.9rem;flex-wrap:wrap;margin-top:2.2rem}
+  .btn{
+    display:inline-block;
+    padding:.85rem 1.6rem;
+    border-radius:6px;
+    font-weight:700;
+    font-size:1rem;
+    text-decoration:none;
+    letter-spacing:-.01em;
+  }
+  .btn-primary{
+    background:var(--brass);
+    color:#14110e;
+    box-shadow:0 10px 24px rgba(0,0,0,.45);
+    transition:background .15s ease,transform .15s ease;
+  }
+  .btn-primary:hover{background:#c9a26a;transform:translateY(-1px)}
+  .btn-ghost{
+    color:var(--ink);
+    border:1px solid var(--brass-soft);
+    transition:border-color .15s ease,background .15s ease;
+  }
+  .btn-ghost:hover{border-color:var(--brass);background:rgba(184,146,90,.08)}
+
+  /* ---------- header ---------- */
+  header{
+    position:absolute;inset:0 0 auto 0;z-index:10;
+  }
+  .head-inner{
+    max-width:var(--maxw);margin:0 auto;
+    padding:1.3rem 1.5rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  }
+  .brand{
+    display:flex;align-items:center;gap:.65rem;
+    color:var(--ink);text-decoration:none;
+    font-weight:800;font-size:1.08rem;letter-spacing:-.02em;
+  }
+  .brand img{width:30px;height:30px;border-radius:7px}
+  .head-link{
+    color:var(--muted);text-decoration:none;font-size:.95rem;font-weight:600;
+    border-bottom:1px solid transparent;
+    transition:color .15s ease,border-color .15s ease;
+  }
+  .head-link:hover{color:var(--brass);border-color:var(--brass-soft)}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;
+    overflow:hidden;
+    padding:7.5rem 1.5rem 0;
+  }
+  .hero-inner{
+    max-width:var(--maxw);margin:0 auto;
+    display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+    align-items:end;
+    gap:2rem 3rem;
+    min-height:clamp(430px,calc(100vh - 7.5rem - 150px),720px);
+    min-height:clamp(430px,calc(100svh - 7.5rem - 150px),720px);
+  }
+  .hero-copy{align-self:center;padding-bottom:1rem}
+  .hero-stage{
+    --dw:min(300px,72vw);
+    position:relative;
+    justify-self:center;
+    width:var(--dw);
+    /* Small breathing room between the device base and the brass rail. */
+    margin-bottom:48px;
+  }
+  /* The falloff must COMPLETE inside this box. Centring the gradient on the box's
+     bottom edge (at 50% 100%) left it nowhere to fade, so the element's own edge
+     read as a hard horizontal line across the reflection. */
+  .bloom{
+    position:absolute;z-index:0;
+    left:-80%;right:-80%;top:-6%;bottom:-6%;
+    background:radial-gradient(52% 46% at 50% 60%,
+      rgba(224,164,92,.58) 0%,
+      rgba(224,164,92,.42) 22%,
+      rgba(224,164,92,.26) 40%,
+      rgba(224,164,92,.14) 55%,
+      rgba(224,164,92,.06) 68%,
+      rgba(224,164,92,.02) 80%,
+      transparent 92%);
+    pointer-events:none;
+  }
+  .ground{
+    position:absolute;z-index:0;
+    left:-4%;right:-4%;bottom:-14px;height:52px;
+    background:radial-gradient(50% 54% at 50% 40%,
+      rgba(0,0,0,.92),
+      rgba(0,0,0,.5) 42%,
+      rgba(0,0,0,.14) 62%,
+      transparent 76%);
+    filter:blur(6px);
+    pointer-events:none;
+  }
+  /* The asset carries genuine rounded transparency, so no clip or mask is used:
+     drop-shadow follows the PNG's own alpha and traces the device silhouette,
+     including its rounded bottom corners. */
+  .shot{
+    position:relative;z-index:1;
+    filter:drop-shadow(0 34px 40px rgba(0,0,0,.68));
+  }
+  .device{
+    position:relative;
+    width:100%;
+  }
+  .hero-rail{position:relative;z-index:2;max-width:none}
+  .hero-foot{height:64px}
+
+  /* ---------- sections ---------- */
+  section{position:relative}
+  .wrap{
+    max-width:var(--maxw);margin:0 auto;
+    padding:5.5rem 1.5rem;
+  }
+  .sect-head{max-width:36ch;margin-bottom:3rem}
+  .sect-head .lede{margin-top:1rem}
+
+  /* ---------- glass panels ---------- */
+  .panels{
+    display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;
+  }
+  .panel{
+    background:linear-gradient(180deg,var(--glass),var(--glass-2));
+    border:1px solid var(--brass-soft);
+    border-radius:10px;
+    padding:1.8rem 1.7rem;
+    box-shadow:0 16px 32px rgba(0,0,0,.4);
+  }
+  .panel h3{
+    margin:0 0 .6rem;
+    font-size:1.2rem;font-weight:800;letter-spacing:-.02em;
+  }
+  .panel p{color:var(--muted);font-size:.98rem}
+  .panel-note{
+    margin-top:1.6rem;
+    color:var(--muted);
+    max-width:62ch;
+    font-size:1rem;
+  }
+  .panel-note strong{color:var(--ink);font-weight:600}
+
+  /* ---------- smjena steps ---------- */
+  .steps{
+    list-style:none;margin:0;padding:0;
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:2.4rem;
+    position:relative;
+  }
+  .steps::before{
+    content:"";
+    position:absolute;top:5px;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,var(--brass-line) 10%,var(--brass-line) 90%,transparent);
+  }
+  .step{position:relative;padding-top:1.7rem}
+  .step::before{
+    content:"";
+    position:absolute;top:0;left:0;
+    width:11px;height:11px;border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 4px 10px rgba(0,0,0,.5);
+  }
+  .step h3{
+    margin:0 0 .45rem;
+    font-size:1.05rem;font-weight:800;letter-spacing:-.015em;
+  }
+  .step p{color:var(--muted);font-size:.97rem}
+  .steps-close{
+    margin-top:3rem;
+    font-size:clamp(1.15rem,2vw,1.45rem);
+    font-weight:800;letter-spacing:-.02em;
+  }
+  .roles{
+    margin-top:1.2rem;color:var(--muted);max-width:62ch;font-size:.98rem;
+  }
+
+  /* ---------- zapisnici ---------- */
+  .trust{overflow:hidden}
+  .trust-grid{
+    display:grid;
+    grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+    gap:2rem 4rem;
+    align-items:end;
+  }
+  .trust-stage{
+    --dw:min(260px,66vw);
+    position:relative;
+    justify-self:center;
+    width:var(--dw);
+  }
+  .trust-copy{padding-bottom:3rem}
+  .trust-list{list-style:none;margin:1.8rem 0 0;padding:0;display:grid;gap:1.2rem}
+  .trust-list li{
+    position:relative;
+    padding-left:1.4rem;
+    color:var(--muted);
+    max-width:56ch;
+  }
+  .trust-list li::before{
+    content:"";
+    position:absolute;left:0;top:.62em;
+    width:14px;height:1px;background:var(--brass);
+  }
+  .trust-list strong{color:var(--ink);font-weight:600}
+  .trust-foot{height:110px}
+
+  /* ---------- kontakt ---------- */
+  .kontakt .wrap{text-align:center;padding-top:6rem;padding-bottom:6.5rem}
+  .kontakt h2{margin-bottom:1rem}
+  .kontakt .lede{margin:0 auto}
+  .kontakt .cta-row{justify-content:center}
+
+  footer{
+    border-top:1px solid rgba(184,146,90,.22);
+  }
+  .foot-inner{
+    max-width:var(--maxw);margin:0 auto;
+    padding:1.6rem 1.5rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    color:var(--muted);font-size:.9rem;
+  }
+
+  /* ---------- reveal (activated by JS only) ---------- */
+  .js .reveal{
+    opacity:0;
+    transform:translateY(16px);
+    transition:opacity .6s ease,transform .6s ease;
+  }
+  .js .reveal.in{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important;animation:none !important}
+    .js .reveal{opacity:1;transform:none}
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:900px){
+    .hero{padding-top:6.2rem}
+    .hero-inner{
+      grid-template-columns:1fr;
+      min-height:0;
+      gap:3.5rem;
+    }
+    .hero-copy{padding-bottom:0}
+    .hero-stage{justify-self:start;margin-left:8vw}
+    .hero-foot{height:120px}
+    .panels{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr;gap:2rem}
+    .steps::before{top:0;left:5px;right:auto;bottom:0;width:1px;height:auto;
+      background:linear-gradient(180deg,transparent,var(--brass-line) 10%,var(--brass-line) 90%,transparent)}
+    .step{padding-top:0;padding-left:1.9rem}
+    .step::before{top:.35em}
+    .trust-grid{grid-template-columns:1fr;gap:3.5rem}
+    .trust-copy{padding-bottom:0;order:-1}
+    .trust-stage{justify-self:start;margin-left:8vw}
+    .trust-foot{height:100px}
+    .wrap{padding:4rem 1.25rem}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Preskoči na sadržaj</a>
+
+<header>
+  <div class="head-inner">
+    <a class="brand" href="#main">
+      <img src="../assets/baristrator-icon.png" alt="" width="30" height="30">
+      Baristrator
+    </a>
+    <a class="head-link" href="#kontakt">Kontakt</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- 1 · HERO -->
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Mobilna aplikacija za ugostiteljske objekte</p>
+        <h1 id="hero-h">Popis, smjene, obračun. U&nbsp;vašem džepu.</h1>
+        <p class="lede">Digitalna platforma koja vam omogućuje da vodite zalihe, smjene i obračun — na jednom mjestu.</p>
+        <div class="cta-row">
+          <!-- Prava kontakt adresa još nije definisana. -->
+          <a class="btn btn-primary" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+          <a class="btn btn-ghost" href="#sank">Pogledajte kako radi</a>
+        </div>
+      </div>
+      <div class="hero-stage">
+        <div class="bloom" aria-hidden="true"></div>
+        <div class="ground" aria-hidden="true"></div>
+        <div class="shot">
+          <img class="device" src="../assets/shot-ukupno-stanje.png"
+               alt="Ekran aplikacije: ukupno stanje artikala, odvojeno za Šank i za Skladište"
+               width="691" height="1418">
+        </div>
+      </div>
+    </div>
+    <div class="rail hero-rail" aria-hidden="true"></div>
+    <div class="hero-foot" aria-hidden="true"></div>
+  </section>
+
+  <!-- 2 · ŠANK I SKLADIŠTE -->
+  <section id="sank" aria-labelledby="sank-h">
+    <div class="wrap">
+      <div class="sect-head reveal-target">
+        <h2 id="sank-h">Šank i Skladište.</h2>
+        <p class="lede">Dvije lokacije. Jedna slika zaliha.</p>
+      </div>
+      <div class="panels">
+        <article class="panel reveal-target">
+          <h3>Šank</h3>
+          <p>Zalihe šanka vode se odvojeno. U svakom trenutku znate šta stoji iza pulta.</p>
+        </article>
+        <article class="panel reveal-target">
+          <h3>Skladište</h3>
+          <p>Skladište ima svoje stanje. Svaki Premještaj između lokacija se bilježi.</p>
+        </article>
+      </div>
+      <p class="panel-note reveal-target">Menadžer vidi količinu svakog artikla u svakom trenutku i iz nje planira nabavku. <strong>Za svaki artikal može postaviti prag niskog i kritičnog stanja.</strong></p>
+    </div>
+    <div class="rail" aria-hidden="true"></div>
+  </section>
+
+  <!-- 3 · SMJENA -->
+  <section id="smjena" aria-labelledby="smjena-h">
+    <div class="wrap">
+      <div class="sect-head reveal-target">
+        <h2 id="smjena-h">Smjena.</h2>
+        <p class="lede">Od početnog iznosa do obračuna.</p>
+      </div>
+      <ol class="steps">
+        <li class="step reveal-target">
+          <h3>Otvaranje</h3>
+          <p>Smjena se otvara s početnim iznosom u kasi.</p>
+        </li>
+        <li class="step reveal-target">
+          <h3>Tokom rada</h3>
+          <p>Prodaja i troškovi bilježe se dok se radi.</p>
+        </li>
+        <li class="step reveal-target">
+          <h3>Obračun</h3>
+          <p>Na kraju platforma uporedi očekivani iznos s prebrojanim novcem — i pokaže razliku.</p>
+        </li>
+      </ol>
+      <p class="steps-close reveal-target">Bez papira. Bez računanja napamet.</p>
+      <p class="roles reveal-target">Vlasnik i menadžer postavljaju artikle i cijene, prate smjene, ispravljaju greške i pregledaju završene smjene. Zaposleni rade aktivnu smjenu — u okviru onoga što menadžer dozvoli.</p>
+    </div>
+    <div class="rail" aria-hidden="true"></div>
+  </section>
+
+  <!-- 4 · ZAPISNICI / POVJERENJE -->
+  <section id="zapisnici" class="trust" aria-labelledby="zapisnici-h">
+    <div class="wrap">
+      <div class="trust-grid">
+        <div class="trust-stage">
+          <div class="bloom" aria-hidden="true"></div>
+          <div class="ground" aria-hidden="true"></div>
+          <div class="shot">
+            <img class="device" src="../assets/shot-zapisnici.png"
+                 alt="Ekran aplikacije: Zapisnici sa zabilježenim promjenama"
+                 width="691" height="1418">
+          </div>
+        </div>
+        <div class="trust-copy">
+          <div class="sect-head reveal-target" style="margin-bottom:0">
+            <h2 id="zapisnici-h">Sve ostaje zapisano.</h2>
+          </div>
+          <ul class="trust-list">
+            <li class="reveal-target"><strong>Svaka promjena bilježi se kao ono što zaista jest</strong> — Prodaja, Nabavka, Premještaj ili Ispravka. Ispravka se nikad ne računa kao prodaja, pa obračun smjene ostaje tačan.</li>
+            <li class="reveal-target"><strong>Zapisnici pamte</strong> šta je dodano ili uklonjeno — i ko je to učinio.</li>
+            <li class="reveal-target"><strong>Svaki lokal je odvojen.</strong> Korisnik vidi samo podatke svog lokala.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="rail" aria-hidden="true"></div>
+    <div class="trust-foot" aria-hidden="true"></div>
+  </section>
+
+  <!-- 5 · KONTAKT -->
+  <section id="kontakt" class="kontakt" aria-labelledby="kontakt-h">
+    <div class="wrap">
+      <div class="reveal-target">
+        <h2 id="kontakt-h">Razgovarajmo o vašem lokalu.</h2>
+        <p class="lede">Javite nam se — pokazaćemo vam kako Baristrator radi.</p>
+        <div class="cta-row">
+          <!-- Prava kontakt adresa još nije definisana. -->
+          <a class="btn btn-primary" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <span>Baristrator</span>
+    <span>© 2026</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var targets = document.querySelectorAll('.reveal-target');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || !('IntersectionObserver' in window)) return;
+  root.classList.add('js');
+  targets.forEach(function(el){ el.classList.add('reveal'); });
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.1 });
+  var vh = window.innerHeight || document.documentElement.clientHeight;
+  targets.forEach(function(el){
+    var r = el.getBoundingClientRect();
+    if (r.top < vh && r.bottom > 0){
+      /* already in view at load: paint visible from the first frame */
+      el.classList.add('in');
+    } else {
+      io.observe(el);
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -35,11 +35,11 @@ class ManagerDashboard extends StatefulWidget {
 class _ManagerDashboardState extends State<ManagerDashboard> {
   int _currentIndex = 0;
 
-  Widget _buildShiftIcon(bool hasActiveShift) {
+  Widget _buildShiftIcon(bool hasActiveShift, {bool filled = false}) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Icon(Icons.access_time),
+        Icon(filled ? Icons.access_time_filled : Icons.access_time),
         if (hasActiveShift)
           Positioned(
             right: -2,
@@ -161,43 +161,50 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
                 bottomNavigationBar: BlocBuilder<ShiftCubit, ShiftState>(
                   builder: (context, shiftState) {
                     final hasActiveShift = shiftState is ShiftActive;
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
                     return Container(
-                      decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(30),
-                            blurRadius: 10,
-                            offset: const Offset(0, -2),
+                      foregroundDecoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.black.withValues(alpha: 0.09),
                           ),
-                        ],
+                        ),
                       ),
-                      child: BottomNavigationBar(
-                        currentIndex: _currentIndex,
-                        onTap: (index) {
+                      child: NavigationBar(
+                        selectedIndex: _currentIndex,
+                        onDestinationSelected: (index) {
                           setState(() {
                             _currentIndex = index;
                           });
                         },
-                        type: BottomNavigationBarType.fixed,
-                        items: [
-                          const BottomNavigationBarItem(
-                            icon: Icon(Icons.home),
+                        destinations: [
+                          const NavigationDestination(
+                            icon: Icon(Icons.home_outlined),
+                            selectedIcon: Icon(Icons.home_rounded),
                             label: 'Početna',
                           ),
-                          const BottomNavigationBarItem(
+                          const NavigationDestination(
                             icon: Icon(Icons.inventory_2_outlined),
+                            selectedIcon: Icon(Icons.inventory_2),
                             label: 'Total',
                           ),
-                          BottomNavigationBarItem(
+                          NavigationDestination(
                             icon: _buildShiftIcon(hasActiveShift),
+                            selectedIcon:
+                                _buildShiftIcon(hasActiveShift, filled: true),
                             label: 'Smjene',
                           ),
-                          const BottomNavigationBarItem(
-                            icon: Icon(Icons.list),
+                          const NavigationDestination(
+                            icon: Icon(Icons.list_alt_outlined),
+                            selectedIcon: Icon(Icons.list_alt),
                             label: 'Zapisnici',
                           ),
-                          const BottomNavigationBarItem(
-                            icon: Icon(Icons.settings),
+                          const NavigationDestination(
+                            icon: Icon(Icons.settings_outlined),
+                            selectedIcon: Icon(Icons.settings),
                             label: 'Postavke',
                           ),
                         ],

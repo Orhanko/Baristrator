@@ -67,15 +67,45 @@ class BaristratorApp extends StatelessWidget {
               elevation: 0,
               scrolledUnderElevation: 1,
             ),
-            bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+            navigationBarTheme: NavigationBarThemeData(
               backgroundColor: Colors.white,
-              unselectedItemColor: Colors.grey,
-              selectedItemColor: const Color(0xff8e6a55),
-              unselectedIconTheme: const IconThemeData(color: Colors.grey),
-              showUnselectedLabels: true,
-              showSelectedLabels: true,
-              type: BottomNavigationBarType.shifting,
-              elevation: 2,
+              surfaceTintColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              elevation: 0,
+              height: 72,
+              indicatorColor: const Color(0xfff1e9e3),
+              indicatorShape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              overlayColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.pressed)) {
+                  return const Color(0xff8e6a55).withValues(alpha: 0.08);
+                }
+                if (states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.focused)) {
+                  return const Color(0xff8e6a55).withValues(alpha: 0.04);
+                }
+                return Colors.transparent;
+              }),
+              labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                final selected = states.contains(WidgetState.selected);
+                return TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? const Color(0xff8e6a55)
+                      : const Color(0xff9e9e9e),
+                );
+              }),
+              iconTheme: WidgetStateProperty.resolveWith((states) {
+                final selected = states.contains(WidgetState.selected);
+                return IconThemeData(
+                  size: 24,
+                  color: selected
+                      ? const Color(0xff8e6a55)
+                      : const Color(0xff9e9e9e),
+                );
+              }),
             ),
             cardColor: Colors.white,
             useMaterial3: true,
@@ -94,15 +124,45 @@ class BaristratorApp extends StatelessWidget {
               elevation: 0,
               scrolledUnderElevation: 1,
             ),
-            bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-              backgroundColor: Color.fromARGB(255, 52, 52, 52),
-              unselectedItemColor: Colors.grey,
-              selectedItemColor: const Color(0xffe7b48a),
-              unselectedIconTheme: const IconThemeData(color: Colors.grey),
-              showUnselectedLabels: true,
-              showSelectedLabels: true,
-              type: BottomNavigationBarType.shifting,
-              elevation: 2,
+            navigationBarTheme: NavigationBarThemeData(
+              backgroundColor: const Color.fromARGB(255, 52, 52, 52),
+              surfaceTintColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              elevation: 0,
+              height: 72,
+              indicatorColor: const Color(0xffe7b48a).withValues(alpha: 0.18),
+              indicatorShape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              overlayColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.pressed)) {
+                  return const Color(0xffe7b48a).withValues(alpha: 0.08);
+                }
+                if (states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.focused)) {
+                  return const Color(0xffe7b48a).withValues(alpha: 0.04);
+                }
+                return Colors.transparent;
+              }),
+              labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                final selected = states.contains(WidgetState.selected);
+                return TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? const Color(0xffe7b48a)
+                      : const Color(0xff9e9e9e),
+                );
+              }),
+              iconTheme: WidgetStateProperty.resolveWith((states) {
+                final selected = states.contains(WidgetState.selected);
+                return IconThemeData(
+                  size: 24,
+                  color: selected
+                      ? const Color(0xffe7b48a)
+                      : const Color(0xff9e9e9e),
+                );
+              }),
             ),
             cardColor: const Color.fromARGB(255, 38, 38, 38),
             snackBarTheme: const SnackBarThemeData(

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="bs">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Baristrator — varijante landing stranice</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin:0; padding:clamp(24px,5vw,64px); background:#131313; color:#f0eeea;
+             font:16px/1.6 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif; }
+      header { max-width:60ch; margin-bottom:48px; }
+      h1 { font-size:clamp(1.5rem,3vw,2rem); margin:0 0 12px; letter-spacing:-0.02em; }
+      .note { color:#a09a92; margin:0; }
+      .grid { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); max-width:1200px; }
+      a.card { display:block; padding:24px; border:1px solid #2e2a26; border-radius:14px;
+               background:#1b1917; text-decoration:none; color:inherit;
+               transition:border-color 160ms ease, transform 160ms ease; }
+      a.card:hover { border-color:#b8925a; transform:translateY(-2px); }
+      a.card:focus-visible { outline:2px solid #e7b48a; outline-offset:3px; }
+      .tag { display:inline-block; font-size:.75rem; letter-spacing:.1em; text-transform:uppercase;
+             color:#b8925a; margin-bottom:10px; }
+      h2 { font-size:1.125rem; margin:0 0 8px; }
+      p.desc { margin:0; color:#a09a92; font-size:.9375rem; }
+      .swatches { display:flex; gap:6px; margin-top:16px; }
+      .sw { width:22px; height:22px; border-radius:5px; border:1px solid rgba(255,255,255,.14); }
+      footer { margin-top:56px; color:#7d766e; font-size:.875rem; max-width:70ch; }
+      code { background:#232020; padding:2px 6px; border-radius:4px; font-size:.875em; }
+      @media (prefers-reduced-motion: reduce){ a.card{transition:none} a.card:hover{transform:none} }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Varijante landing stranice</h1>
+      <p class="note">Tri nova smjera plus trenutna verzija. Otvorite svaku, pa recite koja vam
+      najviše odgovara — od nje pravimo finalnu.</p>
+    </header>
+    <div class="grid">
+      <a class="card" href="a-sank.html"><span class="tag">Varijanta A</span><h2>Šank</h2>
+        <p class="desc">Stranica kao noćni šank: svjetlo kroz staklo, mesingana linija koja nosi
+        sadržaj, topli sjaj iza uređaja.</p>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#0b0f0d"></span><span class="sw" style="background:#121a17"></span><span class="sw" style="background:#b8925a"></span><span class="sw" style="background:#e0a45c"></span></div></a>
+      <a class="card" href="b-knjiga.html"><span class="tag">Varijanta B</span><h2>Knjiga</h2>
+        <p class="desc">Stranica kao knjiga stanja, ali u tinti: dvije linirane kolone — Šank i
+        Skladište — nose cijelu stranicu.</p>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#0e0f11"></span><span class="sw" style="background:#2b3440"></span><span class="sw" style="background:#8c2f2a"></span><span class="sw" style="background:#c98f4e"></span></div></a>
+      <a class="card" href="c-instrument.html"><span class="tag">Varijanta C</span><h2>Instrument</h2>
+        <p class="desc">Stranica kao tehnički list preciznog instrumenta: stroga mreža, tanke
+        linije, svijetla podloga. Najmanje teksta.</p>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#f2f2f0"></span><span class="sw" style="background:#101112"></span><span class="sw" style="background:#c9c9c4"></span><span class="sw" style="background:#c8442a"></span></div></a>
+      <a class="card" href="../index.html"><span class="tag">Trenutna</span><h2>Postojeća verzija</h2>
+        <p class="desc">Ono što je već napravljeno — za poređenje. Espresso paleta, sedam sekcija.</p>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#161311"></span><span class="sw" style="background:#201b18"></span><span class="sw" style="background:#8e6a55"></span><span class="sw" style="background:#e7b48a"></span></div></a>
+    </div>
+    <footer><p>Ništa od ovoga nije commitano. Kontakt adresa je i dalje
+    <code>CONTACT_EMAIL_NIJE_POSTAVLJEN</code> na svim varijantama.</p></footer>
+  </body>
+</html>

@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-24T00:00:00Z",
+  "title": "Design System: Baristrator",
+  "extensions": {
+    "colorMeta": {
+      "espresso": { "role": "primary", "displayName": "Espresso Brown", "canonical": "#8e6a55", "tonalRamp": ["#241a14","#38281f","#4f382b","#6a4d3c","#8e6a55","#a98973","#c8ae9c","#e8d9cd"] },
+      "espresso-tan": { "role": "primary", "displayName": "Espresso Tan (dark-mode accent)", "canonical": "#e7b48a", "tonalRamp": ["#3a2417","#573721","#7a4e30","#a06a43","#c58f60","#e7b48a","#f0ccaa","#f8e4d0"] },
+      "bar-amber": { "role": "secondary", "displayName": "Bar Amber", "canonical": "#f9a825", "tonalRamp": ["#3d2900","#5c3f00","#845a00","#b57c00","#e09800","#f9a825","#ffc65c","#ffe0a3"] },
+      "storage-blue": { "role": "secondary", "displayName": "Storage Blue", "canonical": "#1e88e5", "tonalRamp": ["#06213d","#0a3159","#0f4a85","#1466b5","#1e88e5","#4fa3ec","#89c2f3","#c2e0fa"] },
+      "sell-green": { "role": "tertiary", "displayName": "Sell Green", "canonical": "#2e7d32", "tonalRamp": ["#0c2b0d","#123f14","#1b5c1e","#256b28","#2e7d32","#4f9d53","#83c187","#bfe0c1"] },
+      "material-slate": { "role": "tertiary", "displayName": "Material Slate", "canonical": "#546e7a", "tonalRamp": ["#1c262a","#2a383e","#3b4e56","#48606a","#546e7a","#748c97","#9db1b9","#cdd8dc"] },
+      "paper": { "role": "neutral", "displayName": "Warm Paper", "canonical": "#f5f5f5", "tonalRamp": ["#202020","#333333","#4d4d4d","#7a7a7a","#9e9e9e","#cfcfcf","#f5f5f5","#ffffff"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Venue Title", "purpose": "Venue name in the collapsing app bar." },
+      "title": { "displayName": "Item Title", "purpose": "Primary line of an item card." },
+      "body": { "displayName": "Body", "purpose": "Prices, sheet copy, search text." },
+      "label": { "displayName": "Label", "purpose": "Pill/segment labels, unit suffixes, meta." }
+    },
+    "shadows": [
+      { "name": "card-lift", "value": "0 3px 6px rgba(0,0,0,0.05)", "purpose": "Item cards and the search field on light Paper." },
+      { "name": "card-lift-dark", "value": "0 3px 6px rgba(0,0,0,0.7)", "purpose": "Cards on the dark scaffold." },
+      { "name": "control-lift", "value": "0 2px 4px rgba(0,0,0,0.15)", "purpose": "Pills, segmented toggles, icon buttons (elevation 2)." },
+      { "name": "segment-active-glow", "value": "0 2px 6px rgba(0,0,0,0.4)", "purpose": "Brief glow under an active segment, tinted its own functional color." }
+    ],
+    "motion": [
+      { "name": "segment-ease", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "180ms ease when a segmented-toggle thumb changes." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "430px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Commit action in sheets and forms; full-width, 48px tall.",
+      "html": "<button class=\"ds-btn-primary\">Potvrdi</button>",
+      "css": ".ds-btn-primary{background:#8e6a55;color:#fff;border:none;border-radius:12px;height:48px;padding:0 16px;font:600 15px system-ui,sans-serif;letter-spacing:.01em;box-shadow:0 2px 4px rgba(0,0,0,.15);transition:filter .18s,transform .18s}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Location Segmented Toggle",
+      "kind": "custom",
+      "refersTo": "segment-active-bar",
+      "description": "Primary axis switch; active segment fills with its functional color.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg-item ds-seg-on\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M5 3h14l-1 8a5 5 0 0 1-5 4h-2a5 5 0 0 1-5-4L5 3zm2.5 2 .6 5a3 3 0 0 0 3 2.5h1.8a3 3 0 0 0 3-2.5l.6-5H7.5zM11 17h2v3h3v2H8v-2h3v-3z\"/></svg>Šank</button><button class=\"ds-seg-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M3 21V9l9-5 9 5v12h-6v-6h-6v6H3z\"/></svg>Skladište</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:4px;padding:4px;background:#fff;border-radius:12px;box-shadow:0 2px 4px rgba(0,0,0,.15)}.ds-seg-item{display:inline-flex;align-items:center;gap:6px;border:none;background:transparent;color:#9e9e9e;font:600 14px system-ui,sans-serif;padding:8px 14px;border-radius:9px;cursor:pointer;transition:background .18s cubic-bezier(.4,0,.2,1),color .18s}.ds-seg-on{background:#f9a825;color:#202020;box-shadow:0 2px 6px rgba(249,168,37,.4)}"
+    },
+    {
+      "name": "Item Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One inventory item: icon tile, name/price, quantity + action on a 48px row.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><span class=\"ds-tile\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M7 2h10l-1 3H8L7 2zm-1 5h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7z\"/></svg></span><span class=\"ds-name\">coca cola zero<em>2.50 KM</em></span></div><div class=\"ds-row\"><span class=\"ds-qty\">24<small>kom</small></span><button class=\"ds-action\">Promjena</button></div></div>",
+      "css": ".ds-card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:12px;box-shadow:0 3px 6px rgba(0,0,0,.05);padding:16px;font-family:system-ui,sans-serif}.ds-card-head{display:flex;align-items:center;gap:12px}.ds-tile{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:rgba(142,106,85,.12);color:#8e6a55}.ds-name{display:flex;flex-direction:column;font:700 16px system-ui;color:#202020}.ds-name em{font:600 12px system-ui;color:#2e7d32;font-style:normal;margin-top:2px}.ds-row{display:flex;gap:8px;margin-top:12px;height:48px}.ds-qty{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;background:#f5f5f5;border-radius:8px;font:700 16px system-ui;color:#202020}.ds-qty small{font:500 12px system-ui;color:#9e9e9e}.ds-action{flex:1;border:none;border-radius:8px;background:rgba(0,0,0,.05);color:#202020;font:600 14px system-ui;cursor:pointer}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Collapsible search; 48px, card fill, espresso leading icon.",
+      "html": "<label class=\"ds-search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3-3\"/></svg><input placeholder=\"Pretraži...\"/></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;box-shadow:0 3px 6px rgba(0,0,0,.05);color:#8e6a55}.ds-search input{border:none;outline:none;background:transparent;font:500 15px system-ui;color:#202020;width:100%}.ds-search:focus-within{border-color:#8e6a55;border-width:2px}"
+    },
+    {
+      "name": "Bottom Navigation",
+      "kind": "nav",
+      "refersTo": "card",
+      "description": "Fixed 5-tab nav; selected item in espresso, unselected grey.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-i ds-nav-on\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 3 2 12h3v8h6v-5h2v5h6v-8h3L12 3z\"/></svg>Početna</a><a class=\"ds-nav-i\">Total</a><a class=\"ds-nav-i\">Smjene</a><a class=\"ds-nav-i\">Zapisnici</a><a class=\"ds-nav-i\">Postavke</a></nav>",
+      "css": ".ds-nav{display:flex;justify-content:space-between;background:#fff;padding:8px 12px;border-top:1px solid rgba(0,0,0,.06);box-shadow:0 -2px 8px rgba(0,0,0,.04)}.ds-nav-i{display:flex;flex-direction:column;align-items:center;gap:2px;color:#9e9e9e;font:600 10px system-ui;text-decoration:none}.ds-nav-on{color:#8e6a55}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Back-Bar Ledger",
+    "overview": "Baristrator dresses a precise operator's ledger in the warmth of a café's back bar. A single espresso-brown seed generates the whole Material color scheme, so every surface and state is tonally related to coffee. Calm and hospitable, but never forgetting it is an accounting tool: numbers are bold, actions are color-coded by consequence, and the two physical worlds of a bar (Šank and Skladište) stay legible. Operate-first: scanability, consistency, and native mobile expectations outrank expression.",
+    "keyCharacteristics": [
+      "One warm brand seed (espresso #8e6a55), everything else tonally derived",
+      "Functional-color vocabulary: each accent means one thing",
+      "48px control height, 12px corners, soft low shadows",
+      "Bar/Storage duality is a first-class, always-visible axis",
+      "System typeface, numbers set bold and confident"
+    ],
+    "rules": [
+      { "name": "The One-Meaning Rule", "body": "Every accent maps to exactly one concept (amber=bar, blue=storage, green=sell/add, slate=material, red=remove, orange=warning, amber-dark=correction). Never reuse a functional color for decoration.", "section": "colors" },
+      { "name": "The Warm-Neutral Rule", "body": "Backgrounds are warm greys, not pure white. Pure #ffffff is reserved for cards sitting on Paper.", "section": "colors" },
+      { "name": "The Bold-Number Rule", "body": "Quantities and money are always the heaviest element in their card (700).", "section": "typography" },
+      { "name": "The Low-Lift Rule", "body": "One soft shadow per surface, offset downward only. No stacked or colored glows except the brief accent glow under an active segment.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do derive new hues tonally from the espresso seed (#8e6a55) instead of introducing unrelated brand colors.",
+      "Do keep every interactive element on the 48px height grid and 12px corner radius.",
+      "Do signal the active state by filling with the element's functional color.",
+      "Do set quantities and money as the boldest element in their card.",
+      "Do keep both the bar and storage numbers legible whenever an item is shown."
+    ],
+    "donts": [
+      "Don't spend a functional accent on decoration.",
+      "Don't put a second blue next to Storage Blue, or reuse Bar Amber and Correction Amber interchangeably.",
+      "Don't use pure white as a page background — Paper (#f5f5f5) is the warm floor.",
+      "Don't stack heavy or colored shadows; one soft downward lift per surface.",
+      "Don't import a web/desktop density; this is a one-thumb, mid-service mobile tool."
+    ]
+  }
+}

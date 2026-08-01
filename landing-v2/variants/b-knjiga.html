@@ -1,0 +1,564 @@
+<!--
+DIRECTION CONTRACT — "KNJIGA"
+
+THESIS: The page IS the ruled stock ledger that this product replaces — but rendered
+in ink and carbon, never in cream paper. Two ruled columns, Šank and Skladište, are
+the page's literal structural armature running top to bottom. It REFUSES two things
+explicitly: the category default (near-black SaaS page + one accent + floating phone
++ three feature cards), and the predictable opposite (warm cream ground, serif
+display, terracotta accent). This is a ledger at night, in ink — not a stationery shop.
+
+OWN-WORLD: Deep ink ground (#0e0f11). Fine blue-grey rule lines (#2b3440) forming a
+real ruled grid you can see. A single oxblood margin rule (#8c2f2a) as the ledger's
+left margin. Bone text (#e8e4dc). One restrained amber (#c98f4e) reserved for actions
+only. Condensed grotesque from the system stack; tabular figures wherever numbers or
+labels align. Signature devices: the two-column ruled armature; horizontal rules that
+behave like ledger lines the content sits ON; column headers set in small caps.
+
+STORY: A café owner recognizes the book they keep by hand, sees it made exact and
+automatic, and contacts.
+
+FIRST VIEWPORT: The ruled grid is full-bleed and visible immediately. The headline
+sits inside the ledger's own left column, on a rule. The Šank and Skladište column
+headers are established here as the page's spine. The app device appears in the
+right column. Primary action visible without scrolling.
+
+DEPTH RULE: shadows must have an OFFSET and a soft blur. Zero-offset colored haloes
+are decoration and banned. drop-shadow() on the device PNG (it has alpha).
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — knjiga stanja za kafiće i barove</title>
+<style>
+  :root{
+    --ink:#0e0f11;
+    --rule:#2b3440;
+    --rule-soft:#212933;
+    --margin-rule:#8c2f2a;
+    --bone:#e8e4dc;
+    --bone-dim:#a9a396;
+    --amber:#c98f4e;
+    --amber-bright:#dba463;
+    --gut:56px;
+    --row:44px;
+    --font:"Avenir Next Condensed","Helvetica Neue","Arial Narrow",ui-sans-serif,system-ui,sans-serif;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    margin:0;
+    background-color:var(--ink);
+    background-image:repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--row) - 1px),
+      var(--rule-soft) calc(var(--row) - 1px),
+      var(--rule-soft) var(--row)
+    );
+    color:var(--bone);
+    font-family:var(--font);
+    font-variant-numeric:tabular-nums;
+    line-height:var(--row);
+    font-size:1.0625rem;
+    letter-spacing:.01em;
+    overflow-x:hidden;
+  }
+
+  /* ---- the ledger armature: two ruled columns, full page height ---- */
+  .armature{
+    position:fixed;
+    top:0; bottom:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:min(1160px, 100% - 2.5rem);
+    pointer-events:none;
+    z-index:0;
+  }
+  .armature i{
+    position:absolute;
+    top:0; bottom:0;
+    width:1px;
+    background:var(--rule);
+  }
+  .armature .r-margin{ left:var(--gut); width:2px; background:var(--margin-rule); }
+  .armature .r-mid{ left:calc(var(--gut) + (100% - var(--gut)) * .56); }
+  .armature .r-right{ right:0; }
+
+  .sheet{
+    position:relative;
+    z-index:1;
+    width:min(1160px, 100% - 2.5rem);
+    margin-inline:auto;
+  }
+
+  /* shared ledger grid: gutter | Šank column | Skladište column */
+  .cols{
+    display:grid;
+    grid-template-columns:var(--gut) 56fr 44fr;
+  }
+  .cols > .gut{ grid-column:1; }
+  .cols > .a{ grid-column:2; padding-right:clamp(1rem,3vw,2.5rem); }
+  .cols > .b{ grid-column:3; padding-left:clamp(1rem,3vw,2.5rem); }
+  .cols > .ab{ grid-column:2 / 4; }
+  .pad-a{ padding-left:clamp(1rem,3vw,2rem); }
+
+  /* ---- type ---- */
+  h1,h2,h3{ margin:0; font-weight:600; }
+  h1{
+    font-size:clamp(2.1rem, 4.6vw, 3.6rem);
+    line-height:1.08;
+    letter-spacing:.005em;
+    text-wrap:balance;
+  }
+  h2{
+    font-size:clamp(1.45rem, 2.6vw, 2.1rem);
+    line-height:1.15;
+  }
+  h3{ font-size:1.0625rem; }
+  p{ margin:0; }
+  .dim{ color:var(--bone-dim); }
+
+  .smallcaps{
+    font-variant-caps:all-small-caps;
+    letter-spacing:.14em;
+    font-weight:600;
+  }
+
+  /* ---- skip link ---- */
+  .skip{
+    position:absolute;
+    left:1rem; top:-4rem;
+    z-index:10;
+    background:var(--amber);
+    color:var(--ink);
+    padding:.4rem 1rem;
+    text-decoration:none;
+    font-weight:600;
+    transition:top .15s ease;
+  }
+  .skip:focus{ top:1rem; }
+
+  :focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:3px;
+  }
+
+  /* ---- header ---- */
+  .site-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+    height:calc(var(--row) * 2);
+    border-bottom:1px solid var(--rule);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:.65rem;
+    color:var(--bone);
+    text-decoration:none;
+    font-weight:600;
+    font-size:1.125rem;
+    letter-spacing:.04em;
+    padding-left:calc(var(--gut) + 1rem);
+  }
+  .brand img{ width:26px; height:26px; display:block; }
+  .head-link{
+    color:var(--bone);
+    text-decoration:none;
+    border-bottom:1px solid var(--amber);
+    padding-bottom:2px;
+  }
+  .head-link:hover{ color:var(--amber-bright); }
+
+  /* ---- column headers: the spine ---- */
+  .spine{
+    border-bottom:1px solid var(--rule);
+  }
+  .spine .cell{
+    color:var(--bone-dim);
+    font-size:1rem;
+    padding-top:calc(var(--row) / 2);
+    padding-bottom:2px;
+  }
+
+  /* ---- hero ---- */
+  .hero-copy{
+    padding-top:calc(var(--row) * 1.5);
+    padding-bottom:calc(var(--row) * 1.5);
+  }
+  .eyebrow{
+    color:var(--bone-dim);
+    display:block;
+    margin-bottom:var(--row);
+  }
+  .hero h1{
+    border-bottom:1px solid var(--rule);
+    padding-bottom:calc(var(--row) * .5);
+    margin-bottom:calc(var(--row) * .75);
+  }
+  .hero .lede{
+    max-width:34ch;
+    font-size:clamp(1.0625rem, 1.5vw, 1.1875rem);
+    margin-bottom:calc(var(--row) * 1.25);
+  }
+  .actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:.85rem;
+  }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--font);
+    font-size:1.0625rem;
+    font-weight:600;
+    letter-spacing:.03em;
+    line-height:1;
+    padding:.9rem 1.6rem;
+    text-decoration:none;
+    border:1px solid transparent;
+    cursor:pointer;
+  }
+  .btn-primary{
+    background:var(--amber);
+    color:var(--ink);
+    box-shadow:0 10px 24px -8px rgba(0,0,0,.7);
+  }
+  .btn-primary:hover{ background:var(--amber-bright); }
+  .btn-ghost{
+    background:transparent;
+    color:var(--bone);
+    border-color:var(--rule);
+  }
+  .btn-ghost:hover{ border-color:var(--bone-dim); }
+
+  .hero-media{
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:calc(var(--row) * 1);
+    overflow:hidden;
+  }
+  .device{
+    display:block;
+    width:min(310px, 100%);
+    height:auto;
+    filter:drop-shadow(0 26px 42px rgba(0,0,0,.6));
+  }
+
+  /* ---- generic section rhythm ---- */
+  section{ border-bottom:1px solid var(--rule); }
+  .sec-head{
+    padding-top:calc(var(--row) * 1.5);
+    padding-bottom:calc(var(--row) * .5);
+    border-bottom:1px solid var(--rule);
+    margin-bottom:0;
+  }
+  .sec-kicker{
+    color:var(--bone-dim);
+    display:block;
+    margin-bottom:2px;
+  }
+  .sec-body{ padding-bottom:calc(var(--row) * 1.5); }
+
+  /* ledger line rows: content sits ON the rule */
+  .ledger{
+    list-style:none;
+    margin:0;
+    padding:0;
+  }
+  .ledger li{
+    border-bottom:1px solid var(--rule);
+    padding:calc(var(--row) * .45) 0 calc(var(--row) * .3);
+  }
+  .ledger .k{
+    display:block;
+    color:var(--bone);
+    font-weight:600;
+  }
+  .ledger .v{
+    display:block;
+    color:var(--bone-dim);
+    max-width:52ch;
+  }
+
+  /* two-column ledger entries in section 2 */
+  .twin .a .ledger,
+  .twin .b .ledger{ margin-top:0; }
+  .twin h3{
+    padding:calc(var(--row) * .5) 0 calc(var(--row) * .2);
+    border-bottom:1px solid var(--rule);
+    color:var(--bone);
+  }
+  .note-line{
+    border-top:1px solid var(--rule);
+    padding:calc(var(--row) * .5) 0;
+    color:var(--bone-dim);
+    max-width:60ch;
+  }
+  .note-line strong{ color:var(--bone); font-weight:600; }
+
+  .zap-grid .b{
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:calc(var(--row) * .5);
+    padding-bottom:calc(var(--row) * .5);
+  }
+  .device-sm{
+    display:block;
+    width:min(270px, 100%);
+    height:auto;
+    filter:drop-shadow(0 22px 38px rgba(0,0,0,.6));
+  }
+
+  /* ---- kontakt ---- */
+  .kontakt .sec-body{
+    padding-top:calc(var(--row) * .75);
+  }
+  .kontakt .lede{
+    max-width:36ch;
+    margin-bottom:var(--row);
+    font-size:clamp(1.125rem, 1.8vw, 1.375rem);
+  }
+
+  /* ---- footer ---- */
+  footer{
+    padding:calc(var(--row) * .75) 0 calc(var(--row) * 1.25);
+  }
+  footer .cols{ align-items:baseline; }
+  footer p{ color:var(--bone-dim); font-size:.9375rem; }
+
+  /* ---- reveal (class added only by JS) ---- */
+  .reveal{
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .55s ease, transform .55s ease;
+  }
+  .reveal.in{
+    opacity:1;
+    transform:none;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *,*::before,*::after{
+      transition:none !important;
+      animation:none !important;
+    }
+    .reveal{ opacity:1; transform:none; }
+  }
+
+  /* ---- responsive ---- */
+  @media (max-width:900px){
+    :root{ --gut:26px; }
+    .armature .r-mid{ display:none; }
+    .cols{ grid-template-columns:var(--gut) 1fr; }
+    .cols > .a,
+    .cols > .b{
+      grid-column:2;
+      padding-left:1rem;
+      padding-right:0;
+    }
+    .cols > .ab{ grid-column:2; }
+    .brand{ padding-left:calc(var(--gut) + .75rem); }
+    .spine .cell-b{ display:none; }
+    .hero-media{
+      justify-content:flex-start;
+      padding-bottom:var(--row);
+    }
+    .device{ width:min(270px, 88%); }
+    .zap-grid .b{ justify-content:flex-start; }
+  }
+</style>
+
+<a class="skip" href="#main">Preskoči na sadržaj</a>
+
+<div class="armature" aria-hidden="true">
+  <i class="r-margin"></i>
+  <i class="r-mid"></i>
+  <i class="r-right"></i>
+</div>
+
+<div class="sheet">
+
+  <header>
+    <div class="site-head">
+      <a class="brand" href="#main">
+        <img src="../assets/baristrator-icon.png" alt="" width="26" height="26">
+        Baristrator
+      </a>
+      <a class="head-link" href="#kontakt">Kontakt</a>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- 1 · HERO -->
+    <section class="hero" aria-labelledby="hero-h">
+      <div class="cols spine" aria-hidden="true">
+        <div class="gut"></div>
+        <div class="a cell smallcaps">Šank</div>
+        <div class="b cell cell-b smallcaps">Skladište</div>
+      </div>
+      <div class="cols">
+        <div class="gut"></div>
+        <div class="a hero-copy">
+          <span class="eyebrow smallcaps">Za kafiće i barove</span>
+          <h1 id="hero-h">Knjiga koju ste vodili rukom. Sada se vodi sama.</h1>
+          <p class="lede dim">Baristrator je digitalna platforma koja vam omogućuje da vodite zalihe i smjene — tačno, automatski, bez papira.</p>
+          <div class="actions">
+            <!-- Stvarna kontakt adresa još nije potvrđena. -->
+            <a class="btn btn-primary" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+            <a class="btn btn-ghost" href="#stanje">Pogledajte knjigu</a>
+          </div>
+        </div>
+        <div class="b hero-media">
+          <img class="device" src="../assets/shot-ukupno-stanje.png"
+               alt="Ekran aplikacije: ukupno stanje artikala, odvojeno za Šank i Skladište"
+               width="700" height="1446">
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · ŠANK I SKLADIŠTE -->
+    <section id="stanje" aria-labelledby="stanje-h">
+      <div class="cols">
+        <div class="gut"></div>
+        <div class="ab sec-head" data-reveal>
+          <span class="sec-kicker smallcaps">Dvije kolone, jedna slika</span>
+          <h2 id="stanje-h">Šank i Skladište</h2>
+        </div>
+      </div>
+      <div class="cols twin sec-body">
+        <div class="gut"></div>
+        <div class="a" data-reveal>
+          <h3 class="smallcaps">Šank</h3>
+          <ul class="ledger">
+            <li><span class="k">Za prodaju</span><span class="v">Ono što stoji pred gostom.</span></li>
+            <li><span class="k">Stanje</span><span class="v">Količina svakog artikla, u svakom trenutku.</span></li>
+          </ul>
+        </div>
+        <div class="b" data-reveal>
+          <h3 class="smallcaps">Skladište</h3>
+          <ul class="ledger">
+            <li><span class="k">Materijal</span><span class="v">Ono što čeka svoj red.</span></li>
+            <li><span class="k">Nabavka</span><span class="v">Sve što uđe, uđe ovdje.</span></li>
+          </ul>
+        </div>
+        <div class="gut"></div>
+        <div class="ab" data-reveal>
+          <p class="note-line"><strong>Premještaj</strong> — svaki prelaz iz Skladišta na Šank je zabilježen.</p>
+          <p class="note-line" style="border-top:0">Za svaki artikal postavite prag niske i kritične zalihe. Nabavka se planira iz knjige, ne napamet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · SMJENA -->
+    <section aria-labelledby="smjena-h">
+      <div class="cols">
+        <div class="gut"></div>
+        <div class="ab sec-head" data-reveal>
+          <span class="sec-kicker smallcaps">Od početnog iznosa do razlike</span>
+          <h2 id="smjena-h">Smjena</h2>
+        </div>
+      </div>
+      <div class="cols sec-body">
+        <div class="gut"></div>
+        <div class="ab" data-reveal>
+          <ul class="ledger">
+            <li><span class="k">Otvaranje</span><span class="v">Smjena počinje početnim iznosom u kasi.</span></li>
+            <li><span class="k">Tokom rada</span><span class="v">Prodaja i troškovi bilježe se kako nastaju.</span></li>
+            <li><span class="k">Zaključak</span><span class="v">Platforma uporedi očekivani iznos s prebrojanim novcem — i pokaže razliku.</span></li>
+          </ul>
+          <p class="note-line" style="border-top:0">Bez papira. Bez računanja napamet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · ZAPISNICI -->
+    <section aria-labelledby="zapisnici-h">
+      <div class="cols">
+        <div class="gut"></div>
+        <div class="ab sec-head" data-reveal>
+          <span class="sec-kicker smallcaps">Sve je upisano</span>
+          <h2 id="zapisnici-h">Zapisnici</h2>
+        </div>
+      </div>
+      <div class="cols zap-grid sec-body">
+        <div class="gut"></div>
+        <div class="a" data-reveal>
+          <ul class="ledger">
+            <li><span class="k">Svaka promjena, svojim imenom</span><span class="v">Prodaja je Prodaja. Nabavka je Nabavka. Premještaj je Premještaj. Ispravka je Ispravka.</span></li>
+            <li><span class="k">Ispravka nije prodaja</span><span class="v">Greška se ispravi, a zbir smjene ostane tačan.</span></li>
+            <li><span class="k">Ko, šta, gdje</span><span class="v">Zapisnici pamte šta je dodano, šta uklonjeno — i ko je to učinio.</span></li>
+            <li><span class="k">Vaš lokal, vaša knjiga</span><span class="v">Svaki lokal je odvojen. Vidite samo svoje podatke.</span></li>
+          </ul>
+        </div>
+        <div class="b" data-reveal>
+          <img class="device-sm" src="../assets/shot-zapisnici.png"
+               alt="Ekran aplikacije: Zapisnici, lista zabilježenih promjena"
+               width="700" height="1446" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · KONTAKT -->
+    <section id="kontakt" class="kontakt" aria-labelledby="kontakt-h">
+      <div class="cols">
+        <div class="gut"></div>
+        <div class="ab sec-head" data-reveal>
+          <span class="sec-kicker smallcaps">Zadnji red</span>
+          <h2 id="kontakt-h">Kontakt</h2>
+        </div>
+      </div>
+      <div class="cols sec-body">
+        <div class="gut"></div>
+        <div class="ab" data-reveal>
+          <p class="lede">Prepoznajete ovu knjigu? Zatvorimo je zajedno.</p>
+          <div class="actions">
+            <!-- Stvarna kontakt adresa još nije potvrđena. -->
+            <a class="btn btn-primary" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Pišite nam</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="cols">
+      <div class="gut"></div>
+      <div class="ab">
+        <p>Baristrator · 2026</p>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  (function(){
+    var els = document.querySelectorAll('[data-reveal]');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { rootMargin:'0px 0px -8% 0px' });
+    els.forEach(function(el){
+      el.classList.add('reveal');
+      io.observe(el);
+    });
+  })();
+</script>
