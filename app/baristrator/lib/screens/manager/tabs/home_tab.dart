@@ -580,7 +580,7 @@ class _HomeTabState extends State<HomeTab> {
         if (!result.succeededItemIds.contains(entry.key)) continue;
         final item = itemsById[entry.key];
         if (item == null) continue;
-        _recordSaleWithCubit(shiftCubit, item, entry.value);
+        await _recordSaleWithCubit(shiftCubit, item, entry.value);
       }
 
       if (!mounted) return;
@@ -1131,38 +1131,51 @@ class _HomeTabState extends State<HomeTab> {
     });
   }
 
-  void _recordSaleWithCubit(
-      ShiftCubit shiftCubit, InventoryItem item, double quantityRemoved) {
+  Future<void> _recordSaleWithCubit(
+      ShiftCubit shiftCubit, InventoryItem item, double quantityRemoved) async {
     if (!_barRemovalCountsAsSale(item, shiftCubit.state)) return;
 
+    final String itemName;
+    final double quantity;
+    final double price;
+    final String unit;
+    if (item.isLiquidSellable) {
+      final serving = _selectedServing[item.id];
+      if (serving == null || serving.servingSize <= 0) return;
+      final servingsCount = (quantityRemoved / serving.servingSize).round();
+      if (servingsCount <= 0) return;
+      itemName = '${item.name} (${serving.label})';
+      quantity = servingsCount.toDouble();
+      price = serving.price;
+      unit = serving.label;
+    } else {
+      if (item.price == null || item.price! <= 0) return;
+      itemName = item.name;
+      quantity = quantityRemoved;
+      price = item.price!;
+      unit = item.unit;
+    }
+
     try {
-      if (item.isLiquidSellable) {
-        final serving = _selectedServing[item.id];
-        if (serving == null || serving.servingSize <= 0) return;
-        final servingsCount = (quantityRemoved / serving.servingSize).round();
-        if (servingsCount <= 0) return;
-        shiftCubit.recordSale(
-          venueId: widget.venueId,
-          itemId: item.id,
-          itemName: '${item.name} (${serving.label})',
-          quantity: servingsCount.toDouble(),
-          price: serving.price,
-          unit: serving.label,
-        );
-      } else {
-        if (item.price == null || item.price! <= 0) return;
-        shiftCubit.recordSale(
-          venueId: widget.venueId,
-          itemId: item.id,
-          itemName: item.name,
-          quantity: quantityRemoved,
-          price: item.price!,
-          unit: item.unit,
-        );
-      }
+      await shiftCubit.recordSale(
+        venueId: widget.venueId,
+        itemId: item.id,
+        itemName: itemName,
+        quantity: quantity,
+        price: price,
+        unit: unit,
+      );
     } catch (e, stackTrace) {
       debugPrint('[Shift sale] Failed to record sale: $e');
       debugPrint('[Shift sale] Stack trace: $stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Prodaja "${item.name}" nije zabilježena u smjeni: ${userFacingError(e)}',
+          ),
+        ),
+      );
     }
   }
 
@@ -2045,7 +2058,7 @@ class _HomeTabState extends State<HomeTab> {
                                               venueId: widget.venueId,
                                               employeeName: widget.userName,
                                             );
-                                        _recordSaleWithCubit(
+                                        await _recordSaleWithCubit(
                                           shiftCubit,
                                           item,
                                           -quantityDiff,
@@ -3364,7 +3377,7 @@ class _HomeTabState extends State<HomeTab> {
                                       venueId: venueId,
                                       employeeName: userName,
                                     );
-                                    _recordSaleWithCubit(
+                                    await _recordSaleWithCubit(
                                         shiftCubit, item, quantity);
                                     if (modalContext.mounted) {
                                       Navigator.pop(modalContext);
@@ -3558,7 +3571,13 @@ class _RowIconButton extends StatelessWidget {
       color: theme.cardColor,
       elevation: 2,
       shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: theme.dividerColor.withValues(alpha: 0.2),
+          width: 1.5,
+        ),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,

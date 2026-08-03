@@ -193,17 +193,14 @@ class ShiftService {
 
       await _takeSnapshot(shiftId, venueId, 'end');
 
-      final expectedMoney = await _calculateExpectedMoney(shiftId);
-      final cost = await _calculateCost(shiftId);
-
-      // end_time = now() in Postgres (see migration end_shift_at_server_time)
+      // end_time = now() in Postgres; cost and expected_money are computed
+      // server-side from shift_costs / shift_sales + adjustments
+      // (see migration end_shift_server_computed_financials).
       final response = await _supabase.rpc(
         'end_shift_at_server_time',
         params: {
           'p_shift_id': shiftId,
           'p_total_money': totalMoney,
-          'p_cost': cost,
-          'p_expected_money': expectedMoney,
         },
       );
 
@@ -589,51 +586,6 @@ class ShiftService {
     double price,
   ) =>
       '$inventoryItemId\u001F$itemName\u001F$price';
-
-  Future<double> _calculateExpectedMoney(String shiftId) async {
-    try {
-      final sales = await _supabase
-          .from('shift_sales')
-          .select()
-          .eq('shift_id', shiftId);
-
-      double expectedMoney = 0;
-      for (final sale in sales as List) {
-        final qty = (sale['quantity'] as num).toDouble();
-        final price = (sale['price'] as num).toDouble();
-        expectedMoney += qty * price;
-      }
-
-      final adjustments = await _shiftSaleAdjustmentsRows(shiftId);
-
-      for (final row in adjustments) {
-        final dq = (row['delta_quantity'] as num).toDouble();
-        final price = (row['price'] as num).toDouble();
-        expectedMoney += dq * price;
-      }
-
-      return expectedMoney;
-    } catch (e) {
-      throw Exception('Failed to calculate expected money: $e');
-    }
-  }
-
-  Future<double> _calculateCost(String shiftId) async {
-    try {
-      final entries = await _supabase
-          .from('shift_costs')
-          .select('amount')
-          .eq('shift_id', shiftId);
-
-      double total = 0;
-      for (final entry in entries) {
-        total += (entry['amount'] as num).toDouble();
-      }
-      return total;
-    } catch (e) {
-      throw Exception('Failed to calculate cost: $e');
-    }
-  }
 
   Future<List<Map<String, dynamic>>> getMenuItems(String venueId) async {
     try {
