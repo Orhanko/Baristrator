@@ -167,7 +167,7 @@ class AuthCubit extends Cubit<AuthState> {
         }
         print('AuthCubit: User is manager, authenticating...');
         final userName = user.userMetadata?['full_name'] as String? ?? user.email ?? 'Manager';
-        final mustChangePassword = user.userMetadata?['must_change_password'] == true;
+        final mustChangePassword = _mustChangePassword(user);
         if (mustChangePassword) {
           _subscribeToVenueChanges(managerInfo['venue_id']!);
           _subscribeToEmployeeLogout(user.id);
@@ -212,7 +212,7 @@ class AuthCubit extends Cubit<AuthState> {
             user.userMetadata?['full_name'] as String? ??
             user.email ??
             'Employee';
-        final mustChangePassword = user.userMetadata?['must_change_password'] == true;
+        final mustChangePassword = _mustChangePassword(user);
         if (mustChangePassword) {
           _subscribeToVenueChanges(employeeInfo['venue_id']!);
           _subscribeToEmployeeLogout(user.id);
@@ -415,18 +415,41 @@ class AuthCubit extends Cubit<AuthState> {
         .subscribe();
   }
 
+  /// True while the user still owes a forced password change.
+  ///
+  /// app_metadata is authoritative because clients cannot write it; user_metadata
+  /// is still consulted so accounts created before the app_metadata flag existed
+  /// keep working. Reading both means clearing the writable copy no longer
+  /// bypasses the requirement.
+  static bool _mustChangePassword(User user) =>
+      user.appMetadata['must_change_password'] == true ||
+      user.userMetadata?['must_change_password'] == true;
+
   /// Called after user completes forced password change. Updates password, clears
   /// must_change_password flag, then re-checks role to emit AuthAuthenticated.
   Future<void> completePasswordChange(String newPassword) async {
     final previousState = state is AuthMustChangePassword ? state as AuthMustChangePassword : null;
     try {
       emit(AuthLoading());
-      await _supabase.auth.updateUser(
-        UserAttributes(
-          password: newPassword,
-          data: {'must_change_password': false},
-        ),
+      // The password change and the flag clear happen together inside the Edge
+      // Function. Doing it client-side cannot work any more: the authoritative
+      // flag lives in app_metadata, which clients are not allowed to write.
+      final response = await _supabase.functions.invoke(
+        'complete-password-change',
+        body: {'new_password': newPassword},
       );
+      if (response.status != 200) {
+        final data = response.data;
+        throw Exception(
+          data is Map && data['error'] is String
+              ? data['error'] as String
+              : 'Promjena lozinke nije uspjela',
+        );
+      }
+      // The cached session still carries the old app_metadata, so without a
+      // refresh _checkUserRole would see must_change_password and loop straight
+      // back to this screen.
+      await _supabase.auth.refreshSession();
       await _checkUserRole();
     } catch (e) {
       print('AuthCubit: Error completing password change: $e');

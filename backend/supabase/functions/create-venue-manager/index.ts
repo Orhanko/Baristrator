@@ -107,6 +107,10 @@ serve(async (req) => {
       email,
       password,
       email_confirm: true,
+      // app_metadata is the authoritative flag (clients cannot write it).
+      // user_metadata mirrors it so app builds predating complete-password-change
+      // keep working; only that Edge Function clears either one.
+      app_metadata: { must_change_password: true },
       user_metadata: { full_name, must_change_password: true }
     })
 
