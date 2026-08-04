@@ -84,7 +84,7 @@ class AppBarFilterPill extends StatelessWidget {
     } else if (showInactiveBorder) {
       side = BorderSide(
         color: theme.dividerColor.withValues(alpha: 0.2),
-        width: 1,
+        width: 1.5,
       );
     } else {
       side = null;

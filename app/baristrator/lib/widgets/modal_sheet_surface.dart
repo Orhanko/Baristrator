@@ -14,17 +14,13 @@ class ModalSheetSurface {
   /// FlexibleSpaceBar title padding so the image area stays the same.
   static const double capExtent = capHeight;
 
-  /// The elevated sheet the list scrolls on.
+  /// The sheet the list scrolls on — same surface as the base scaffold,
+  /// so all tabs (including settings) share one background color.
   static Color background(BuildContext context) =>
-      Theme.brightnessOf(context) == Brightness.dark
-          ? const Color(0xff2a2a2a)
-          : Colors.white;
+      Theme.of(context).scaffoldBackgroundColor;
 
-  /// Card surface sitting on the sheet (one more step of elevation).
-  static Color card(BuildContext context) =>
-      Theme.brightnessOf(context) == Brightness.dark
-          ? const Color(0xff323232)
-          : const Color(0xfff6f4f2);
+  /// Card surface sitting on the sheet — the base card color.
+  static Color card(BuildContext context) => Theme.of(context).cardColor;
 
   /// Scoped theme for a whole tab: the scaffold becomes the elevated sheet
   /// and every `cardColor` consumer picks up the on-sheet card color.

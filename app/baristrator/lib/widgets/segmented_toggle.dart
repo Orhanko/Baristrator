@@ -57,7 +57,13 @@ class SegmentedToggle<T> extends StatelessWidget {
       color: theme.cardColor,
       elevation: 2,
       shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(kAppBarFilterPillRadius),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(kAppBarFilterPillRadius),
+        side: BorderSide(
+          color: theme.dividerColor.withValues(alpha: 0.2),
+          width: 1.5,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Row(

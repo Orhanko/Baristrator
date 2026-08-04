@@ -471,6 +471,8 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
       leadingIcon: Icons.person_outline,
       leadingIconColor: iconColor,
       chevronColor: iconColor,
+      showInactiveBorder: true,
+      elevation: 1,
       horizontalPadding: 16,
       onTap: () => _openEmployeeModal(context),
     );
@@ -483,6 +485,8 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
       leadingIcon: Icons.filter_list,
       leadingIconColor: iconColor,
       chevronColor: iconColor,
+      showInactiveBorder: true,
+      elevation: 1,
       horizontalPadding: 16,
       onTap: () => _openActionModal(context),
     );
