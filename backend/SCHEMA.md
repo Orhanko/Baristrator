@@ -202,25 +202,67 @@ shift_inventory_snapshots
 
 ### Policy Pattern
 
-All tenant tables follow this pattern:
+Three `SECURITY DEFINER` helpers drive every policy. Each resolves the calling
+user via `auth.uid()`, so they are safe to call from inside a policy and are
+not themselves subject to RLS:
 
-1. **System Admin Policies**: Full CRUD access to all data
-   - `SELECT`: Can view all rows
-   - `INSERT`: Can insert rows for any venue
-   - `UPDATE`: Can update any row
-   - `DELETE`: Can delete any row
+| Helper | True when |
+|---|---|
+| `is_system_admin()` | the caller has a `system_admins` row |
+| `is_venue_member(venue_id)` | the caller has an **active** membership in that venue (any role) |
+| `is_venue_manager(venue_id)` | the caller has an **active** membership with `role = 'manager'` |
 
-2. **Venue Member Policies**: Access restricted to their venue's data
-   - `SELECT`: Can view rows where `is_venue_member(venue_id)` returns true
-   - `INSERT`: Can insert rows where `is_venue_member(venue_id)` returns true
-   - `UPDATE`: Can update rows where `is_venue_member(venue_id)` returns true
-   - `DELETE`: Can delete rows where `is_venue_member(venue_id)` returns true
+Access is **read-by-membership, write-by-role** — reads and routine stock
+operations are open to any active member, while destructive or
+money/price-bearing writes require a manager:
+
+1. **System admins** — full CRUD on everything, for support and debugging.
+
+2. **Any active venue member** (employees included)
+   - `SELECT` on their venue's rows
+   - `INSERT` sales, cost entries (while the shift is `in_progress`), audit
+     log rows, and inventory items
+   - `UPDATE` of `inventory_items.current_quantity` and `display_order` only —
+     a `BEFORE UPDATE` trigger rejects edits to name, price, type, location or
+     any other detail column from non-managers
+   - open a shift, and close one they opened or were designated to close
+
+3. **Venue managers only**
+   - `DELETE` inventory items, shifts, and snapshots
+   - `UPDATE` item details and prices, serving options, venue metadata
+   - `INSERT`/`UPDATE`/`DELETE` stock warning thresholds
+   - insert employee memberships for their own venue
+   - all money corrections on completed shifts, via `SECURITY DEFINER` RPCs
 
 ### Security Guarantees
 
-- **No cross-venue access**: Venue members cannot access data from other venues
-- **System admin override**: System admins can access all data for support/debugging
-- **Function-based checks**: All policies use `SECURITY DEFINER` functions to ensure consistent checks
+- **No cross-venue access.** Every tenant table is scoped by `venue_id` (or by
+  a join to one, for `shift_inventory_snapshots` and
+  `inventory_serving_options`). Verified by the pgTAP suite, not just asserted.
+- **Financial totals are server-derived.** `end_shift_at_server_time` computes
+  `cost` and `expected_money` from `shift_costs` / `shift_sales` and ignores
+  any client-supplied values. A `BEFORE INSERT` trigger rejects a sale whose
+  price matches neither the item's price nor one of its serving options.
+- **Money is exact.** All money columns are `numeric`, never floating point.
+- **One open shift per venue**, enforced by a partial unique index.
+- **Deactivated users are locked out** of every path, including audit-log
+  writes (`is_venue_member` requires `active = true`).
+
+### Regression tests
+
+These guarantees are asserted in `supabase/tests/rls_tenant_isolation_test.sql`
+(19 pgTAP assertions). Run them with:
+
+```bash
+supabase test db
+```
+
+The suite covers anonymous access, cross-venue reads and writes, employee vs
+manager separation inside a venue, the money-RPC authorization path, and the
+structural constraints. Historically the original cross-tenant hole was a
+`memberships` INSERT policy whose venue check had been removed and "delegated
+to the Flutter client" — test 10 in that file exists specifically to prevent a
+recurrence. **Client-side checks are never the security boundary; RLS is.**
 
 ## Indexes
 
@@ -248,7 +290,7 @@ CREATE TRIGGER update_{table}_updated_at
 
 1. **Venue ID in Every Tenant Table**: All tenant tables include `venue_id` as a foreign key to `venues(id)`
 
-2. **RLS Policy Enforcement**: Every SELECT/INSERT/UPDATE/DELETE operation is filtered by `is_venue_member(venue_id)`
+2. **RLS Policy Enforcement**: Reads and routine stock operations are filtered by `is_venue_member(venue_id)`; destructive and price/money-bearing writes additionally require `is_venue_manager(venue_id)` (see the policy table above)
 
 3. **No Cross-Tenant Queries**: Even if a user tries to query across venues, RLS policies prevent returning data from venues they don't belong to
 
