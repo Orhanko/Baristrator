@@ -426,9 +426,13 @@ class AuthCubit extends Cubit<AuthState> {
       user.userMetadata?['must_change_password'] == true;
 
   /// Called after user completes forced password change. Updates password, clears
-  /// must_change_password flag, then re-checks role to emit AuthAuthenticated.
+  /// must_change_password flag, then signs back in to emit AuthAuthenticated.
   Future<void> completePasswordChange(String newPassword) async {
     final previousState = state is AuthMustChangePassword ? state as AuthMustChangePassword : null;
+    // Read the address before the change: the session that carries it does not
+    // survive the call below.
+    final email = previousState?.user.email ?? _supabase.auth.currentUser?.email;
+
     try {
       emit(AuthLoading());
       // The password change and the flag clear happen together inside the Edge
@@ -446,26 +450,62 @@ class AuthCubit extends Cubit<AuthState> {
               : 'Promjena lozinke nije uspjela',
         );
       }
-      // The cached session still carries the old app_metadata, so without a
-      // refresh _checkUserRole would see must_change_password and loop straight
-      // back to this screen.
-      await _supabase.auth.refreshSession();
+    } catch (e) {
+      // Nothing changed server-side: the old password still works, so put the
+      // user back on the same screen to try again.
+      print('AuthCubit: Error completing password change: $e');
+      _emitPasswordChangeFailure(previousState, _authErrorMessage(e));
+      return;
+    }
+
+    // Past this point the password HAS changed. Writing app_metadata forces the
+    // Edge Function through the admin API, and an admin password update deletes
+    // every session the user has — this one included. Refreshing here is what
+    // used to fail with refresh_token_not_found: the token had already been
+    // deleted by the very call that succeeded. Signing in again is the only way
+    // back to a live session, and it returns the freshly cleared app_metadata,
+    // so _checkUserRole routes onwards instead of looping back to this screen.
+    try {
+      if (email == null) {
+        throw Exception('Nalog nema email adresu');
+      }
+      await _supabase.auth.signInWithPassword(
+        email: email,
+        password: newPassword,
+      );
       await _checkUserRole();
     } catch (e) {
-      print('AuthCubit: Error completing password change: $e');
-      final message = _authErrorMessage(e);
-      if (previousState != null) {
-        emit(AuthMustChangePassword(
-          user: previousState.user,
-          isEmployee: previousState.isEmployee,
-          venueId: previousState.venueId,
-          venueName: previousState.venueName,
-          userName: previousState.userName,
-          errorMessage: message,
-        ));
-      } else {
-        emit(AuthError(message));
+      print('AuthCubit: Password changed but sign-in failed: $e');
+      try {
+        await _supabase.auth.signOut();
+      } catch (_) {
+        // The server already dropped the session; clearing it locally is all
+        // that is left, and signOut does that before it talks to the network.
       }
+      if (!isClosed) {
+        emit(const AuthError(
+          'Lozinka je promijenjena. Prijavite se novom lozinkom.',
+        ));
+      }
+    }
+  }
+
+  void _emitPasswordChangeFailure(
+    AuthMustChangePassword? previousState,
+    String message,
+  ) {
+    if (isClosed) return;
+    if (previousState != null) {
+      emit(AuthMustChangePassword(
+        user: previousState.user,
+        isEmployee: previousState.isEmployee,
+        venueId: previousState.venueId,
+        venueName: previousState.venueName,
+        userName: previousState.userName,
+        errorMessage: message,
+      ));
+    } else {
+      emit(AuthError(message));
     }
   }
 
