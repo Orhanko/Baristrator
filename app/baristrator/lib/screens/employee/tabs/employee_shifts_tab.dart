@@ -613,7 +613,7 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
         const SizedBox(height: 16),
         _buildMenuItemsSection(context, enabled: canCloseShift),
         const SizedBox(height: 16),
-        _buildCostSection(context, shift),
+        _buildCostSection(context, shift, visible: canCloseShift),
         const SizedBox(height: 16),
         const CorrectionInfoBanner(
           message:
@@ -762,9 +762,13 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
   // ---------------------------------------------------------------------------
   // Cost section (active shift)
   // ---------------------------------------------------------------------------
-  Widget _buildCostSection(BuildContext context, Shift shift) {
+  /// [visible] is false for an employee who is not running this shift: the
+  /// entered costs, their total and the add/delete actions are hidden, matching
+  /// how the starting money is masked for the same user.
+  Widget _buildCostSection(BuildContext context, Shift shift,
+      {bool visible = true}) {
     final total = _costEntries.fold(0.0, (sum, e) => sum + e.amount);
-    final hasEntries = _costEntries.isNotEmpty;
+    final hasEntries = visible && _costEntries.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -806,40 +810,54 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
                 : null,
           ),
           const SizedBox(height: 12),
-          if (_costEntriesLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            )
-          else if (!hasEntries)
+          if (!visible)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'Nema evidentiranih troškova',
-                style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                'Sakriveno',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[600],
+                ),
               ),
             )
-          else
-            for (final entry in _costEntries)
-              _buildCostEntryRow(context, entry, shift),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => _showAddCostDialog(context, shift),
-              icon: Icon(Icons.add, size: 18, color: Colors.red[700]),
-              label: Text(
-                'Dodaj trošak',
-                style: TextStyle(color: Colors.red[700]),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.red.withValues(alpha: 0.5)),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+          else ...[
+            if (_costEntriesLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            else if (!hasEntries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Nema evidentiranih troškova',
+                  style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                ),
+              )
+            else
+              for (final entry in _costEntries)
+                _buildCostEntryRow(context, entry, shift),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _showAddCostDialog(context, shift),
+                icon: Icon(Icons.add, size: 18, color: Colors.red[700]),
+                label: Text(
+                  'Dodaj trošak',
+                  style: TextStyle(color: Colors.red[700]),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: Colors.red.withValues(alpha: 0.5)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
