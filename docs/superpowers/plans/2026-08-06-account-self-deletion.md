@@ -1147,19 +1147,39 @@ class AccountService {
 
   /// Permanently deletes the current account. On success the caller's session
   /// is dead — the caller must tear down and route to the login screen.
+  ///
+  /// `functions.invoke` THROWS `FunctionException` on any non-2xx response
+  /// rather than returning one (verified in functions_client 2.5.0: it returns
+  /// a `FunctionResponse` only for 2xx). The server's error body — and with it
+  /// the machine code that selects the Bosnian message — therefore arrives on
+  /// the exception's `details`, never on a returned response. Checking
+  /// `response.status != 200` looks right and is dead code: every rejection
+  /// would collapse into the generic fallback, and the user would be told
+  /// "something went wrong" instead of "your password is not correct".
+  ///
+  /// Note the sibling services in this codebase (`admin_service.dart`,
+  /// `manager_service.dart`) do use the status-check pattern and have this bug
+  /// latent. Do not copy them here; fixing them is out of scope for this task.
   Future<void> deleteOwnAccount(String password) async {
-    final response = await _supabase.functions.invoke(
-      'delete-own-account',
-      body: {'password': password},
-    );
-
-    if (response.status != 200) {
-      final data = response.data;
-      final map = data is Map ? Map<String, dynamic>.from(data) : const {};
+    try {
+      await _supabase.functions.invoke(
+        'delete-own-account',
+        body: {'password': password},
+      );
+    } on FunctionException catch (e) {
+      // `details` holds the decoded JSON body when the response was JSON, and
+      // a plain string otherwise.
+      final details = e.details;
+      final map = details is Map
+          ? Map<String, dynamic>.from(details)
+          : const <String, dynamic>{};
       throw Exception(accountDeletionErrorMessage(
         map['code'] as String?,
         detail: map['detail'] as String?,
       ));
+    } catch (_) {
+      // Network failure, timeout, malformed response: generic Bosnian message.
+      throw Exception(accountDeletionErrorMessage(null));
     }
   }
 }
