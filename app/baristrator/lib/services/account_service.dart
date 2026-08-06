@@ -110,14 +110,18 @@ AccountDeletionPreview parseAccountDeletionPreview(dynamic data) {
   );
 }
 
-/// Runs a Supabase network call (RPC or Edge Function invocation) and maps
-/// any failure — timeout, `PostgrestException`, `FunctionException`, a
-/// dropped connection — to the generic Bosnian fallback message, mirroring
-/// the try/catch wrapping `ManagerService` and `AdminService` apply to their
-/// calls. A successful result (including a non-2xx HTTP response that the
-/// caller still needs to inspect) passes through untouched, so callers that
-/// need a *specific* mapped message for a specific response must read that
-/// response themselves, outside this guard. Exposed for testing.
+/// Runs a Supabase network call and maps any failure — timeout,
+/// `PostgrestException`, a dropped connection — to the generic Bosnian
+/// fallback message, mirroring the try/catch wrapping `ManagerService` and
+/// `AdminService` apply to their calls. Used for `deletionPreview()`'s
+/// `rpc()` call, which throws `PostgrestException` on failure.
+///
+/// Deliberately NOT used for `deleteOwnAccount()`'s `functions.invoke()`
+/// call: that call throws a `FunctionException` carrying the server's
+/// specific error code on every non-2xx response, and this guard would
+/// flatten it to the generic message before that code could be read. A
+/// blanket catch-and-map guard must never sit between a call and a handler
+/// that needs to inspect *what* was thrown. Exposed for testing.
 Future<T> guardAccountNetworkCall<T>(Future<T> Function() call) async {
   try {
     return await call();
@@ -142,21 +146,34 @@ class AccountService {
 
   /// Permanently deletes the current account. On success the caller's session
   /// is dead — the caller must tear down and route to the login screen.
+  ///
+  /// `FunctionsClient.invoke` (functions_client 2.5.0, what this project
+  /// resolves) returns a [FunctionResponse] only for a 2xx reply — any other
+  /// status is thrown as a [FunctionException], never returned. So the
+  /// server's error body is read off that exception, not off a response
+  /// object. This call is deliberately *not* run through
+  /// [guardAccountNetworkCall]: that guard would swallow the thrown
+  /// [FunctionException] before the mapped Bosnian message below is built.
   Future<void> deleteOwnAccount(String password) async {
-    final response = await guardAccountNetworkCall(
-      () => _supabase.functions.invoke(
+    try {
+      await _supabase.functions.invoke(
         'delete-own-account',
         body: {'password': password},
-      ),
-    );
-
-    if (response.status != 200) {
-      final data = response.data;
-      final map = data is Map ? Map<String, dynamic>.from(data) : const {};
+      );
+    } on FunctionException catch (e) {
+      // `details` holds the decoded JSON body when the response was JSON,
+      // and a plain string otherwise.
+      final details = e.details;
+      final map = details is Map
+          ? Map<String, dynamic>.from(details)
+          : const <String, dynamic>{};
       throw Exception(accountDeletionErrorMessage(
         map['code'] as String?,
         detail: map['detail'] as String?,
       ));
+    } catch (_) {
+      // Network failure, timeout, malformed response: generic Bosnian message.
+      throw Exception(accountDeletionErrorMessage(null));
     }
   }
 }

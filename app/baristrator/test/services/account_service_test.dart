@@ -150,13 +150,18 @@ void main() {
       service = AccountService(client: client);
     });
 
+    // FunctionsClient.invoke (functions_client 2.5.0) never *returns* a
+    // FunctionResponse for a non-2xx reply — it throws a FunctionException.
+    // These tests mock that thrown-exception shape, not a returned response,
+    // which is unreachable in the real client.
+
     test('a wrong password still produces exactly the Bosnian message',
         () async {
       when(() => functionsClient.invoke(any(), body: any(named: 'body')))
-          .thenAnswer((_) async => FunctionResponse(
-                status: 400,
-                data: {'code': 'invalid_password'},
-              ));
+          .thenThrow(const FunctionException(
+        status: 401,
+        details: {'error': 'invalid_password', 'code': 'invalid_password'},
+      ));
 
       await expectLater(
         service.deleteOwnAccount('wrong-pass'),
@@ -165,6 +170,48 @@ void main() {
             (e) => e.toString(),
             'message',
             'Exception: Lozinka nije tačna.',
+          ),
+        ),
+      );
+    });
+
+    test('names the shift holder read off a thrown FunctionException body',
+        () async {
+      when(() => functionsClient.invoke(any(), body: any(named: 'body')))
+          .thenThrow(const FunctionException(
+        status: 409,
+        details: {'code': 'active_shift_venue', 'detail': 'Amina H.'},
+      ));
+
+      await expectLater(
+        service.deleteOwnAccount('any-pass'),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            'Exception: Smjena je trenutno otvorena (Amina H.). '
+            'Mora biti zatvorena prije brisanja naloga.',
+          ),
+        ),
+      );
+    });
+
+    test(
+        'a non-JSON FunctionException body maps to the generic message '
+        'without a cast error', () async {
+      when(() => functionsClient.invoke(any(), body: any(named: 'body')))
+          .thenThrow(const FunctionException(
+        status: 500,
+        details: 'Internal Server Error',
+      ));
+
+      await expectLater(
+        service.deleteOwnAccount('any-pass'),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            'Exception: Nešto nije u redu. Pokušajte ponovo.',
           ),
         ),
       );
