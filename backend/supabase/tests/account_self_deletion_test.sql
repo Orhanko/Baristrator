@@ -6,7 +6,7 @@
 -- Everything runs inside a transaction and is rolled back.
 
 BEGIN;
-SELECT plan(9);
+SELECT plan(22);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -175,6 +175,187 @@ SELECT is(
 );
 
 RESET ROLE;
+
+-- ---------------------------------------------------------------------------
+-- 10-11. The delete RPC is unreachable by ordinary clients
+-- ---------------------------------------------------------------------------
+SELECT ok(
+  NOT has_function_privilege(
+    'authenticated', 'public.delete_own_account_data(uuid)', 'EXECUTE'),
+  'authenticated cannot execute delete_own_account_data'
+);
+
+SELECT ok(
+  has_function_privilege(
+    'service_role', 'public.delete_own_account_data(uuid)', 'EXECUTE'),
+  'service_role can execute delete_own_account_data'
+);
+
+-- ---------------------------------------------------------------------------
+-- 12-13. An open shift blocks its opener, but nobody else
+-- ---------------------------------------------------------------------------
+-- shifts_one_in_progress_per_venue permits a single in_progress shift per
+-- venue, so the fixture shift assertion 5 opened at Venue A has to go before
+-- this one — same venue, same opener, but now with a known id to assert on.
+DELETE FROM shifts
+ WHERE venue_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+   AND status = 'in_progress';
+
+INSERT INTO shifts(id, venue_id, start_time, status, starting_money,
+                   opened_by_user_id)
+VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        now(), 'in_progress', 100,
+        '22222222-2222-2222-2222-222222222222');
+
+SELECT throws_ok(
+  $$SELECT public.delete_own_account_data(
+      '22222222-2222-2222-2222-222222222222')$$,
+  'P0001',
+  'active_shift_own',
+  'the employee holding an open shift is blocked'
+);
+
+SELECT lives_ok(
+  $$SELECT public.delete_own_account_data(
+      '12121212-1212-1212-1212-121212121212')$$,
+  'a non-last manager is not blocked by another user''s open shift'
+);
+
+-- ---------------------------------------------------------------------------
+-- 14-15. Deleting a non-last manager leaves the venue and its people alone
+-- ---------------------------------------------------------------------------
+SELECT is(
+  (SELECT count(*)::int FROM venues
+    WHERE id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  1,
+  'deleting a non-last manager leaves the venue alive'
+);
+
+-- Venue A carries four active memberships by this point: mgr-a1, mgr-a2,
+-- emp-a and Manager C (an ordinary employee here, added by assertion 9).
+-- Removing mgr-a2 alone must leave exactly three.
+SELECT is(
+  (SELECT count(*)::int FROM memberships
+    WHERE venue_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND active),
+  3,
+  'only the departing manager''s membership is removed'
+);
+
+-- ---------------------------------------------------------------------------
+-- 16. Completed shifts survive the departure of the person who opened them
+-- ---------------------------------------------------------------------------
+-- shifts_check demands end_time > start_time strictly, and now() is frozen for
+-- the whole test transaction, so the close time has to be derived from
+-- start_time rather than taken from the clock.
+UPDATE shifts SET status = 'completed', end_time = start_time + interval '1 hour'
+ WHERE id = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+
+SELECT public.delete_own_account_data('22222222-2222-2222-2222-222222222222');
+
+SELECT is(
+  (SELECT count(*)::int FROM shifts
+    WHERE id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'
+      AND opened_by_user_id IS NULL),
+  1,
+  'a completed shift survives with its opener cleared'
+);
+
+-- ---------------------------------------------------------------------------
+-- 17-18. Any open shift blocks the sole manager, and blocks nothing else
+-- ---------------------------------------------------------------------------
+-- Same one-open-shift-per-venue constraint as above: assertion 7's fixture
+-- shift at Venue B is replaced by an identical one with a known id.
+DELETE FROM shifts
+ WHERE venue_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+   AND status = 'in_progress';
+
+INSERT INTO shifts(id, venue_id, start_time, status, starting_money,
+                   opened_by_user_id)
+VALUES ('dddddddd-dddd-dddd-dddd-dddddddddddd',
+        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        now(), 'in_progress', 100,
+        '44444444-4444-4444-4444-444444444444');
+
+SELECT throws_ok(
+  $$SELECT public.delete_own_account_data(
+      '33333333-3333-3333-3333-333333333333')$$,
+  'P0001',
+  'active_shift_venue',
+  'the sole manager is blocked by an employee''s open shift'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM venues
+    WHERE id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
+  1,
+  'a blocked cascade leaves the venue intact'
+);
+
+-- ---------------------------------------------------------------------------
+-- 19-20. With the shift closed, the sole manager cascades the venue away
+-- ---------------------------------------------------------------------------
+UPDATE shifts SET status = 'completed', end_time = start_time + interval '1 hour'
+ WHERE id = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+
+CREATE TEMP TABLE b_result AS
+SELECT public.delete_own_account_data(
+  '33333333-3333-3333-3333-333333333333') AS r;
+
+SELECT is(
+  (SELECT r ->> 'mode' FROM b_result),
+  'venue_cascade',
+  'sole manager deletion reports a venue cascade'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM venues
+    WHERE id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
+  0,
+  'the venue and everything cascading from it are gone'
+);
+
+-- ---------------------------------------------------------------------------
+-- 21-22. A cascade returns the venue's own users, but spares shared ones
+--   Venue C already exists from assertion 8: mgr-c is its sole manager and is
+--   also an ordinary employee of the surviving Venue A. It gains two employees
+--   here — emp-c (Venue C only) and emp-shared (Venue C AND Venue A).
+-- ---------------------------------------------------------------------------
+INSERT INTO auth.users(id, email, instance_id, aud, role) VALUES
+  ('66666666-6666-6666-6666-666666666666', 'emp-c@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+  ('77777777-7777-7777-7777-777777777777', 'emp-shared@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+
+INSERT INTO memberships(user_id, venue_id, role, active, full_name, email) VALUES
+  ('66666666-6666-6666-6666-666666666666', 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+   'employee', true, 'Employee C', 'emp-c@test.local'),
+  ('77777777-7777-7777-7777-777777777777', 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+   'employee', true, 'Employee Shared', 'emp-shared@test.local'),
+  ('77777777-7777-7777-7777-777777777777', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'employee', true, 'Employee Shared', 'emp-shared@test.local');
+
+CREATE TEMP TABLE c_result AS
+SELECT public.delete_own_account_data(
+  '55555555-5555-5555-5555-555555555555') AS r;
+
+SELECT is(
+  (SELECT count(*)::int
+     FROM c_result,
+          jsonb_array_elements_text(r -> 'auth_user_ids_to_delete') AS t(id)
+    WHERE t.id = '66666666-6666-6666-6666-666666666666'),
+  1,
+  'an employee of the cascaded venue is returned for auth deletion'
+);
+
+SELECT is(
+  (SELECT count(*)::int
+     FROM c_result,
+          jsonb_array_elements_text(r -> 'auth_user_ids_to_delete') AS t(id)
+    WHERE t.id = '77777777-7777-7777-7777-777777777777'),
+  0,
+  'an employee who also belongs to a surviving venue keeps their account'
+);
 
 SELECT * FROM finish();
 ROLLBACK;
