@@ -41,7 +41,7 @@
 
 | File | Responsibility |
 |---|---|
-| `backend/supabase/migrations/20260806120000_account_deletion_preview.sql` *(new)* | Read-only preview: which case applies, and what blocks it |
+| `backend/supabase/migrations/20260806120000_account_deletion_preview.sql` *(new)* | The shared classification helper, plus the two read-only preview entry points |
 | `backend/supabase/migrations/20260806120100_delete_own_account_data.sql` *(new)* | Transactional delete, service-role only |
 | `backend/supabase/tests/account_self_deletion_test.sql` *(new)* | pgTAP suite for both migrations |
 | `backend/supabase/functions/delete-own-account/index.ts` *(new)* | Password re-verification, orchestration, auth user deletion |
@@ -57,9 +57,11 @@
 
 ---
 
-### Task 1: Preview functions
+### Task 1: Classification helper and preview functions
 
-Two functions ship together because one is a thin wrapper over the other. `account_deletion_preview_for(uuid)` holds the logic and is callable by `service_role` (the Edge Function has no `auth.uid()`); `account_deletion_preview()` is the client-facing wrapper that supplies `auth.uid()`. Writing them as one body means they can never drift apart.
+Three functions ship together. `account_deletion_classify(uuid)` is the single source of truth for two questions — *is this user the last manager of this venue* and *is a shift open that blocks them* — and Task 2's delete function calls the same helper inside its transaction. Nothing else may re-derive those rules: if the preview and the enforcement ever disagree, the sheet tells a user they are clear to delete while the transaction refuses, or the reverse.
+
+`account_deletion_preview_for(uuid)` shapes the helper's rows into JSON for the Edge Function (which runs as `service_role` and has no `auth.uid()`); `account_deletion_preview()` is the client-facing wrapper supplying `auth.uid()`.
 
 **Files:**
 - Create: `backend/supabase/migrations/20260806120000_account_deletion_preview.sql`
@@ -68,6 +70,7 @@ Two functions ship together because one is a thin wrapper over the other. `accou
 **Interfaces:**
 - Consumes: nothing.
 - Produces:
+  - `public.account_deletion_classify(p_user_id uuid) RETURNS TABLE (venue_id uuid, venue_name text, is_last_manager boolean, employee_count integer, blocker_code text, blocker_holder text)` — one row per active membership. `blocker_code` is `NULL` when nothing blocks, `'active_shift_venue'` when the user is the venue's last manager and any shift is open, `'active_shift_own'` when the venue survives and the user's own shift is open. `blocker_holder` is set only alongside `'active_shift_venue'`. `employee_count` is 0 unless `is_last_manager`. Not granted to any client role.
   - `public.account_deletion_preview_for(p_user_id uuid) RETURNS jsonb` — `service_role` only.
   - `public.account_deletion_preview() RETURNS jsonb` — `authenticated` only; delegates to the above with `auth.uid()`.
   - Return shape:
@@ -184,20 +187,92 @@ Create `backend/supabase/migrations/20260806120000_account_deletion_preview.sql`
 
 ```sql
 -- ============================================================================
--- Self-service account deletion, part 1: read-only preview
+-- Self-service account deletion, part 1: classification and read-only preview
 -- ============================================================================
--- Tells the app which of the three deletion cases applies to a user and what
--- currently blocks it, so the confirmation sheet can state the exact
--- consequences and refuse early — before the user types a password.
+-- account_deletion_classify() answers the only two questions this feature
+-- turns on — is this user the last manager of this venue, and is a shift open
+-- that blocks them — once, for every caller. delete_own_account_data() (part 2)
+-- calls the very same helper inside its transaction. Nothing may re-derive
+-- these rules: a preview that disagrees with the enforcement either promises a
+-- deletion that then refuses, or refuses one that would have succeeded.
 --
--- Two entry points over one body:
+-- The two preview entry points differ only in where the user id comes from:
 --   * account_deletion_preview_for(uuid) — for the delete-own-account Edge
 --     Function, which runs as service_role and therefore has no auth.uid().
 --   * account_deletion_preview()         — for clients, supplying auth.uid().
--- Sharing the body means the two views can never disagree.
 --
--- Both are advisory. The binding checks live in delete_own_account_data(),
--- which re-runs them inside the deleting transaction.
+-- Both previews are advisory. The binding checks are the ones part 2 runs
+-- inside the deleting transaction.
+
+CREATE OR REPLACE FUNCTION public.account_deletion_classify(p_user_id uuid)
+RETURNS TABLE (
+  venue_id uuid,
+  venue_name text,
+  is_last_manager boolean,
+  employee_count integer,
+  blocker_code text,
+  blocker_holder text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    m.venue_id,
+    v.name,
+    lm.is_last,
+    CASE WHEN lm.is_last THEN ec.cnt ELSE 0 END,
+    CASE
+      -- Deleting the venue takes everyone's open shift with it, so any open
+      -- shift blocks the last manager, not only their own.
+      WHEN lm.is_last AND vs.holder IS NOT NULL THEN 'active_shift_venue'
+      -- The venue survives, so only the caller's own open shift matters.
+      WHEN NOT lm.is_last AND os.own_open THEN 'active_shift_own'
+      ELSE NULL
+    END,
+    CASE WHEN lm.is_last THEN vs.holder ELSE NULL END
+  FROM public.memberships m
+  JOIN public.venues v ON v.id = m.venue_id
+  CROSS JOIN LATERAL (
+    SELECT m.role = 'manager'
+       AND (SELECT count(*)
+              FROM public.memberships mm
+             WHERE mm.venue_id = m.venue_id
+               AND mm.role = 'manager'
+               AND mm.active) = 1 AS is_last
+  ) lm
+  CROSS JOIN LATERAL (
+    SELECT count(*)::integer AS cnt
+      FROM public.memberships me
+     WHERE me.venue_id = m.venue_id
+       AND me.role <> 'manager'
+       AND me.active
+  ) ec
+  -- LEFT JOIN, not CROSS: this subquery returns no row when no shift is open,
+  -- and a CROSS JOIN would then drop the venue from the result entirely.
+  LEFT JOIN LATERAL (
+    SELECT coalesce(m2.full_name, 'Nepoznato') AS holder
+      FROM public.shifts s
+      LEFT JOIN public.memberships m2
+        ON m2.user_id = s.opened_by_user_id
+       AND m2.venue_id = s.venue_id
+     WHERE s.venue_id = m.venue_id
+       AND s.status = 'in_progress'
+     LIMIT 1
+  ) vs ON true
+  CROSS JOIN LATERAL (
+    SELECT EXISTS (
+      SELECT 1
+        FROM public.shifts s2
+       WHERE s2.venue_id = m.venue_id
+         AND s2.status = 'in_progress'
+         AND s2.opened_by_user_id = p_user_id
+    ) AS own_open
+  ) os
+  WHERE m.user_id = p_user_id
+    AND m.active;
+$$;
 
 CREATE OR REPLACE FUNCTION public.account_deletion_preview_for(p_user_id uuid)
 RETURNS jsonb
@@ -209,82 +284,29 @@ DECLARE
   v_mode text := 'self';
   v_venues jsonb := '[]'::jsonb;
   v_blockers jsonb := '[]'::jsonb;
-  v_is_last_manager boolean;
-  v_employee_count integer;
-  v_holder text;
   r record;
 BEGIN
   IF p_user_id IS NULL THEN
     RAISE EXCEPTION 'invalid_request' USING ERRCODE = 'P0001';
   END IF;
 
-  FOR r IN
-    SELECT m.venue_id, m.role, v.name AS venue_name
-    FROM public.memberships m
-    JOIN public.venues v ON v.id = m.venue_id
-    WHERE m.user_id = p_user_id
-      AND m.active
-  LOOP
-    v_is_last_manager := false;
-
-    IF r.role = 'manager' THEN
-      SELECT count(*) = 1
-      INTO v_is_last_manager
-      FROM public.memberships
-      WHERE venue_id = r.venue_id
-        AND role = 'manager'
-        AND active;
-    END IF;
-
-    IF v_is_last_manager THEN
+  FOR r IN SELECT * FROM public.account_deletion_classify(p_user_id) LOOP
+    IF r.is_last_manager THEN
       v_mode := 'venue_cascade';
-
-      SELECT count(*)
-      INTO v_employee_count
-      FROM public.memberships
-      WHERE venue_id = r.venue_id
-        AND role <> 'manager'
-        AND active;
-
       v_venues := v_venues || jsonb_build_object(
         'id', r.venue_id,
         'name', r.venue_name,
-        'employee_count', v_employee_count
+        'employee_count', r.employee_count
       );
+    END IF;
 
-      -- Deleting the venue takes everyone's open shift with it, so any open
-      -- shift blocks here, not only the caller's.
-      SELECT coalesce(m2.full_name, 'Nepoznato')
-      INTO v_holder
-      FROM public.shifts s
-      LEFT JOIN public.memberships m2
-        ON m2.user_id = s.opened_by_user_id
-       AND m2.venue_id = s.venue_id
-      WHERE s.venue_id = r.venue_id
-        AND s.status = 'in_progress'
-      LIMIT 1;
-
-      IF v_holder IS NOT NULL THEN
-        v_blockers := v_blockers || jsonb_build_object(
-          'code', 'active_shift_venue',
-          'venue_name', r.venue_name,
-          'shift_holder', v_holder
-        );
-      END IF;
-    ELSE
-      -- The venue survives, so only the caller's own open shift matters.
-      IF EXISTS (
-        SELECT 1
-        FROM public.shifts
-        WHERE venue_id = r.venue_id
-          AND status = 'in_progress'
-          AND opened_by_user_id = p_user_id
-      ) THEN
-        v_blockers := v_blockers || jsonb_build_object(
-          'code', 'active_shift_own',
-          'venue_name', r.venue_name
-        );
-      END IF;
+    IF r.blocker_code IS NOT NULL THEN
+      -- strip_nulls keeps shift_holder off the active_shift_own blocker.
+      v_blockers := v_blockers || jsonb_strip_nulls(jsonb_build_object(
+        'code', r.blocker_code,
+        'venue_name', r.venue_name,
+        'shift_holder', r.blocker_holder
+      ));
     END IF;
   END LOOP;
 
@@ -310,12 +332,21 @@ BEGIN
 END;
 $$;
 
+-- The helper is reachable by no client role. Its callers are SECURITY DEFINER
+-- and therefore execute it as the owner, so revoking it everywhere costs
+-- nothing and keeps the raw classification off the public API.
+REVOKE ALL ON FUNCTION public.account_deletion_classify(uuid)
+  FROM public, anon, authenticated;
+
 REVOKE ALL ON FUNCTION public.account_deletion_preview_for(uuid)
   FROM public, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.account_deletion_preview_for(uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.account_deletion_preview() FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.account_deletion_preview() TO authenticated;
+
+COMMENT ON FUNCTION public.account_deletion_classify(uuid) IS
+  'Single source of truth for account-deletion rules: per active membership, whether the user is the venue''s last manager and which open shift (if any) blocks deletion. Called by both the preview functions and delete_own_account_data().';
 
 COMMENT ON FUNCTION public.account_deletion_preview() IS
   'Read-only summary of what deleting the calling user''s account would do. Drives the confirmation sheet; the binding checks are in delete_own_account_data().';
@@ -351,7 +382,7 @@ The function that actually deletes. It re-runs every precondition inside its own
 - Modify: `backend/supabase/tests/account_self_deletion_test.sql`
 
 **Interfaces:**
-- Consumes: nothing from Task 1 — the preview is advisory and this function is self-contained.
+- Consumes: `public.account_deletion_classify(p_user_id uuid)` from Task 1 — the same helper the preview uses, called here inside the deleting transaction. Do not re-derive the last-manager or open-shift rules.
 - Produces: `public.delete_own_account_data(p_user_id uuid) RETURNS jsonb`, executable by `service_role` only:
   ```json
   { "mode": "self" | "venue_cascade",
@@ -580,64 +611,35 @@ DECLARE
   v_cascade_venue_ids uuid[] := '{}';
   v_leave_venue_ids uuid[] := '{}';
   v_auth_ids uuid[] := '{}';
-  v_is_last_manager boolean;
-  v_holder text;
   r record;
 BEGIN
   IF p_user_id IS NULL THEN
     RAISE EXCEPTION 'invalid_request' USING ERRCODE = 'P0001';
   END IF;
 
-  -- Pass 1: classify every venue and refuse outright if anything blocks.
-  -- FOR UPDATE holds the caller's membership rows for the transaction so a
-  -- concurrent role change cannot flip the last-manager verdict mid-flight.
-  FOR r IN
-    SELECT m.venue_id, m.role
-    FROM public.memberships m
-    WHERE m.user_id = p_user_id
-      AND m.active
-    FOR UPDATE
-  LOOP
-    v_is_last_manager := false;
+  -- Hold the caller's membership rows for the rest of the transaction, so a
+  -- concurrent role change cannot flip the last-manager verdict between
+  -- classification and the deletes below.
+  PERFORM 1
+  FROM public.memberships
+  WHERE user_id = p_user_id
+    AND active
+  FOR UPDATE;
 
-    IF r.role = 'manager' THEN
-      SELECT count(*) = 1
-      INTO v_is_last_manager
-      FROM public.memberships
-      WHERE venue_id = r.venue_id
-        AND role = 'manager'
-        AND active;
+  -- Pass 1: classify every venue and refuse outright if anything blocks.
+  -- account_deletion_classify() is the same helper the preview uses — the
+  -- rules live in exactly one place, and this call runs inside the deleting
+  -- transaction, which is what makes the verdict binding rather than advisory.
+  FOR r IN SELECT * FROM public.account_deletion_classify(p_user_id) LOOP
+    IF r.blocker_code IS NOT NULL THEN
+      RAISE EXCEPTION '%', r.blocker_code
+        USING ERRCODE = 'P0001', DETAIL = coalesce(r.blocker_holder, '');
     END IF;
 
-    IF v_is_last_manager THEN
-      SELECT coalesce(m2.full_name, 'Nepoznato')
-      INTO v_holder
-      FROM public.shifts s
-      LEFT JOIN public.memberships m2
-        ON m2.user_id = s.opened_by_user_id
-       AND m2.venue_id = s.venue_id
-      WHERE s.venue_id = r.venue_id
-        AND s.status = 'in_progress'
-      LIMIT 1;
-
-      IF v_holder IS NOT NULL THEN
-        RAISE EXCEPTION 'active_shift_venue'
-          USING ERRCODE = 'P0001', DETAIL = v_holder;
-      END IF;
-
+    IF r.is_last_manager THEN
       v_mode := 'venue_cascade';
       v_cascade_venue_ids := v_cascade_venue_ids || r.venue_id;
     ELSE
-      IF EXISTS (
-        SELECT 1
-        FROM public.shifts
-        WHERE venue_id = r.venue_id
-          AND status = 'in_progress'
-          AND opened_by_user_id = p_user_id
-      ) THEN
-        RAISE EXCEPTION 'active_shift_own' USING ERRCODE = 'P0001';
-      END IF;
-
       v_leave_venue_ids := v_leave_venue_ids || r.venue_id;
     END IF;
   END LOOP;
