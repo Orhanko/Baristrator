@@ -1,5 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'package:baristrator/services/account_service.dart';
+
+class MockSupabaseClient extends Mock implements SupabaseClient {}
+
+class MockFunctionsClient extends Mock implements FunctionsClient {}
 
 void main() {
   group('accountDeletionErrorMessage', () {
@@ -52,6 +61,129 @@ void main() {
       expect(
         accountDeletionErrorMessage(null),
         'Nešto nije u redu. Pokušajte ponovo.',
+      );
+    });
+  });
+
+  group('parseAccountDeletionPreview', () {
+    test('a null response does not throw a raw cast error', () {
+      final preview = parseAccountDeletionPreview(null);
+      expect(preview.isBlocked, isFalse);
+      expect(preview.cascadesVenue, isFalse);
+      expect(preview.venues, isEmpty);
+    });
+
+    test('a wrongly-typed response degrades instead of throwing', () {
+      final preview = parseAccountDeletionPreview({
+        'mode': 'venue_cascade',
+        'venues': 'not-a-list',
+        'blockers': 42,
+      });
+      expect(preview.isBlocked, isFalse);
+      expect(preview.venues, isEmpty);
+    });
+
+    test('drops non-map junk mixed into venues and blockers', () {
+      final preview = parseAccountDeletionPreview({
+        'mode': 'venue_cascade',
+        'venues': [
+          'garbage',
+          {'id': 'v1', 'name': 'Kafe Centar', 'employee_count': 3},
+        ],
+        'blockers': [
+          7,
+          {'code': 'invalid_password'},
+        ],
+      });
+      expect(preview.venues, hasLength(1));
+      expect(preview.venues.single.id, 'v1');
+      expect(preview.blockerMessage, 'Lozinka nije tačna.');
+    });
+
+    test('parses a well-formed blocked response', () {
+      final preview = parseAccountDeletionPreview({
+        'mode': 'blocked',
+        'blockers': [
+          {'code': 'active_shift_venue', 'shift_holder': 'Amina H.'},
+        ],
+      });
+      expect(preview.isBlocked, isTrue);
+      expect(
+        preview.blockerMessage,
+        'Smjena je trenutno otvorena (Amina H.). '
+        'Mora biti zatvorena prije brisanja naloga.',
+      );
+    });
+  });
+
+  group('guardAccountNetworkCall', () {
+    test('passes a successful call through untouched', () async {
+      final result = await guardAccountNetworkCall(() async => 'ok');
+      expect(result, 'ok');
+    });
+
+    test('maps a network failure to the generic Bosnian fallback', () async {
+      await expectLater(
+        guardAccountNetworkCall<String>(
+          () async => throw const SocketException('no route to host'),
+        ),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            'Exception: Nešto nije u redu. Pokušajte ponovo.',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('AccountService.deleteOwnAccount', () {
+    late MockSupabaseClient client;
+    late MockFunctionsClient functionsClient;
+    late AccountService service;
+
+    setUp(() {
+      client = MockSupabaseClient();
+      functionsClient = MockFunctionsClient();
+      when(() => client.functions).thenReturn(functionsClient);
+      service = AccountService(client: client);
+    });
+
+    test('a wrong password still produces exactly the Bosnian message',
+        () async {
+      when(() => functionsClient.invoke(any(), body: any(named: 'body')))
+          .thenAnswer((_) async => FunctionResponse(
+                status: 400,
+                data: {'code': 'invalid_password'},
+              ));
+
+      await expectLater(
+        service.deleteOwnAccount('wrong-pass'),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            'Exception: Lozinka nije tačna.',
+          ),
+        ),
+      );
+    });
+
+    test('a dropped connection maps to the Bosnian fallback, not a raw error',
+        () async {
+      when(() => functionsClient.invoke(any(), body: any(named: 'body')))
+          .thenThrow(const SocketException('no route to host'));
+
+      await expectLater(
+        service.deleteOwnAccount('any-pass'),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            'Exception: Nešto nije u redu. Pokušajte ponovo.',
+          ),
+        ),
       );
     });
   });

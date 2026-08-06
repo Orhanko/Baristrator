@@ -73,6 +73,59 @@ String accountDeletionErrorMessage(String? code, {String? detail}) {
   }
 }
 
+/// Coerces a dynamic value into a list of string-keyed maps, dropping any
+/// element that isn't a map instead of throwing. Used to keep a malformed
+/// list field (wrong type, or junk mixed with real entries) from crashing
+/// the caller.
+List<Map<String, dynamic>> _asMapList(dynamic value) {
+  if (value is! List) return const [];
+  return value
+      .whereType<Map>()
+      .map((e) => Map<String, dynamic>.from(e))
+      .toList();
+}
+
+/// Parses the raw `account_deletion_preview` RPC payload into an
+/// [AccountDeletionPreview]. Defensive on a null, wrongly-shaped, or partly
+/// malformed response — a backend hiccup must never surface a raw Dart type
+/// error (e.g. `type 'Null' is not a subtype of type 'Map'`) to the UI.
+/// Exposed at the top level so this parsing can be exercised without a live
+/// Supabase client.
+AccountDeletionPreview parseAccountDeletionPreview(dynamic data) {
+  final map =
+      data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+
+  final blockers = _asMapList(map['blockers']);
+  final venues = _asMapList(map['venues']);
+
+  return AccountDeletionPreview(
+    cascadesVenue: map['mode'] == 'venue_cascade',
+    venues: venues.map(AccountDeletionVenue.fromJson).toList(),
+    blockerMessage: blockers.isEmpty
+        ? null
+        : accountDeletionErrorMessage(
+            blockers.first['code'] as String?,
+            detail: blockers.first['shift_holder'] as String?,
+          ),
+  );
+}
+
+/// Runs a Supabase network call (RPC or Edge Function invocation) and maps
+/// any failure — timeout, `PostgrestException`, `FunctionException`, a
+/// dropped connection — to the generic Bosnian fallback message, mirroring
+/// the try/catch wrapping `ManagerService` and `AdminService` apply to their
+/// calls. A successful result (including a non-2xx HTTP response that the
+/// caller still needs to inspect) passes through untouched, so callers that
+/// need a *specific* mapped message for a specific response must read that
+/// response themselves, outside this guard. Exposed for testing.
+Future<T> guardAccountNetworkCall<T>(Future<T> Function() call) async {
+  try {
+    return await call();
+  } catch (e) {
+    throw Exception(accountDeletionErrorMessage(null));
+  }
+}
+
 class AccountService {
   AccountService({SupabaseClient? client})
       : _supabase = client ?? Supabase.instance.client;
@@ -81,34 +134,20 @@ class AccountService {
 
   /// Reads what deleting the current account would do. No password required.
   Future<AccountDeletionPreview> deletionPreview() async {
-    final data = await _supabase.rpc('account_deletion_preview');
-    final map = Map<String, dynamic>.from(data as Map);
-
-    final blockers = (map['blockers'] as List? ?? const [])
-        .map((b) => Map<String, dynamic>.from(b as Map))
-        .toList();
-
-    return AccountDeletionPreview(
-      cascadesVenue: map['mode'] == 'venue_cascade',
-      venues: (map['venues'] as List? ?? const [])
-          .map((v) => AccountDeletionVenue.fromJson(
-              Map<String, dynamic>.from(v as Map)))
-          .toList(),
-      blockerMessage: blockers.isEmpty
-          ? null
-          : accountDeletionErrorMessage(
-              blockers.first['code'] as String?,
-              detail: blockers.first['shift_holder'] as String?,
-            ),
+    final data = await guardAccountNetworkCall(
+      () => _supabase.rpc('account_deletion_preview'),
     );
+    return parseAccountDeletionPreview(data);
   }
 
   /// Permanently deletes the current account. On success the caller's session
   /// is dead — the caller must tear down and route to the login screen.
   Future<void> deleteOwnAccount(String password) async {
-    final response = await _supabase.functions.invoke(
-      'delete-own-account',
-      body: {'password': password},
+    final response = await guardAccountNetworkCall(
+      () => _supabase.functions.invoke(
+        'delete-own-account',
+        body: {'password': password},
+      ),
     );
 
     if (response.status != 200) {
