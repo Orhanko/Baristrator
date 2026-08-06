@@ -2,7 +2,7 @@
 
 **Verzija:** nacrt 1.0
 **Datum stupanja na snagu:** [DATUM]
-**Operater sistema:** [NAZIV PRAVNOG SUBJEKTA, ADRESA, ID BROJ] (u nastavku: „mi", „Operater")
+**Operater sistema:** [IME I PREZIME, ADRESA] — fizičko lice (u nastavku: „mi", „Operater")
 **Kontakt:** [KONTAKT EMAIL]
 
 Ovi Uslovi korištenja („Uslovi") uređuju korištenje informacionog sistema **Baristrator** — mobilne aplikacije za kontrolu zaliha i smjena u ugostiteljskim objektima. Instaliranjem, prijavom ili korištenjem aplikacije prihvatate ove Uslove. Ako ih ne prihvatate, nemojte koristiti aplikaciju.
@@ -13,7 +13,7 @@ Obrada ličnih podataka uređena je posebnim dokumentom — [Politika privatnost
 
 ## 1. Definicije
 
-- **Operater** — pravni subjekat naveden u zaglavlju, koji razvija i održava Baristrator.
+- **Operater** — fizičko lice navedeno u zaglavlju, koje samostalno razvija i održava Baristrator.
 - **Objekat** — ugostiteljski objekat (kafić, bar, restoran) koji koristi uslugu na osnovu ugovora s Operaterom.
 - **Administrator sistema** — korisnik na strani Operatera koji tehnički otvara objekte i naloge menadžera i upravlja pristupom.
 - **Menadžer** — korisnik koji upravlja jednim objektom, njegovim artiklima, zalihama, smjenama i nalozima zaposlenika.
@@ -35,19 +35,21 @@ Baristrator je poslovni alat namijenjen internoj evidenciji ugostiteljskog objek
 
 Korištenje Baristratora ne otvara se samostalnom registracijom u aplikaciji. Nalozi se otvaraju na sljedeći način:
 
-1. Objekat i Operater zaključuju ugovor o korištenju usluge izvan aplikacije.
+1. Objekat i Operater dogovaraju korištenje usluge izvan aplikacije. Korištenje je besplatno (tačka 4).
 2. Administrator sistema otvara objekat u sistemu i otvara nalog jednog menadžera tog objekta.
 3. Menadžer dalje samostalno otvara naloge zaposlenika svog objekta.
 
 Aplikacija ne sadrži mogućnost samostalne registracije niti javnog pristupa podacima.
 
-## 4. Naknada i način plaćanja
+## 4. Besplatno korištenje
 
-Naknada za korištenje usluge ugovara se **direktno između Operatera i Objekta, izvan aplikacije**, u skladu s posebnim ugovorom ili ponudom.
+**Baristrator je u potpunosti besplatan.** Operater ne naplaćuje nikakvu naknadu za korištenje usluge — ni od Objekta, ni od pojedinačnih korisnika.
 
-**Aplikacija ne sadrži kupovinu unutar aplikacije, pretplatu putem prodavnice aplikacija, niti bilo kakvu obradu plaćanja.** Aplikacija je besplatna za preuzimanje. Naknada se ne naplaćuje putem App Store-a ni Google Play-a.
+Aplikacija **ne sadrži kupovinu unutar aplikacije (in-app purchase), pretplatu, plaćene dodatne funkcije, reklame, niti bilo kakvu obradu plaćanja**. Besplatna je i za preuzimanje i za korištenje u punom obimu. Ništa se ne naplaćuje putem App Store-a ili Google Play-a, niti izvan njih.
 
-Obaveza plaćanja naknade tereti Objekat, a ne pojedinačne korisnike (zaposlenike).
+Korisnik nema nikakvu finansijsku obavezu prema Operateru po osnovu ovih Uslova.
+
+Operater zadržava pravo da u budućnosti uvede naknadu za korištenje usluge. U tom slučaju korisnici će o tome biti obaviješteni unaprijed, u razumnom roku, i imat će mogućnost da prestanu koristiti uslugu prije nego što naknada stupi na snagu. Naknada se ni u kom slučaju neće naplaćivati retroaktivno, za period besplatnog korištenja.
 
 ## 5. Obaveze korisnika
 
@@ -68,10 +70,12 @@ Menadžer je odgovoran za naloge koje otvara, za tačnost podataka o zaposlenici
 
 Operater može **privremeno onemogućiti ili trajno ukinuti pristup objektu** u sljedećim slučajevima:
 
-- neispunjavanje ugovorenih obaveza Objekta, uključujući neplaćanje ugovorene naknade,
 - kršenje ovih Uslova,
-- korištenje koje ugrožava sigurnost sistema ili druge korisnike,
-- prestanak ugovornog odnosa iz bilo kojeg razloga.
+- korištenje koje ugrožava sigurnost sistema, integritet podataka ili druge korisnike,
+- prestanak korištenja usluge na zahtjev Objekta,
+- obustava ili gašenje usluge od strane Operatera (tačka 7).
+
+Budući da je usluga besplatna, pristup se ne uslovljava nikakvim plaćanjem niti se može onemogućiti zbog neplaćanja.
 
 Onemogućavanjem objekta svi njegovi korisnici bivaju odjavljeni i gube pristup aplikaciji. Podaci objekta ostaju pohranjeni do ponovnog omogućavanja ili do brisanja objekta.
 
@@ -80,7 +84,8 @@ Objekat može u svakom trenutku zatražiti prestanak korištenja usluge i brisan
 ## 7. Dostupnost usluge i tehnički uslovi
 
 - Aplikacija zahtijeva **stalnu internet vezu**. Rad bez internet veze nije podržan i podaci se ne pohranjuju lokalno na uređaju.
-- Usluga se pruža po principu „kakva jeste" i „kako je dostupna". Operater ne garantuje neprekidnu i besprekidnu dostupnost.
+- Usluga se pruža **besplatno**, po principu „kakva jeste" i „kako je dostupna". Operater ne garantuje neprekidnu i besprekidnu dostupnost i ne preuzima obavezu određenog nivoa usluge (SLA).
+- Operater može uslugu izmijeniti, ograničiti ili u potpunosti obustaviti. O trajnoj obustavi korisnici će biti obaviješteni unaprijed, u razumnom roku, kako bi mogli prepisati podatke koji su im potrebni.
 - Usluga se oslanja na infrastrukturu trećih strana (Supabase). Prekidi kod pružaoca infrastrukture mogu uticati na dostupnost aplikacije.
 - Operater može povremeno izvoditi radove održavanja i objavljivati nove verzije aplikacije. Za pojedine funkcionalnosti može biti neophodno ažuriranje aplikacije na najnoviju verziju.
 - Aplikacija je trenutno namijenjena tržištu Bosne i Hercegovine, dostupna je na bosanskom jeziku i koristi konvertibilnu marku (KM).
@@ -101,13 +106,13 @@ Tehnička izolacija podataka provedena je na nivou baze podataka — svaki objek
 
 ## 10. Intelektualna svojina
 
-Aplikacija Baristrator, njen izvorni kod, dizajn, naziv i vizuelni identitet vlasništvo su Operatera. Korisniku se dodjeljuje neisključivo, neprenosivo pravo korištenja aplikacije za vrijeme trajanja ugovornog odnosa, isključivo za potrebe poslovanja Objekta.
+Aplikacija Baristrator, njen izvorni kod, dizajn, naziv i vizuelni identitet vlasništvo su Operatera. Korisniku se dodjeljuje besplatno, neisključivo, neprenosivo i opozivo pravo korištenja aplikacije dok Objekat koristi uslugu, isključivo za potrebe poslovanja Objekta.
 
 Zabranjeno je kopiranje, izmjena, dekompajliranje, iznajmljivanje ili dalja distribucija aplikacije, kao i korištenje njenih dijelova za izradu konkurentskog proizvoda.
 
 ## 11. Ograničenje odgovornosti
 
-U mjeri dozvoljenoj propisima Bosne i Hercegovine:
+Usluga se pruža **besplatno i bez naknade**, što se uzima u obzir pri procjeni obima odgovornosti Operatera. U mjeri dozvoljenoj propisima Bosne i Hercegovine:
 
 - Operater ne odgovara za poslovne odluke donesene na osnovu podataka iz aplikacije. Obračuni smjena, razlike u stanju i evidencije manjkova su **informativne prirode** i podliježu provjeri od strane Objekta.
 - Operater ne odgovara za tačnost podataka koje unose korisnici Objekta.
@@ -138,14 +143,14 @@ Operater može povremeno izmijeniti ove Uslove. O suštinskim izmjenama korisnic
 
 ## 15. Mjerodavno pravo i rješavanje sporova
 
-Na ove Uslove primjenjuje se pravo Bosne i Hercegovine. Ugovorne strane će eventualne sporove nastojati riješiti sporazumno, a u suprotnom je nadležan stvarno nadležni sud u [MJESTO SJEDIŠTA OPERATERA].
+Na ove Uslove primjenjuje se pravo Bosne i Hercegovine. Ugovorne strane će eventualne sporove nastojati riješiti sporazumno, a u suprotnom je nadležan stvarno nadležni sud u [MJESTO PREBIVALIŠTA OPERATERA].
 
 ## 16. Kontakt
 
 Za sva pitanja u vezi s ovim Uslovima obratite se na: **[KONTAKT EMAIL]**
-[NAZIV PRAVNOG SUBJEKTA]
+[IME I PREZIME]
 [ADRESA]
 
 ---
 
-*Napomena uz nacrt (ukloniti prije objave): sva polja u uglastim zagradama moraju se popuniti stvarnim podacima — naziv pravnog subjekta, adresa, ID broj, kontakt email, datum stupanja na snagu i mjesto nadležnog suda. Ovaj dokument je nacrt pripremljen na osnovu stvarnog ponašanja sistema i ne predstavlja pravni savjet; prije objave preporučuje se pregled od strane pravnika.*
+*Napomena uz nacrt (ukloniti prije objave): sva polja u uglastim zagradama moraju se popuniti stvarnim podacima — ime i prezime Operatera, adresa, kontakt email, datum stupanja na snagu i mjesto prebivališta (za nadležnost suda). Ovaj dokument je nacrt pripremljen na osnovu stvarnog ponašanja sistema i ne predstavlja pravni savjet; prije objave preporučuje se pregled od strane pravnika.*

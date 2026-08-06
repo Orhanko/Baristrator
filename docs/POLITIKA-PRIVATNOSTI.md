@@ -2,7 +2,7 @@
 
 **Verzija:** nacrt 1.0
 **Datum stupanja na snagu:** [DATUM]
-**Operater sistema:** [NAZIV PRAVNOG SUBJEKTA, ADRESA, ID BROJ] (u nastavku: „mi", „Operater")
+**Operater sistema:** [IME I PREZIME, ADRESA] — fizičko lice (u nastavku: „mi", „Operater")
 **Kontakt za pitanja privatnosti:** [KONTAKT EMAIL]
 
 Ova Politika privatnosti opisuje koje lične podatke obrađuje informacioni sistem **Baristrator** — mobilna aplikacija za kontrolu zaliha i smjena u ugostiteljskim objektima — na koji način, u koje svrhe i koja prava imate u vezi s tim podacima.
@@ -52,7 +52,7 @@ Baristrator **ne sadrži** analitičke, marketinške ni reklamne alate. Aplikaci
 - ne prati vašu lokaciju,
 - ne pristupa kontaktima, kameri ni fotografijama,
 - ne šalje push notifikacije,
-- ne obrađuje platne podatke niti fiskalne račune (Baristrator nije POS sistem),
+- ne obrađuje platne podatke niti fiskalne račune (Baristrator nije POS sistem); aplikacija je besplatna i ne sadrži kupovinu unutar aplikacije,
 - ne koristi kolačiće za praćenje niti profilisanje.
 
 Jedina eksterna usluga koju aplikacija koristi jeste infrastruktura Supabase (tačka 6).
@@ -117,9 +117,9 @@ Politiku možemo povremeno ažurirati. O suštinskim izmjenama korisnici će bit
 ## 10. Kontakt
 
 Za sva pitanja o zaštiti podataka obratite se na: **[KONTAKT EMAIL]**
-[NAZIV PRAVNOG SUBJEKTA]
+[IME I PREZIME]
 [ADRESA]
 
 ---
 
-*Napomena uz nacrt (ukloniti prije objave): sva polja u uglastim zagradama moraju se popuniti stvarnim podacima — naziv pravnog subjekta, kontakt email, datum i regija Supabase servera. Ovaj dokument je nacrt pripremljen na osnovu stvarnog ponašanja sistema i ne predstavlja pravni savjet; prije objave preporučuje se pregled od strane pravnika.*
+*Napomena uz nacrt (ukloniti prije objave): sva polja u uglastim zagradama moraju se popuniti stvarnim podacima — ime i prezime Operatera, adresa, kontakt email, datum i regija Supabase servera. Ovaj dokument je nacrt pripremljen na osnovu stvarnog ponašanja sistema i ne predstavlja pravni savjet; prije objave preporučuje se pregled od strane pravnika.*
