@@ -6,7 +6,7 @@
 -- Everything runs inside a transaction and is rolled back.
 
 BEGIN;
-SELECT plan(34);
+SELECT plan(36);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -577,7 +577,8 @@ SELECT is(
 );
 
 -- ---------------------------------------------------------------------------
--- 31-34. Fix round 3: a cascade-swept member's blocking references are cleared
+-- 31-36. Fix rounds 3-4: a cascade-swept member is deleted as thoroughly as
+--        the caller -- both their blocking references and their personal data
 --   Three columns reference auth.users with no ON DELETE clause --
 --   shifts.opened_by_user_id, shifts.close_shift_allowed_user_id and
 --   memberships.invited_by -- and until this round they were cleared for the
@@ -619,6 +620,33 @@ INSERT INTO memberships(user_id, venue_id, role, active, full_name, email,
   ('0e0e0e0e-0e0e-0e0e-0e0e-0e0e0e0e0e0e', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
    'employee', true, 'Employee G Invitee', 'emp-g-invitee@test.local',
    '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d');
+
+-- ...left an inventory log there carrying their name...
+--
+-- created_by cannot be set by the INSERT: inventory_logs_set_created_by is a
+-- BEFORE INSERT trigger that unconditionally overwrites it with auth.uid(),
+-- which is NULL here because the role was reset to superuser above. The trigger
+-- is INSERT-only, so the UPDATE below is what actually puts the id on the row.
+-- Without this the fixture silently lands with created_by = NULL and the
+-- assertion passes for the wrong reason -- the DELETE would match nothing and
+-- the row would be gone only because it was never attributed to anyone.
+INSERT INTO inventory_logs(id, venue_id, item_name, quantity, unit, action,
+                           employee_name)
+VALUES ('1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a1a',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'Espresso', 5, 'kom', 'add', 'Employee G');
+
+UPDATE inventory_logs SET created_by = '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d'
+ WHERE id = '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a1a';
+
+-- ...and an employees row holding their name, email and phone. employees.user_id
+-- is ON DELETE SET NULL, so nothing would ever complain about this one: the auth
+-- delete succeeds and quietly leaves every identifying field behind.
+INSERT INTO employees(id, venue_id, user_id, first_name, last_name, email, phone)
+VALUES ('1b1b1b1b-1b1b-1b1b-1b1b-1b1b1b1b1b1b',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d',
+        'Goran', 'Gagula', 'emp-g@test.local', '+387 61 222 222');
 
 -- ...and owns a completed shift there, holding both of the shifts columns.
 -- Note there is deliberately NO Venue A membership for Employee G: this is the
@@ -674,6 +702,31 @@ SELECT is(
       AND invited_by IS NULL),
   1,
   'a swept member is cleared from invited_by on a surviving venue'
+);
+
+-- 35-36. The other half of the sweep: a swept member's data, not just their
+-- foreign keys. Nothing enforces these two -- inventory_logs.created_by and
+-- employees.user_id are both ON DELETE SET NULL, so the auth delete succeeds
+-- either way and the name simply stays. Scrubbing the caller alone left a swept
+-- member's name, email and phone sitting on a venue that outlives them, which
+-- is precisely what this feature exists to prevent.
+SELECT is(
+  (SELECT count(*)::int FROM inventory_logs
+    WHERE id = '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a1a'),
+  0,
+  'a swept member''s inventory log is deleted from a surviving venue'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM employees
+    WHERE id = '1b1b1b1b-1b1b-1b1b-1b1b-1b1b1b1b1b1b'
+      AND user_id IS NULL
+      AND email   IS NULL
+      AND phone   IS NULL
+      AND first_name NOT IN ('Goran')
+      AND last_name  NOT IN ('Gagula')),
+  1,
+  'a swept member''s employees row is scrubbed on a surviving venue'
 );
 
 SELECT * FROM finish();

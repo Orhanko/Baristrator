@@ -130,39 +130,60 @@ BEGIN
   END IF;
 
   -- Every auth.users row this deletion is responsible for removing: the caller,
-  -- plus the members swept up by a venue cascade.
+  -- plus the members swept up by a venue cascade. EVERYTHING below this line
+  -- operates on v_all_ids rather than p_user_id, and the assignment therefore
+  -- has to happen here — after the cascade block, which is what populates
+  -- v_auth_ids, and before the first statement that reads it.
   --
-  -- The distinction matters for the three NO ACTION foreign keys cleared at the
-  -- bottom of this function. Clearing them for the caller alone is not enough:
-  -- a swept member is by definition someone with no membership at a surviving
-  -- venue, which does NOT mean they left no rows on one. Someone removed from
-  -- another venue months ago still owns that venue's shifts through
-  -- opened_by_user_id and close_shift_allowed_user_id, and may still be named
-  -- as memberships.invited_by there. Those three columns reference auth.users
-  -- with no ON DELETE clause, so leaving them set makes the Edge Function's
-  -- admin delete fail with a foreign key violation — after this transaction has
-  -- already committed and destroyed their memberships, which is what a retry
-  -- would have to find them by. The account would be stranded for good.
+  -- On the self-only path v_auth_ids is empty, so v_all_ids is exactly
+  -- {p_user_id} and every '= ANY(v_all_ids)' below behaves identically to the
+  -- '= p_user_id' it replaced. Widening changes nothing when nothing is swept.
   --
-  -- The name columns travel with the ids for the same reason they do for the
-  -- caller: a cleared id beside a plain-text name defeats the point.
+  -- Two distinct reasons the caller alone is not enough, both resting on the
+  -- same fact: a swept member is someone with no membership at a surviving
+  -- venue, which does NOT mean they left no rows on one. Memberships are hard
+  -- deleted elsewhere in this codebase without clearing what they leave behind,
+  -- so "no membership here" and "no data here" are genuinely different states.
+  --
+  --   1. Correctness. Someone removed from another venue months ago still owns
+  --      that venue's shifts through opened_by_user_id and
+  --      close_shift_allowed_user_id, and may still be named as
+  --      memberships.invited_by there. Those three columns reference auth.users
+  --      with no ON DELETE clause, so leaving them set makes the Edge
+  --      Function's admin delete fail with a foreign key violation — after this
+  --      transaction has already committed and destroyed their memberships,
+  --      which is what a retry would have to find them by. The account would be
+  --      stranded for good.
+  --
+  --   2. The point of the feature. A swept member is having their account
+  --      deleted just as surely as the caller is, so their personal data has to
+  --      go with it. Scrubbing only the caller leaves a swept member's name in
+  --      inventory_logs.employee_name and their name, email and phone on an
+  --      employees row, at a venue that outlives them.
+  --
+  -- The name columns travel with the ids for the same reason: a cleared id
+  -- beside a plain-text name defeats the point.
   v_all_ids := v_auth_ids || p_user_id;
 
-  -- Four tables outside memberships carry the caller's name or contact details
-  -- on a venue that survives this deletion: inventory_logs.employee_name,
+  -- Four tables outside memberships carry a departing person's name or contact
+  -- details on a venue that survives this deletion: inventory_logs.employee_name,
   -- shifts.opened_by_name, shifts.close_shift_allowed_user_name, and the
-  -- employees row. Each is dealt with below. Rows inside cascaded venues are
-  -- already gone by this point, so none of these need a venue filter.
+  -- employees row. Each is dealt with below, for every id in v_all_ids. Rows
+  -- inside cascaded venues are already gone by this point, so none of these
+  -- need a venue filter.
 
   -- inventory_logs carries employee_name. Hard-deleted rather than anonymised;
   -- these rows are purged after 7 days by purge_inventory_logs_older_than_7_days()
-  -- regardless, so nothing durable is lost.
-  DELETE FROM public.inventory_logs WHERE created_by = p_user_id;
+  -- regardless, so nothing durable is lost. created_by is ON DELETE SET NULL and
+  -- so never blocks the auth delete — this statement is purely about the name.
+  DELETE FROM public.inventory_logs WHERE created_by = ANY(v_all_ids);
 
   -- The employees row holds first_name, last_name, email and phone. Its
   -- user_id is ON DELETE SET NULL, so removing the auth user would strand the
   -- record with every one of those fields intact and no retention window to
-  -- eventually clear it.
+  -- eventually clear it — and, because it is SET NULL rather than NO ACTION,
+  -- it would do so silently, without the foreign key error that makes the
+  -- shifts columns above announce themselves.
   --
   -- SCRUBBED IN PLACE, NOT DELETED, and the distinction matters: shifts
   -- .employee_id references employees(id) ON DELETE CASCADE, and shifts in
@@ -187,7 +208,7 @@ BEGIN
          email      = NULL,
          phone      = NULL,
          user_id    = NULL
-   WHERE user_id = p_user_id;
+   WHERE user_id = ANY(v_all_ids);
 
   IF array_length(v_leave_venue_ids, 1) IS NOT NULL THEN
     DELETE FROM public.memberships
