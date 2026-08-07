@@ -371,6 +371,18 @@ git add backend/supabase/migrations/20260806120000_account_deletion_preview.sql 
 git commit -m "feat(db): account deletion preview RPCs"
 ```
 
+- [ ] **Step 6: Cover the blocker branches**
+
+The four assertions above all run against fixtures with no shifts, so neither blocker branch is exercised and the `LEFT JOIN LATERAL` has no regression guard — a `CROSS JOIN` there would silently drop every venue with no open shift. Add five more assertions, raising the count to `SELECT plan(9);`:
+
+1. An `active_shift_own` blocker surfaced through `account_deletion_preview()` for a caller whose venue survives.
+2. That blocker carries no `shift_holder` key — assert key absence with `? 'shift_holder'`, not `->> 'shift_holder' IS NULL`, which would pass whether the key was stripped or merely null.
+3. An `active_shift_venue` blocker whose `shift_holder` is the holder's real `full_name`, not the `'Nepoznato'` fallback.
+4. A venue with no open shift still appears in the result — the guard that fails if the join is changed to `CROSS`.
+5. A multi-venue caller who solely manages one venue and merely belongs to another gets `mode = 'venue_cascade'` with exactly the solely-managed venue in `venues`.
+
+Expected after this step: PASS, 9/9 in this file.
+
 ---
 
 ### Task 2: `delete_own_account_data()` transactional RPC
