@@ -105,6 +105,7 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
                   barrierDismissible: false,
                   builder: (context) {
                     return AlertDialog(
+                      backgroundColor: Theme.of(context).cardColor,
                       title: Text(isAccountDeleted
                           ? 'Račun obrisan'
                           : 'Pristup onemogućen'),
