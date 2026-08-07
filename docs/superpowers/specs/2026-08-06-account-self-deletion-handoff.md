@@ -28,9 +28,38 @@ Closing this properly needs a fault-injection harness stubbing the admin client.
 
 **Everything in the checklist below** — the app has never been run.
 
+## Running the app against local
+
+The app defaults to the **remote** project. Nothing in this feature exists there until you
+deploy, so a fresh checkout tapping "Obriši nalog" gets `Nešto nije u redu. Pokušajte ponovo.`
+— that is PostgREST returning `PGRST202` for a function that was never pushed, not a bug.
+
+Test against local first. The local database has the schema but **no users** — `supabase db reset`
+wipes them — so seed it:
+
+```bash
+cd backend && bash scripts/seed-deletion-testing.sh
+```
+
+That creates two venues and five accounts (password `test1234`) shaped for the cases below, and
+prints the mapping. Re-run it any time to reset.
+
+Then, in **two** terminals:
+
+```bash
+# terminal 1 — the deletion itself is an Edge Function, not an RPC.
+# Without this the sheet opens fine and then the delete fails.
+cd backend && supabase functions serve delete-own-account --no-verify-jwt
+
+# terminal 2
+cd app/baristrator && flutter run \
+  --dart-define=SUPABASE_URL=http://127.0.0.1:54321 \
+  --dart-define=SUPABASE_ANON_KEY=<ANON_KEY from: supabase status -o env>
+```
+
 ## Manual checklist
 
-Run against `feat/account-self-deletion` with the local stack up.
+Run against `feat/account-self-deletion` with the local stack up and both terminals running.
 
 1. **Employee, no open shift.** Log in → Postavke → Lični podaci → "Brisanje naloga" → "Obriši
    nalog". The sheet should state only the personal consequence, with a password field. Enter the
