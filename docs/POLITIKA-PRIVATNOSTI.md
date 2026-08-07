@@ -114,9 +114,11 @@ Ako smatrate da su vaša prava povrijeđena, imate pravo podnijeti prigovor Agen
 
 Nalog možete trajno obrisati u aplikaciji: **Postavke → Lični podaci → Obriši nalog**. Brisanje se potvrđuje unosom trenutne lozinke i ne može se poništiti. Administratorski nalozi sistema ne mogu se brisati putem ove funkcije.
 
-Brisanjem naloga trajno se uklanjaju vaš korisnički nalog i zapisnici vaših aktivnosti (audit log). Evidencija o poslovanju ugostiteljskog objekta koja mora ostati sačuvana — zatvorene smjene i pripadajući finansijski podaci — ostaje objektu, ali s uklonjenim podacima koji vas identifikuju (ime, email adresa, broj telefona i poveznica s vašim nalogom).
+Brisanjem naloga trajno se uklanjaju vaš korisnički nalog i zapisnici vaših aktivnosti (audit log). Zatvorene smjene i pripadajući finansijski podaci ostaju objektu radi finansijske evidencije, ali s uklonjenim podacima koji vas identifikuju (ime, email adresa, broj telefona i poveznica s vašim nalogom).
 
-Ako ste **jedini menadžer** ugostiteljskog objekta, brisanjem vašeg naloga trajno se briše i sam objekat sa svim svojim podacima. Zaposlenici tog objekta se prije brisanja odjavljuju iz aplikacije, a njihov korisnički nalog se briše zajedno s objektom — osim ako zaposlenik radi i u nekom drugom ugostiteljskom objektu, u kom slučaju zadržava svoj nalog, ali gubi pristup obrisanom objektu.
+Ako ste **jedini menadžer** ugostiteljskog objekta, brisanjem vašeg naloga trajno se briše i sam objekat, sa svim svojim podacima — uključujući evidencije svih zaposlenika tog objekta, aktivnih i bivših. Zaposlenici tog objekta se prije brisanja odjavljuju iz aplikacije.
+
+Korisnički nalog (mogućnost prijave u aplikaciju) briše se zajedno s objektom samo zaposleniku koji je u tom objektu trenutno zaposlen i koji nikada nije bio član nijednog drugog ugostiteljskog objekta. Bivšem (više neaktivnom) zaposleniku tog objekta, kao i zaposleniku koji jeste ili je ikada bio član nekog drugog objekta, korisnički nalog se ne briše — brišu se samo njegovi podaci i članstvo vezani za obrisani objekat, dok mu nalog za prijavu ostaje.
 
 Nalog nije moguće obrisati dok je smjena otvorena — vlastita smjena, a ako ste jedini menadžer, i bilo čija otvorena smjena u objektu (jer bi brisanje objekta prekinulo tu smjenu). Smjenu je potrebno prvo zatvoriti.
 

@@ -48,7 +48,7 @@ holder is deleting their own data.
     venue, so the venue and everyone tied only to it were removed too.
   - `orphaned_auth_user_ids` is present only if deleting a swept-up member's
     `auth.users` row failed after the transaction had already committed (see
-    Behaviour, step 4).
+    Behaviour, step 6).
 - Non-200 `{ "error", "code", "detail"? }`, where `code` is one of:
   - `missing_password` (400) — body was empty, unparsable, or had no string
     `password`.
@@ -104,6 +104,22 @@ bash backend/scripts/smoke-delete-own-account.sh
 It seeds its own venue/manager/employee fixtures through the admin and REST
 APIs and cleans them up on exit; see the script's header comment for what
 each case asserts.
+
+**Maintainer note — `--no-verify-jwt` is a local-only workaround, not a
+deployment setting.** `config.toml` has no `[functions.delete-own-account]`
+block, so a deployed invocation defaults to `verify_jwt = true` — the JWT is
+checked before the function runs, same as any other function. The
+`--no-verify-jwt` flag above is needed only when *serving locally*: local
+GoTrue signs user access tokens with ES256, while the CLI's local edge
+runtime only verifies the legacy HS256 JWT secret, so without the flag it
+answers every real user token with `{"msg":"Invalid JWT"}` before the
+function is ever invoked. The function still checks the token itself, via
+`auth.getUser(token)` against GoTrue, which does understand ES256 — that
+check is what actually gates access, both locally and in production. Do
+**not** "fix" the local mismatch by adding `verify_jwt = false` to
+`config.toml`: that setting deploys, and would remove JWT verification from
+the real, hosted function. This is not a live vulnerability today — nothing
+sets it — but it is the mistake this note exists to prevent.
 
 ## Local Development
 
