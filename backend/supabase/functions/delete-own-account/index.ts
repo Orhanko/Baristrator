@@ -120,7 +120,10 @@ serve(async (req) => {
 
     if (previewError) {
       console.error("Preview error:", previewError)
-      return fail("preview_failed", previewError.message, 400)
+      // 500, not 400: the request was well-formed and the caller cannot fix
+      // this. A 4xx here would be filed as client error and under-report a
+      // real server fault in production dashboards.
+      return fail("preview_failed", previewError.message, 500)
     }
 
     const blockers = (preview?.blockers ?? []) as Array<
@@ -192,7 +195,9 @@ serve(async (req) => {
           deleteError.details ?? undefined,
         )
       }
-      return fail("delete_failed", deleteError.message, 400)
+      // 500, not 400: an unexpected RPC failure is a server fault. The known
+      // client-actionable failures (open shift) are the 409 above.
+      return fail("delete_failed", deleteError.message, 500)
     }
 
     // Auth deletion cannot join the transaction. The caller goes LAST so that a
