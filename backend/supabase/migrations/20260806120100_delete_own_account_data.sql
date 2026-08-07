@@ -142,8 +142,32 @@ BEGIN
   -- The employees row holds first_name, last_name, email and phone. Its
   -- user_id is ON DELETE SET NULL, so removing the auth user would strand the
   -- record with every one of those fields intact and no retention window to
-  -- eventually clear it. Delete it outright.
-  DELETE FROM public.employees WHERE user_id = p_user_id;
+  -- eventually clear it.
+  --
+  -- SCRUBBED IN PLACE, NOT DELETED, and the distinction matters: shifts
+  -- .employee_id references employees(id) ON DELETE CASCADE, and shifts in
+  -- turn cascades to shift_sales, shift_costs, shift_inventory_snapshots,
+  -- shift_sale_adjustments and shift_starting_money_adjustments. Deleting the
+  -- row would therefore take completed shifts and every financial record
+  -- hanging off them with it, on a venue that survives — destroying exactly
+  -- what the block below is written to preserve. employee_id is nullable and
+  -- nothing currently writes it, so today the blast radius is empty; that is
+  -- an accident of the current client, not a guarantee. Keeping the row keeps
+  -- the FK target alive so nothing cascades.
+  --
+  -- first_name and last_name are NOT NULL, so they get the placeholder the app
+  -- already displays for a missing name ('Nepoznato' — the same string the UI
+  -- substitutes for the opened_by_name cleared above) rather than NULL. Every
+  -- other identifying column is nulled outright. employee_number is left
+  -- alone: it is a venue-assigned staff number, not personal data, and the
+  -- venue's own records may reference it.
+  UPDATE public.employees
+     SET first_name = 'Nepoznato',
+         last_name  = '',
+         email      = NULL,
+         phone      = NULL,
+         user_id    = NULL
+   WHERE user_id = p_user_id;
 
   IF array_length(v_leave_venue_ids, 1) IS NOT NULL THEN
     DELETE FROM public.memberships

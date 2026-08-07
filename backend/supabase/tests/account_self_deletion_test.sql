@@ -6,7 +6,7 @@
 -- Everything runs inside a transaction and is rolled back.
 
 BEGIN;
-SELECT plan(27);
+SELECT plan(30);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -409,11 +409,17 @@ SELECT is(
   'the close-shift permission keeps neither the user''s id nor their name'
 );
 
+-- The employees row is scrubbed in place rather than deleted (deleting it
+-- would cascade through shifts to their financial rows -- see assertions
+-- 29-30), so what matters is that no identifying value is left on it.
 SELECT is(
   (SELECT count(*)::int FROM employees
-    WHERE user_id = '88888888-8888-8888-8888-888888888888'),
+    WHERE user_id = '88888888-8888-8888-8888-888888888888'
+       OR email    = 'emp-d@test.local'
+       OR phone    = '+387 61 000 000'
+       OR last_name = 'D'),
   0,
-  'the departing user''s employees row is deleted, not just detached'
+  'the departing user''s employees row keeps no identifying value'
 );
 
 -- ---------------------------------------------------------------------------
@@ -427,6 +433,8 @@ INSERT INTO auth.users(id, email, instance_id, aud, role) VALUES
   ('a0a0a0a0-a0a0-a0a0-a0a0-a0a0a0a0a0a0', 'emp-e-dormant@test.local',
    '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
   ('b0b0b0b0-b0b0-b0b0-b0b0-b0b0b0b0b0b0', 'emp-e-inactive@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+  ('c0c0c0c0-c0c0-c0c0-c0c0-c0c0c0c0c0c0', 'emp-e-doomed@test.local',
    '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
 
 INSERT INTO venues(id, name) VALUES
@@ -442,7 +450,12 @@ INSERT INTO memberships(user_id, venue_id, role, active, full_name, email) VALUE
    'employee', false, 'Employee Dormant', 'emp-e-dormant@test.local'),
   -- deactivated here, and a member of nowhere else
   ('b0b0b0b0-b0b0-b0b0-b0b0-b0b0b0b0b0b0', 'ffffffff-ffff-ffff-ffff-ffffffffffff',
-   'employee', false, 'Employee Inactive', 'emp-e-inactive@test.local');
+   'employee', false, 'Employee Inactive', 'emp-e-inactive@test.local'),
+  -- active here and a member of nowhere else: the positive control, without
+  -- which assertions 26-27 would pass against an array that is empty for
+  -- three independent reasons and would prove nothing.
+  ('c0c0c0c0-c0c0-c0c0-c0c0-c0c0c0c0c0c0', 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+   'employee', true, 'Employee Doomed', 'emp-e-doomed@test.local');
 
 CREATE TEMP TABLE e_result AS
 SELECT public.delete_own_account_data(
@@ -467,6 +480,100 @@ SELECT is(
     WHERE t.id = 'b0b0b0b0-b0b0-b0b0-b0b0-b0b0b0b0b0b0'),
   0,
   'an inactive member of the cascaded venue is not a deletion candidate'
+);
+
+-- 28. Positive control for 26-27: the array is not simply empty.
+SELECT is(
+  (SELECT count(*)::int
+     FROM e_result,
+          jsonb_array_elements_text(r -> 'auth_user_ids_to_delete') AS t(id)
+    WHERE t.id = 'c0c0c0c0-c0c0-c0c0-c0c0-c0c0c0c0c0c0'),
+  1,
+  'an active member of the cascaded venue with nowhere else IS deleted'
+);
+
+-- ---------------------------------------------------------------------------
+-- 29-30. Fix round 2: scrubbing the employees row must not cascade
+--   shifts.employee_id references employees(id) ON DELETE CASCADE, and shifts
+--   cascades onward to shift_sales, shift_costs, shift_inventory_snapshots and
+--   two adjustment tables. Deleting the employees row would therefore destroy
+--   completed shifts and their financial records on a venue that survives.
+--   Every other fixture in this file leaves employee_id NULL, so nothing here
+--   exercised that path until now.
+--
+--   Employee F departs Venue A, which survives, leaving behind a completed
+--   shift wired to their employees row and a sale recorded against it.
+-- ---------------------------------------------------------------------------
+INSERT INTO auth.users(id, email, instance_id, aud, role) VALUES
+  ('d0d0d0d0-d0d0-d0d0-d0d0-d0d0d0d0d0d0', 'emp-f@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+
+INSERT INTO memberships(user_id, venue_id, role, active, full_name, email) VALUES
+  ('d0d0d0d0-d0d0-d0d0-d0d0-d0d0d0d0d0d0', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'employee', true, 'Employee F', 'emp-f@test.local');
+
+INSERT INTO employees(id, venue_id, user_id, first_name, last_name, email, phone)
+VALUES ('f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'd0d0d0d0-d0d0-d0d0-d0d0-d0d0d0d0d0d0',
+        'Faruk', 'Ferhatovic', 'emp-f@test.local', '+387 61 111 111');
+
+-- The shift is wired to the employees row: this is the cascade path. It has to
+-- start in_progress because validate_shift_sale() refuses a sale that does not
+-- belong to an in-progress shift of the same venue; it is completed below,
+-- once the sale is on it.
+INSERT INTO shifts(id, venue_id, employee_id, start_time, status,
+                   starting_money, opened_by_user_id, opened_by_name)
+VALUES ('f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0',
+        now(), 'in_progress', 250,
+        'd0d0d0d0-d0d0-d0d0-d0d0-d0d0d0d0d0d0', 'Faruk Ferhatovic');
+
+-- price must match the sale below: validate_shift_sale() rejects any other.
+INSERT INTO inventory_items(id, venue_id, name, unit, current_quantity,
+                            min_quantity, price)
+VALUES ('f2f2f2f2-f2f2-f2f2-f2f2-f2f2f2f2f2f2',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Espresso', 'kom', 100, 10,
+        2.50);
+
+INSERT INTO shift_sales(id, shift_id, venue_id, inventory_item_id, item_name,
+                        quantity, price, unit)
+VALUES ('f3f3f3f3-f3f3-f3f3-f3f3-f3f3f3f3f3f3',
+        'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'f2f2f2f2-f2f2-f2f2-f2f2-f2f2f2f2f2f2', 'Espresso', 3, 2.50, 'kom');
+
+-- Close it, so the open-shift blocker does not fire on the departing user.
+UPDATE shifts SET status = 'completed', end_time = start_time + interval '1 hour'
+ WHERE id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1';
+
+SELECT public.delete_own_account_data('d0d0d0d0-d0d0-d0d0-d0d0-d0d0d0d0d0d0');
+
+-- 29. The venue's money records are still there, all the way down the cascade.
+SELECT is(
+  (SELECT count(*)::int FROM shifts s
+     JOIN shift_sales ss ON ss.shift_id = s.id
+    WHERE s.id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1'
+      AND s.starting_money = 250
+      AND s.employee_id = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0'
+      AND ss.quantity = 3
+      AND ss.price = 2.50),
+  1,
+  'a completed shift and its sales survive, still wired to the employees row'
+);
+
+-- 30. And the row they are wired to carries nothing identifying any more.
+SELECT is(
+  (SELECT count(*)::int FROM employees
+    WHERE id = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0'
+      AND user_id IS NULL
+      AND email IS NULL
+      AND phone IS NULL
+      AND first_name NOT IN ('Faruk')
+      AND last_name NOT IN ('Ferhatovic')),
+  1,
+  'the surviving employees row is scrubbed of every identifying value'
 );
 
 SELECT * FROM finish();
