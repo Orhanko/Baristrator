@@ -110,11 +110,21 @@ U skladu sa Zakonom o zaštiti ličnih podataka Bosne i Hercegovine imate pravo 
 
 Ako smatrate da su vaša prava povrijeđena, imate pravo podnijeti prigovor Agenciji za zaštitu ličnih podataka u Bosni i Hercegovini (azlp.ba).
 
-## 9. Izmjene ove politike
+## 9. Brisanje naloga
+
+Nalog možete trajno obrisati u aplikaciji: **Postavke → Lični podaci → Obriši nalog**. Brisanje se potvrđuje unosom trenutne lozinke i ne može se poništiti. Administratorski nalozi sistema ne mogu se brisati putem ove funkcije.
+
+Brisanjem naloga trajno se uklanjaju vaš korisnički nalog i zapisnici vaših aktivnosti (audit log). Evidencija o poslovanju ugostiteljskog objekta koja mora ostati sačuvana — zatvorene smjene i pripadajući finansijski podaci — ostaje objektu, ali s uklonjenim podacima koji vas identifikuju (ime, email adresa, broj telefona i poveznica s vašim nalogom).
+
+Ako ste **jedini menadžer** ugostiteljskog objekta, brisanjem vašeg naloga trajno se briše i sam objekat sa svim svojim podacima. Zaposlenici tog objekta se prije brisanja odjavljuju iz aplikacije, a njihov korisnički nalog se briše zajedno s objektom — osim ako zaposlenik radi i u nekom drugom ugostiteljskom objektu, u kom slučaju zadržava svoj nalog, ali gubi pristup obrisanom objektu.
+
+Nalog nije moguće obrisati dok je smjena otvorena — vlastita smjena, a ako ste jedini menadžer, i bilo čija otvorena smjena u objektu (jer bi brisanje objekta prekinulo tu smjenu). Smjenu je potrebno prvo zatvoriti.
+
+## 10. Izmjene ove politike
 
 Politiku možemo povremeno ažurirati. O suštinskim izmjenama korisnici će biti obaviješteni unutar aplikacije ili putem email adrese naloga, uz naznaku datuma stupanja na snagu nove verzije.
 
-## 10. Kontakt
+## 11. Kontakt
 
 Za sva pitanja o zaštiti podataka obratite se na: **[KONTAKT EMAIL]**
 [IME I PREZIME]

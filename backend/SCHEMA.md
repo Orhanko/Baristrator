@@ -165,6 +165,93 @@ This database schema implements a **multi-tenant SaaS architecture** for café/b
 
 ---
 
+### Account deletion functions
+
+Three functions implement self-service account deletion (the
+`delete-own-account` Edge Function that calls them is documented in
+`backend/EDGE_FUNCTIONS.md`).
+
+#### `account_deletion_classify(p_user_id uuid)`
+**Purpose**: Single source of truth for the account-deletion rules. For every
+venue the given user actively belongs to, returns whether they are that
+venue's last active manager and which open shift, if any, blocks the
+deletion — `active_shift_own` when the venue survives and the caller's own
+shift is open; `active_shift_venue`, naming the shift holder, when the caller
+is the last manager and *any* shift at the venue is open, because deleting
+the venue would take that shift with it.
+
+**Access**: Granted to no client role, not even `service_role`. It is called
+only from inside the `SECURITY DEFINER` functions below, which execute it as
+their owner. Both the preview and the binding delete call this exact
+function, so the two sets of rules cannot drift apart.
+
+#### `account_deletion_preview()` / `account_deletion_preview_for(p_user_id)`
+**Purpose**: Read-only, advisory summary of what deleting an account would
+do — `{ mode: "self" | "venue_cascade", blockers: [...], venues: [...] }`.
+Drives the client's confirmation sheet.
+- `account_deletion_preview()` — takes the id from `auth.uid()`; granted to
+  `authenticated`.
+- `account_deletion_preview_for(p_user_id)` — takes an explicit id, for the
+  Edge Function, which runs as `service_role` and has no `auth.uid()`;
+  granted to `service_role` only.
+
+Both are advisory only. The binding checks run again inside
+`delete_own_account_data()`'s own transaction.
+
+#### `delete_own_account_data(p_user_id uuid)`
+**Purpose**: Performs the actual deletion, in a single transaction.
+`service_role` only, explicitly revoked from `authenticated` and unreachable
+through PostgREST — it bypasses RLS and can destroy an entire venue.
+
+**What it does**:
+1. Takes `FOR UPDATE` locks on the `venues` and `memberships` rows of every
+   venue the user actively belongs to, *before* classifying. This closes a
+   race where either a shift opened concurrently at a venue about to be
+   cascaded, or a co-manager demoted/deactivated concurrently, would
+   otherwise be invisible to the classification that follows.
+2. Re-runs `account_deletion_classify()` inside this transaction and raises
+   (`active_shift_own` / `active_shift_venue`, as a Postgres `P0001` with the
+   shift holder in `DETAIL`) if anything blocks. Nothing has been written yet
+   at this point.
+3. If the caller is the last manager of one or more venues: collects the
+   `auth.users` ids to remove — every *active* member of those venues other
+   than the caller, excluding anyone who also holds a membership (active or
+   not) at a venue that survives — then deletes the venues outright. All
+   venue-scoped foreign keys are `ON DELETE CASCADE`, so this one `DELETE`
+   removes every tenant row belonging to them: memberships, employees,
+   inventory, shifts, and everything hanging off those shifts.
+4. For every id being deleted — the caller, plus anyone swept up by a venue
+   cascade:
+   - deletes their `inventory_logs` rows (hard-deleted, not anonymised;
+     these rows are purged after 7 days regardless, so nothing durable is
+     lost),
+   - scrubs their `employees` row in place rather than deleting it
+     (`first_name` → `'Nepoznato'`, `last_name` → `''`, `email`/`phone`/
+     `user_id` → `NULL`, `employee_number` left alone) — deleting the row
+     would cascade through `shifts` and every financial table hanging off
+     completed shifts, destroying exactly the venue history this function
+     exists to preserve,
+   - nulls `shifts.opened_by_user_id`/`opened_by_name` and
+     `shifts.close_shift_allowed_user_id`/`close_shift_allowed_user_name`
+     wherever they appear, and `memberships.invited_by` — these three
+     columns reference `auth.users` with no `ON DELETE` clause and would
+     otherwise block the caller's own admin-API deletion afterward.
+5. Deletes the caller's own membership at any venue they are merely leaving
+   (i.e. not cascading).
+6. Returns `{ mode, deleted_venue_ids, auth_user_ids_to_delete, self_user_id }`.
+   The Edge Function deletes these `auth.users` rows afterwards — that
+   cannot happen inside this transaction, since the Auth admin API is a
+   separate service.
+
+The id/name nulling in step 4 covers every swept member, not just the
+caller: a membership removed elsewhere in the codebase does not clear what
+it leaves behind, so a swept member without a surviving membership can still
+own rows here. Leaving their ids set would make the Edge Function's later
+admin-API delete fail on a foreign-key violation — after their membership
+has already been destroyed, stranding the account for good.
+
+---
+
 ## Relationships
 
 ```
