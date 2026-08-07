@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/venue.dart';
 import '../services/admin_service.dart';
+import '../widgets/admin_ui.dart';
 import '../widgets/app_button.dart';
 import 'add_manager_screen.dart';
 import 'managers_list_screen.dart';
@@ -185,7 +186,7 @@ class _VenueDetailsScreenState extends State<VenueDetailsScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -193,19 +194,18 @@ class _VenueDetailsScreenState extends State<VenueDetailsScreen> {
               venue: widget.venue.copyWith(active: _isActive),
               theme: theme,
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Akcije',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            if (!_isActive) ...[
+              const SizedBox(height: 12),
+              _InactiveNotice(theme: theme),
+            ],
+            const SizedBox(height: 28),
+            const AdminSectionHeader(title: 'Menadžeri'),
             const SizedBox(height: 12),
-            AppButton(
-              label: 'Pregled menadžera',
+            AdminActionTile(
               icon: Icons.people_rounded,
-              variant: AppButtonVariant.primary,
-              onPressed: () {
+              title: 'Pregled menadžera',
+              subtitle: 'Lista menadžera i uklanjanje pristupa.',
+              onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -215,12 +215,12 @@ class _VenueDetailsScreenState extends State<VenueDetailsScreen> {
                 );
               },
             ),
-            const SizedBox(height: 12),
-            AppButton(
-              label: 'Dodaj menadžera',
+            const SizedBox(height: 10),
+            AdminActionTile(
               icon: Icons.person_add_rounded,
-              variant: AppButtonVariant.success,
-              onPressed: () {
+              title: 'Dodaj menadžera',
+              subtitle: 'Kreirajte novi menadžerski račun za ovaj objekat.',
+              onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -229,33 +229,45 @@ class _VenueDetailsScreenState extends State<VenueDetailsScreen> {
                 );
               },
             ),
+            const SizedBox(height: 28),
+            const AdminSectionHeader(title: 'Pristup'),
             const SizedBox(height: 12),
-            AppButton(
-              label: _isActive ? 'Onemogući ugostiteljski objekat' : 'Omogući ugostiteljski objekat',
+            AdminActionTile(
               icon: _isActive ? Icons.lock_outline : Icons.lock_open_outlined,
-              variant: _isActive
-                  ? AppButtonVariant.destructive
-                  : AppButtonVariant.outlined,
-              onPressed:
-                  _isUpdatingStatus || _isDeletingVenue ? null : _toggleVenueActive,
+              title: _isActive
+                  ? 'Onemogući ugostiteljski objekat'
+                  : 'Omogući ugostiteljski objekat',
+              subtitle: _isActive
+                  ? 'Menadžeri i zaposlenici bit će odjavljeni i gube pristup.'
+                  : 'Vraća pristup menadžerima i zaposlenicima.',
+              tone: _isActive
+                  ? AdminActionTone.warning
+                  : AdminActionTone.neutral,
+              showChevron: false,
               isLoading: _isUpdatingStatus,
+              onTap: _isDeletingVenue ? null : _toggleVenueActive,
             ),
-            const SizedBox(height: 24),
-            Divider(color: Colors.red.shade100, height: 1),
-            const SizedBox(height: 12),
+            const SizedBox(height: 28),
+            AdminSectionHeader(
+              title: 'Opasne akcije',
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: 8),
             Text(
-              'Opasne akcije',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Colors.red.shade700,
+              'Brisanje trajno uklanja objekat sa svim menadžerima, '
+              'zaposlenicima, smjenama i lagerom. Ovo se ne može poništiti.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: adminMutedColor(theme),
+                height: 1.4,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             AppButton(
               label: 'Obriši ugostiteljski objekat',
               icon: Icons.delete_forever_rounded,
               variant: AppButtonVariant.destructive,
-              onPressed: _isDeletingVenue ? null : _deleteVenue,
+              onPressed:
+                  _isDeletingVenue || _isUpdatingStatus ? null : _deleteVenue,
               isLoading: _isDeletingVenue,
             ),
           ],
@@ -276,147 +288,92 @@ class _VenueDetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: theme.cardColor,
-      borderRadius: BorderRadius.circular(12),
-      elevation: 1,
-      shadowColor:
-          theme.brightness == Brightness.light ? Colors.black12 : Colors.black54,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    venue.name.isNotEmpty
-                        ? venue.name[0].toUpperCase()
-                        : '?',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.bold,
+    final hasLocation = (venue.address?.isNotEmpty ?? false) ||
+        (venue.city?.isNotEmpty ?? false) ||
+        (venue.country?.isNotEmpty ?? false);
+
+    return AdminCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AdminAvatar(source: venue.name, muted: !venue.active),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      venue.name,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    AdminStatusPill(active: venue.active),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        venue.name,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Chip(
-                        label: Text(
-                          venue.active ? 'Aktivan' : 'Neaktivan',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: venue.active
-                                ? theme.colorScheme.primary
-                                : theme.textTheme.bodySmall?.color
-                                    ?.withOpacity(0.7),
-                          ),
-                        ),
-                        backgroundColor: venue.active
-                            ? theme.colorScheme.primary.withOpacity(0.08)
-                            : theme.cardColor.withOpacity(0.4),
-                        padding: EdgeInsets.zero,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            const Divider(height: 1),
-            const SizedBox(height: 16),
-            _DetailRow(
-              label: 'Naziv',
-              value: venue.name,
-              icon: Icons.store_rounded,
-              theme: theme,
-            ),
+              ),
+            ],
+          ),
+          if (hasLocation) ...[
+            const SizedBox(height: 18),
+            Divider(height: 1, color: theme.dividerColor),
+            const SizedBox(height: 10),
             if (venue.address != null && venue.address!.isNotEmpty)
-              _DetailRow(
+              AdminInfoRow(
                 label: 'Adresa',
                 value: venue.address!,
                 icon: Icons.location_on_rounded,
-                theme: theme,
               ),
             if (venue.city != null && venue.city!.isNotEmpty)
-              _DetailRow(
+              AdminInfoRow(
                 label: 'Grad',
                 value: venue.city!,
                 icon: Icons.location_city_rounded,
-                theme: theme,
               ),
             if (venue.country != null && venue.country!.isNotEmpty)
-              _DetailRow(
+              AdminInfoRow(
                 label: 'Država',
                 value: venue.country!,
                 icon: Icons.public_rounded,
-                theme: theme,
               ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.theme,
-  });
+/// Reads before the actions: says why the venue is dark right now.
+class _InactiveNotice extends StatelessWidget {
+  const _InactiveNotice({required this.theme});
 
-  final String label;
-  final String value;
-  final IconData icon;
   final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    final color = adminWarningColor(theme);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: Colors.grey.shade500),
+          Icon(Icons.lock_outline, size: 20, color: color),
           const SizedBox(width: 12),
-          SizedBox(
-            width: 88,
-            child: Text(
-              '$label:',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ),
           Expanded(
             child: Text(
-              value,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: Colors.grey.shade800,
+              'Objekat je onemogućen. Menadžeri i zaposlenici trenutno nemaju '
+              'pristup aplikaciji.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+                height: 1.4,
               ),
             ),
           ),
