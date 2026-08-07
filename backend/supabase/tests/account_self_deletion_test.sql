@@ -4,6 +4,13 @@
 -- Run with:  supabase test db
 --
 -- Everything runs inside a transaction and is rolled back.
+--
+-- WARNING: `supabase test db` does NOT apply migrations. It tests whatever
+-- function bodies are already loaded in the running database, so if you edited
+-- a migration and did not reload it, this suite passes against the OLD code and
+-- tells you nothing about your change. Reload first -- `supabase db reset`, or
+-- pipe the single (idempotent) migration file through psql to keep local data.
+-- See backend/README.md, "Run Database Tests (pgTAP)".
 
 BEGIN;
 SELECT plan(37);
@@ -577,7 +584,7 @@ SELECT is(
 );
 
 -- ---------------------------------------------------------------------------
--- 31-36. Fix rounds 3-4: a cascade-swept member is deleted as thoroughly as
+-- 31-37. Fix rounds 3-4: a cascade-swept member is deleted as thoroughly as
 --        the caller -- both their blocking references and their personal data
 --   Three columns reference auth.users with no ON DELETE clause --
 --   shifts.opened_by_user_id, shifts.close_shift_allowed_user_id and
@@ -661,18 +668,13 @@ VALUES ('0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f',
         '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', 'Employee G',
         '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', 'Employee G');
 
--- 30a. Guards the fixture itself, not the feature. Assertion 35 below is only
+-- 31. Guards the fixture itself, not the feature. Assertion 36 below is only
 -- meaningful if this log row is actually attributed to Employee G: the
 -- BEFORE INSERT trigger overwrites created_by, so if the UPDATE above were ever
 -- dropped or renumbered away, created_by would be NULL, the DELETE would match
 -- nothing, and `count = 0` would pass for the wrong reason. Asserted before the
 -- delete runs, while the attribution still exists to be checked. A comment
 -- cannot fail a build; this can.
---
--- Numbered 30a rather than 37 because it has to run BEFORE the delete, which
--- is what makes it meaningful. No existing label is renumbered; the trade is
--- that the runtime ordinals of the comment-numbered 31-36 are each one higher
--- than their label from here on.
 SELECT is(
   (SELECT created_by FROM inventory_logs
     WHERE id = '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a1a'),
@@ -684,7 +686,7 @@ CREATE TEMP TABLE g_result AS
 SELECT public.delete_own_account_data(
   '0c0c0c0c-0c0c-0c0c-0c0c-0c0c0c0c0c0c') AS r;
 
--- 31. Positive control: Employee G really is one of the swept accounts, so the
+-- 32. Positive control: Employee G really is one of the swept accounts, so the
 -- three assertions below are about the sweep and not about some other path.
 SELECT is(
   (SELECT count(*)::int
@@ -695,7 +697,7 @@ SELECT is(
   'the cascade-swept employee is returned for auth deletion'
 );
 
--- 32-33. Without these, auth.admin.deleteUser() fails on a foreign key.
+-- 33-34. Without these, auth.admin.deleteUser() fails on a foreign key.
 SELECT is(
   (SELECT count(*)::int FROM shifts
     WHERE id = '0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f'
@@ -714,7 +716,7 @@ SELECT is(
   'a swept member''s close-shift id and name are cleared on a surviving venue'
 );
 
--- 34. The third of the three NO ACTION references.
+-- 35. The third of the three NO ACTION references.
 SELECT is(
   (SELECT count(*)::int FROM memberships
     WHERE user_id = '0e0e0e0e-0e0e-0e0e-0e0e-0e0e0e0e0e0e'
@@ -723,7 +725,7 @@ SELECT is(
   'a swept member is cleared from invited_by on a surviving venue'
 );
 
--- 35-36. The other half of the sweep: a swept member's data, not just their
+-- 36-37. The other half of the sweep: a swept member's data, not just their
 -- foreign keys. Nothing enforces these two -- inventory_logs.created_by and
 -- employees.user_id are both ON DELETE SET NULL, so the auth delete succeeds
 -- either way and the name simply stays. Scrubbing the caller alone left a swept

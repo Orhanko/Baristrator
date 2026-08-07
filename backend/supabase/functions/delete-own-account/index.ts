@@ -15,6 +15,20 @@ const json = (body: unknown, status: number) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   })
 
+// Status-code convention, applied uniformly below. The Flutter client keys off
+// `code`, never the status, so these exist for operators rather than for the
+// app: a status that lies is a fault that goes unnoticed in error dashboards.
+//
+//   400  the caller sent something wrong and can fix it (missing_password)
+//   401  not authenticated, or the password did not verify
+//   403  authenticated and refused on policy (system_admin_forbidden)
+//   409  a real conflict the caller can clear (active_shift_own/_venue)
+//   500  a server-side fault on a well-formed request (delete_failed,
+//        preview_failed) -- EVERY such site, without exception. These were
+//        originally 400s; a 4xx files an infrastructure fault as client error
+//        and under-reports it. Mixing the two across paths that return the same
+//        `code` is worse still, because the dashboards then split one fault
+//        across two buckets.
 const fail = (code: string, error: string, status: number, detail?: string) =>
   json({ error, code, ...(detail ? { detail } : {}) }, status)
 
@@ -86,7 +100,7 @@ serve(async (req) => {
 
     if (adminCheckError) {
       console.error("System admin check error:", adminCheckError)
-      return fail("delete_failed", adminCheckError.message, 400)
+      return fail("delete_failed", adminCheckError.message, 500)
     }
 
     if (adminCheck) {
@@ -120,9 +134,6 @@ serve(async (req) => {
 
     if (previewError) {
       console.error("Preview error:", previewError)
-      // 500, not 400: the request was well-formed and the caller cannot fix
-      // this. A 4xx here would be filed as client error and under-report a
-      // real server fault in production dashboards.
       return fail("preview_failed", previewError.message, 500)
     }
 
@@ -161,7 +172,7 @@ serve(async (req) => {
 
       if (othersError) {
         console.error("Memberships fetch error:", othersError)
-        return fail("delete_failed", othersError.message, 400)
+        return fail("delete_failed", othersError.message, 500)
       }
 
       const signals = (others ?? [])
@@ -174,7 +185,7 @@ serve(async (req) => {
 
         if (signalError) {
           console.error("Logout signals insert error:", signalError)
-          return fail("delete_failed", signalError.message, 400)
+          return fail("delete_failed", signalError.message, 500)
         }
 
         await delay(2000)
@@ -195,8 +206,8 @@ serve(async (req) => {
           deleteError.details ?? undefined,
         )
       }
-      // 500, not 400: an unexpected RPC failure is a server fault. The known
-      // client-actionable failures (open shift) are the 409 above.
+      // Anything other than the two open-shift codes above is unexpected, and
+      // therefore a server fault rather than something the caller can act on.
       return fail("delete_failed", deleteError.message, 500)
     }
 
@@ -224,7 +235,7 @@ serve(async (req) => {
 
     if (selfDeleteError) {
       console.error("Self auth delete error:", selfDeleteError)
-      return fail("delete_failed", selfDeleteError.message, 400)
+      return fail("delete_failed", selfDeleteError.message, 500)
     }
 
     // The caller's own deletion did succeed, so this stays 200 and success:

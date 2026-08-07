@@ -147,6 +147,32 @@ supabase logs
 supabase db reset
 ```
 
+### Run Database Tests (pgTAP)
+```bash
+supabase test db
+```
+
+⚠️ **`supabase test db` does NOT apply migrations.** It runs the pgTAP suite
+against whatever is already loaded in the running database. If you have edited a
+migration — changed a function body, added a column — and not reloaded it, the
+suite tests the *old* code and reports green. A green suite that did not run the
+code you changed is the most dangerous kind of green, because it reads as
+confirmation.
+
+After editing a migration, reload it before testing, either with a full
+
+```bash
+supabase db reset          # rebuilds from migrations + seed; DESTROYS local data
+```
+
+or, for a migration that is idempotent (`CREATE OR REPLACE` throughout), by
+applying just that file in place — no data loss:
+
+```bash
+docker exec -i supabase_db_backend psql -U postgres -d postgres \
+  -v ON_ERROR_STOP=1 < supabase/migrations/<file>.sql
+```
+
 ### Create New Migration
 ```bash
 supabase migration new migration_name
