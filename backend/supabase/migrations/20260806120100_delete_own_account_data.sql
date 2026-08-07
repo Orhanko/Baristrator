@@ -202,12 +202,18 @@ BEGIN
   -- other identifying column is nulled outright. employee_number is left
   -- alone: it is a venue-assigned staff number, not personal data, and the
   -- venue's own records may reference it.
+  --
+  -- active is cleared too. The row survives only as an FK target; leaving it
+  -- active would leave a nameless placeholder that any future staff-list
+  -- feature would pick up and render as current staff. Nothing queries this
+  -- table today, so this is a trap being disarmed before it is stepped on.
   UPDATE public.employees
      SET first_name = 'Nepoznato',
          last_name  = '',
          email      = NULL,
          phone      = NULL,
-         user_id    = NULL
+         user_id    = NULL,
+         active     = false
    WHERE user_id = ANY(v_all_ids);
 
   IF array_length(v_leave_venue_ids, 1) IS NOT NULL THEN

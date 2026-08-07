@@ -6,7 +6,7 @@
 -- Everything runs inside a transaction and is rolled back.
 
 BEGIN;
-SELECT plan(36);
+SELECT plan(37);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -661,6 +661,25 @@ VALUES ('0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f',
         '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', 'Employee G',
         '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', 'Employee G');
 
+-- 30a. Guards the fixture itself, not the feature. Assertion 35 below is only
+-- meaningful if this log row is actually attributed to Employee G: the
+-- BEFORE INSERT trigger overwrites created_by, so if the UPDATE above were ever
+-- dropped or renumbered away, created_by would be NULL, the DELETE would match
+-- nothing, and `count = 0` would pass for the wrong reason. Asserted before the
+-- delete runs, while the attribution still exists to be checked. A comment
+-- cannot fail a build; this can.
+--
+-- Numbered 30a rather than 37 because it has to run BEFORE the delete, which
+-- is what makes it meaningful. No existing label is renumbered; the trade is
+-- that the runtime ordinals of the comment-numbered 31-36 are each one higher
+-- than their label from here on.
+SELECT is(
+  (SELECT created_by FROM inventory_logs
+    WHERE id = '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a1a'),
+  '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d'::uuid,
+  'fixture guard: the inventory log is attributed to the swept employee'
+);
+
 CREATE TEMP TABLE g_result AS
 SELECT public.delete_own_account_data(
   '0c0c0c0c-0c0c-0c0c-0c0c-0c0c0c0c0c0c') AS r;
@@ -724,7 +743,10 @@ SELECT is(
       AND email   IS NULL
       AND phone   IS NULL
       AND first_name NOT IN ('Goran')
-      AND last_name  NOT IN ('Gagula')),
+      AND last_name  NOT IN ('Gagula')
+      -- The row survives only as an FK target, so it must not still read as
+      -- current staff to a future staff-list feature.
+      AND active = false),
   1,
   'a swept member''s employees row is scrubbed on a surviving venue'
 );
