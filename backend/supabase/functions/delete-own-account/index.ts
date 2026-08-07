@@ -55,18 +55,39 @@ serve(async (req) => {
       return fail("unauthorized", "Unauthorized", 401)
     }
 
-    const { password } = await req.json()
+    // req.json() throws on an empty or malformed body. Letting that reach the
+    // outer catch would answer a missing password with delete_failed/500, which
+    // the client maps to a generic failure instead of "enter your password".
+    let body: unknown
+    try {
+      body = await req.json()
+    } catch {
+      return fail("missing_password", "Missing required field: password", 400)
+    }
+
+    const password = (body as { password?: unknown } | null)?.password
     if (!password || typeof password !== "string") {
       return fail("missing_password", "Missing required field: password", 400)
     }
 
     // System admins are out of scope: they are not self-service creatable, and
     // removing one could orphan the platform.
-    const { data: adminCheck } = await supabaseAdmin
+    //
+    // The error is checked, not discarded. This guard has the opposite polarity
+    // to the one in delete-venue: there, "no row" means refuse, so a failed
+    // query fails closed. Here "no row" means proceed to an irreversible
+    // deletion, so swallowing the error would let a transport blip disarm the
+    // only thing protecting a platform admin's account.
+    const { data: adminCheck, error: adminCheckError } = await supabaseAdmin
       .from("system_admins")
       .select("id")
       .eq("user_id", user.id)
       .maybeSingle()
+
+    if (adminCheckError) {
+      console.error("System admin check error:", adminCheckError)
+      return fail("delete_failed", adminCheckError.message, 400)
+    }
 
     if (adminCheck) {
       return fail(
@@ -123,19 +144,36 @@ serve(async (req) => {
     const cascadeVenueIds = ((preview?.venues ?? []) as Array<{ id: string }>)
       .map((v) => v.id)
 
+    //
+    // Both errors below abort rather than being logged and stepped over, the
+    // same way delete-venue treats them. A swallowed failure here means the
+    // venue is destroyed with its employees never warned — the exact outcome
+    // this block exists to prevent — and nothing downstream would notice.
     if (cascadeVenueIds.length > 0) {
-      const { data: others } = await supabaseAdmin
+      const { data: others, error: othersError } = await supabaseAdmin
         .from("memberships")
         .select("user_id, venue_id")
         .in("venue_id", cascadeVenueIds)
         .neq("user_id", user.id)
+
+      if (othersError) {
+        console.error("Memberships fetch error:", othersError)
+        return fail("delete_failed", othersError.message, 400)
+      }
 
       const signals = (others ?? [])
         .filter((m) => m.user_id)
         .map((m) => ({ user_id: m.user_id, venue_id: m.venue_id }))
 
       if (signals.length > 0) {
-        await supabaseAdmin.from("employee_logout_signals").insert(signals)
+        const { error: signalError } = await supabaseAdmin
+          .from("employee_logout_signals").insert(signals)
+
+        if (signalError) {
+          console.error("Logout signals insert error:", signalError)
+          return fail("delete_failed", signalError.message, 400)
+        }
+
         await delay(2000)
       }
     }
@@ -160,9 +198,20 @@ serve(async (req) => {
     // Auth deletion cannot join the transaction. The caller goes LAST so that a
     // failure partway through leaves them able to log in and retry rather than
     // locked out of a half-deleted account. Re-running the function is safe.
+    //
+    // A swept member failing here is NOT retryable in the same way: their
+    // memberships went with the venue, so a second run classifies as mode
+    // 'self' and never looks at them again. delete_own_account_data() clears
+    // the three foreign keys that could cause it (for every swept id, not just
+    // the caller's), so this should not fire — and if it ever does, the ids are
+    // reported rather than quietly dropped, because nothing else will find them.
+    const orphanedAuthUserIds: string[] = []
     for (const id of (result.auth_user_ids_to_delete ?? []) as string[]) {
       const { error } = await supabaseAdmin.auth.admin.deleteUser(id)
-      if (error) console.error(`Auth delete failed for ${id}:`, error)
+      if (error) {
+        console.error(`Auth delete failed for ${id}:`, error)
+        orphanedAuthUserIds.push(id)
+      }
     }
 
     const { error: selfDeleteError } = await supabaseAdmin.auth.admin
@@ -173,7 +222,17 @@ serve(async (req) => {
       return fail("delete_failed", selfDeleteError.message, 400)
     }
 
-    return json({ success: true, mode: result.mode }, 200)
+    // The caller's own deletion did succeed, so this stays 200 and success:
+    // true — failing the request would tell them their account is still there
+    // when it is not, and send them into a retry that does nothing. The extra
+    // field is only present when something actually went wrong.
+    return json({
+      success: true,
+      mode: result.mode,
+      ...(orphanedAuthUserIds.length > 0
+        ? { orphaned_auth_user_ids: orphanedAuthUserIds }
+        : {}),
+    }, 200)
   } catch (error) {
     console.error("Function error:", error)
     return fail("delete_failed", (error as Error).message, 500)

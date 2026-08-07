@@ -6,7 +6,7 @@
 -- Everything runs inside a transaction and is rolled back.
 
 BEGIN;
-SELECT plan(30);
+SELECT plan(34);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -574,6 +574,106 @@ SELECT is(
       AND last_name NOT IN ('Ferhatovic')),
   1,
   'the surviving employees row is scrubbed of every identifying value'
+);
+
+-- ---------------------------------------------------------------------------
+-- 31-34. Fix round 3: a cascade-swept member's blocking references are cleared
+--   Three columns reference auth.users with no ON DELETE clause --
+--   shifts.opened_by_user_id, shifts.close_shift_allowed_user_id and
+--   memberships.invited_by -- and until this round they were cleared for the
+--   caller only. A member swept up by a venue cascade has no membership at a
+--   surviving venue (that is what makes them a sweep candidate) but may well
+--   have left rows on one: a shift they opened at a venue they were removed
+--   from long ago still carries their id.
+--
+--   The consequence was silent and permanent. The Edge Function's admin delete
+--   would fail on the foreign key, get logged, and the function would still
+--   return 200 -- while this transaction had already committed and destroyed
+--   the memberships a retry would need to find them by.
+--
+--   Venue G is cascaded by its sole manager, mgr-g. Employee G is active only
+--   at Venue G, so they are swept -- and they left all three kinds of reference
+--   behind on Venue A, which survives.
+-- ---------------------------------------------------------------------------
+INSERT INTO auth.users(id, email, instance_id, aud, role) VALUES
+  ('0c0c0c0c-0c0c-0c0c-0c0c-0c0c0c0c0c0c', 'mgr-g@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+  ('0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', 'emp-g@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+  ('0e0e0e0e-0e0e-0e0e-0e0e-0e0e0e0e0e0e', 'emp-g-invitee@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+
+INSERT INTO venues(id, name) VALUES
+  ('0b0b0b0b-0b0b-0b0b-0b0b-0b0b0b0b0b0b', 'Venue G');
+
+INSERT INTO memberships(user_id, venue_id, role, active, full_name, email) VALUES
+  ('0c0c0c0c-0c0c-0c0c-0c0c-0c0c0c0c0c0c', '0b0b0b0b-0b0b-0b0b-0b0b-0b0b0b0b0b0b',
+   'manager', true, 'Manager G', 'mgr-g@test.local'),
+  -- Active at Venue G and nowhere else: a sweep candidate.
+  ('0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', '0b0b0b0b-0b0b-0b0b-0b0b-0b0b0b0b0b0b',
+   'employee', true, 'Employee G', 'emp-g@test.local');
+
+-- Employee G is named as the inviter on a membership at the SURVIVING Venue A.
+INSERT INTO memberships(user_id, venue_id, role, active, full_name, email,
+                        invited_by) VALUES
+  ('0e0e0e0e-0e0e-0e0e-0e0e-0e0e0e0e0e0e', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'employee', true, 'Employee G Invitee', 'emp-g-invitee@test.local',
+   '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d');
+
+-- ...and owns a completed shift there, holding both of the shifts columns.
+-- Note there is deliberately NO Venue A membership for Employee G: this is the
+-- person who worked there once and was removed, which is exactly the case the
+-- caller-only null-out missed.
+INSERT INTO shifts(id, venue_id, start_time, end_time, status, starting_money,
+                   opened_by_user_id, opened_by_name,
+                   close_shift_allowed_user_id, close_shift_allowed_user_name)
+VALUES ('0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        now(), now() + interval '1 hour', 'completed', 100,
+        '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', 'Employee G',
+        '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d', 'Employee G');
+
+CREATE TEMP TABLE g_result AS
+SELECT public.delete_own_account_data(
+  '0c0c0c0c-0c0c-0c0c-0c0c-0c0c0c0c0c0c') AS r;
+
+-- 31. Positive control: Employee G really is one of the swept accounts, so the
+-- three assertions below are about the sweep and not about some other path.
+SELECT is(
+  (SELECT count(*)::int
+     FROM g_result,
+          jsonb_array_elements_text(r -> 'auth_user_ids_to_delete') AS t(id)
+    WHERE t.id = '0d0d0d0d-0d0d-0d0d-0d0d-0d0d0d0d0d0d'),
+  1,
+  'the cascade-swept employee is returned for auth deletion'
+);
+
+-- 32-33. Without these, auth.admin.deleteUser() fails on a foreign key.
+SELECT is(
+  (SELECT count(*)::int FROM shifts
+    WHERE id = '0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f'
+      AND opened_by_user_id IS NULL
+      AND opened_by_name IS NULL),
+  1,
+  'a swept member''s opener id and name are cleared on a surviving venue'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM shifts
+    WHERE id = '0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f'
+      AND close_shift_allowed_user_id IS NULL
+      AND close_shift_allowed_user_name IS NULL),
+  1,
+  'a swept member''s close-shift id and name are cleared on a surviving venue'
+);
+
+-- 34. The third of the three NO ACTION references.
+SELECT is(
+  (SELECT count(*)::int FROM memberships
+    WHERE user_id = '0e0e0e0e-0e0e-0e0e-0e0e-0e0e0e0e0e0e'
+      AND invited_by IS NULL),
+  1,
+  'a swept member is cleared from invited_by on a surviving venue'
 );
 
 SELECT * FROM finish();

@@ -33,6 +33,7 @@ DECLARE
   v_cascade_venue_ids uuid[] := '{}';
   v_leave_venue_ids uuid[] := '{}';
   v_auth_ids uuid[] := '{}';
+  v_all_ids uuid[] := '{}';
   r record;
 BEGIN
   IF p_user_id IS NULL THEN
@@ -128,6 +129,25 @@ BEGIN
     DELETE FROM public.venues WHERE id = ANY(v_cascade_venue_ids);
   END IF;
 
+  -- Every auth.users row this deletion is responsible for removing: the caller,
+  -- plus the members swept up by a venue cascade.
+  --
+  -- The distinction matters for the three NO ACTION foreign keys cleared at the
+  -- bottom of this function. Clearing them for the caller alone is not enough:
+  -- a swept member is by definition someone with no membership at a surviving
+  -- venue, which does NOT mean they left no rows on one. Someone removed from
+  -- another venue months ago still owns that venue's shifts through
+  -- opened_by_user_id and close_shift_allowed_user_id, and may still be named
+  -- as memberships.invited_by there. Those three columns reference auth.users
+  -- with no ON DELETE clause, so leaving them set makes the Edge Function's
+  -- admin delete fail with a foreign key violation — after this transaction has
+  -- already committed and destroyed their memberships, which is what a retry
+  -- would have to find them by. The account would be stranded for good.
+  --
+  -- The name columns travel with the ids for the same reason they do for the
+  -- caller: a cleared id beside a plain-text name defeats the point.
+  v_all_ids := v_auth_ids || p_user_id;
+
   -- Four tables outside memberships carry the caller's name or contact details
   -- on a venue that survives this deletion: inventory_logs.employee_name,
   -- shifts.opened_by_name, shifts.close_shift_allowed_user_name, and the
@@ -176,7 +196,8 @@ BEGIN
   END IF;
 
   -- These three columns reference auth.users with no ON DELETE clause, so the
-  -- auth user cannot be removed until they are cleared.
+  -- auth user cannot be removed until they are cleared. They are cleared for
+  -- every id in v_all_ids, not just the caller -- see the comment on v_all_ids.
   --
   -- shifts also denormalises the person's name alongside two of those ids
   -- (the app writes opened_by_name when a shift is opened). Clearing only the
@@ -186,13 +207,13 @@ BEGIN
   UPDATE public.shifts
      SET opened_by_user_id = NULL,
          opened_by_name = NULL
-   WHERE opened_by_user_id = p_user_id;
+   WHERE opened_by_user_id = ANY(v_all_ids);
   UPDATE public.shifts
      SET close_shift_allowed_user_id = NULL,
          close_shift_allowed_user_name = NULL
-   WHERE close_shift_allowed_user_id = p_user_id;
+   WHERE close_shift_allowed_user_id = ANY(v_all_ids);
   UPDATE public.memberships SET invited_by = NULL
-   WHERE invited_by = p_user_id;
+   WHERE invited_by = ANY(v_all_ids);
 
   RETURN jsonb_build_object(
     'mode', v_mode,

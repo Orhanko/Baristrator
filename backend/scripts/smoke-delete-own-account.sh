@@ -43,6 +43,7 @@
 #   3. correct password, caller holds an open shift  -> 409 active_shift_own
 #   4. correct password, shift closed                -> 200 mode=self
 #   5. sole manager, employee's shift open           -> 409 active_shift_venue
+#  5b. the RPC's raw P0001 shape, called directly    -> message=code, details=holder
 #   6. sole manager, no shift open                   -> 200 mode=venue_cascade
 #      (also proves the logout signal is committed before the venue cascade)
 #
@@ -234,23 +235,43 @@ close_shift() { # shift_id
   [ "$HTTP_STATUS" = "200" ] || die "Could not close shift $1 (HTTP $HTTP_STATUS): $HTTP_BODY"
 }
 
-auth_user_exists() { # user_id -> "yes" | "no"
+# Same reasoning as venue_exists: only 404 counts as "gone". Treating every
+# non-200 as "gone" would let a 500 satisfy an assertion that the row was
+# deleted.
+auth_user_exists() { # user_id -> "yes" | "no" | "query-failed:<status>"
   svc GET "${ADMIN_URL}/users/$1"
-  if [ "$HTTP_STATUS" = "200" ]; then printf 'yes'; else printf 'no'; fi
+  case "$HTTP_STATUS" in
+    200) printf 'yes' ;;
+    404) printf 'no' ;;
+    *) printf 'query-failed:%s' "$HTTP_STATUS" ;;
+  esac
 }
 
-venue_exists() { # venue_id -> "yes" | "no"
+# jq 'length' is not usable here: a PostgREST error body is a one-key object, so
+# it also has length 1 and would read as "the venue is still there". Both of
+# these gate on HTTP 200 first and then look at actual row contents, so a failed
+# query reports a distinguishable value that fails the assertion rather than
+# passing for the wrong reason.
+venue_exists() { # venue_id -> "yes" | "no" | "query-failed:<status>"
   svc GET "${REST_URL}/venues?id=eq.$1&select=id"
-  if [ "$(printf '%s' "$HTTP_BODY" | jq -r 'length')" = "1" ]; then
+  if [ "$HTTP_STATUS" != "200" ]; then
+    printf 'query-failed:%s' "$HTTP_STATUS"
+    return
+  fi
+  if [ -n "$(printf '%s' "$HTTP_BODY" | jq -r '.[0].id // empty')" ]; then
     printf 'yes'
   else
     printf 'no'
   fi
 }
 
-membership_count() { # venue_id -> echoes count
+membership_count() { # venue_id -> echoes count | "query-failed:<status>"
   svc GET "${REST_URL}/memberships?venue_id=eq.$1&select=id"
-  printf '%s' "$(printf '%s' "$HTTP_BODY" | jq -r 'length')"
+  if [ "$HTTP_STATUS" != "200" ]; then
+    printf 'query-failed:%s' "$HTTP_STATUS"
+    return
+  fi
+  printf '%s' "$(printf '%s' "$HTTP_BODY" | jq -r '[.[] | .id] | length')"
 }
 
 body_field() { # jq-path
@@ -390,6 +411,26 @@ chk "$(venue_exists "$VENUE_ID")" 'yes' 'venue survives the refusal'
 chk "$(auth_user_exists "$MGR_ID")" 'yes' 'manager survives the refusal'
 chk "$(auth_user_exists "$EMP2_ID")" 'yes' 'employee survives the refusal'
 case_result '5. venue shift open -> 409 active_shift_venue'
+
+# -----------------------------------------------------------------------------
+# 5b. The RPC's own P0001 contract, called directly as service_role.
+#
+# Cases 3 and 5 are both stopped by the advisory preview gate, so the function's
+# deleteError branch never runs in them -- yet that branch is what handles the
+# TOCTOU window the whole design rests on (a shift opened between the preview
+# and the RPC). It reads deleteError.message as the machine code and
+# deleteError.details as the shift holder. Nothing else in the project checks
+# that PostgREST actually surfaces RAISE ... USING DETAIL that way, so pin it
+# here, against the same open shift case 5 just set up.
+# -----------------------------------------------------------------------------
+svc POST "${REST_URL}/rpc/delete_own_account_data" \
+  "$(jq -nc --arg u "$MGR_ID" '{p_user_id:$u}')"
+chk "$HTTP_STATUS" '400' 'status'
+chk "$(body_field '.code')" 'P0001' 'pg error code'
+chk "$(body_field '.message')" 'active_shift_venue' 'message carries the machine code'
+chk "$(body_field '.details')" "$EMP2_NAME" 'details carries the shift holder'
+chk "$(venue_exists "$VENUE_ID")" 'yes' 'the raised transaction rolled back'
+case_result '5b. RPC raises P0001 with code in message, holder in details'
 
 # -----------------------------------------------------------------------------
 # 6. Sole manager, no shift open -> 200 mode=venue_cascade. The venue is gone
