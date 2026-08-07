@@ -43,7 +43,7 @@ VENUE_CASCADE="11111111-0000-0000-0000-000000000002"
 
 # --- clean up anything a previous run left behind -----------------------------
 echo "Cleaning up previous seed…"
-for email in mgr1@test.local mgr2@test.local emp@test.local solo@test.local emp2@test.local; do
+for email in mgr1@test.local mgr2@test.local emp@test.local solo@test.local emp2@test.local admin@test.local; do
   uid=$(psql_do "select id from auth.users where email = '$email'" || true)
   if [ -n "$uid" ]; then
     curl -s -X DELETE "$SUPABASE_URL/auth/v1/admin/users/$uid" \
@@ -78,6 +78,15 @@ MGR2=$(create_user mgr2@test.local "Lejla Begić")
 EMP=$(create_user  emp@test.local  "Amina Hasić")
 SOLO=$(create_user solo@test.local "Tarik Zukić")
 EMP2=$(create_user emp2@test.local "Nedim Softić")
+ADMIN=$(create_user admin@test.local "System Administrator")
+
+# System admin: belongs to no venue, sees the admin dashboard, and is the one
+# account self-deletion refuses (system_admin_forbidden). That refusal branch
+# has no automated coverage anywhere, so this is the only way to exercise it.
+psql_do "
+insert into public.system_admins (user_id, email, full_name)
+values ('$ADMIN', 'admin@test.local', 'System Administrator');
+" >/dev/null
 
 # --- venues and memberships ---------------------------------------------------
 echo "Creating venues and memberships…"
@@ -107,12 +116,18 @@ Seeded. Password for every account: $PASSWORD
     solo@test.local   manager   Tarik Zukić
     emp2@test.local   employee  Nedim Softić
 
+  System admin (no venue — routes to the admin dashboard)
+    admin@test.local  system admin
+
 Checklist mapping:
   1. Employee, no open shift ......... emp@test.local     -> expect login screen after delete
   2. Employee with an open shift ..... emp@test.local     -> open a shift first, expect a blocker
   3. Sole manager cascade ............ solo@test.local    -> expect the venue named + 1 zaposlenik
                                        sign in emp2@ on a second device to see the logout dialog
   4. Wrong password .................. any of the above   -> expect "Lozinka nije tačna."
+  5. System admin refusal ............ admin@test.local   -> the Edge Function must reject with
+                                       system_admin_forbidden. This branch has NO automated
+                                       coverage; a manual check is the only thing exercising it.
 
 Run the app against local:
   cd app/baristrator && flutter run \\
