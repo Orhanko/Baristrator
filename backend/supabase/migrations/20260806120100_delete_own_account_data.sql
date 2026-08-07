@@ -8,8 +8,12 @@
 -- Why the preconditions are re-checked here rather than only in the Edge
 -- Function: checking "no shift is open" over there and deleting over here
 -- leaves a time-of-check/time-of-use gap in which an employee can start a shift
--- that is then destroyed underneath them. Inside this transaction that cannot
--- happen.
+-- that is then destroyed underneath them.
+--
+-- Re-checking here is necessary but not sufficient — the same gap reopens
+-- inside this function if classification reads rows that a concurrent session
+-- can still change. The row locks taken before classification are what
+-- actually close it; see the comment on them below.
 --
 -- SECURITY: this bypasses RLS and can destroy an entire venue, so it is
 -- deliberately NOT reachable by authenticated clients through PostgREST. Only
@@ -35,13 +39,43 @@ BEGIN
     RAISE EXCEPTION 'invalid_request' USING ERRCODE = 'P0001';
   END IF;
 
-  -- Hold the caller's membership rows for the rest of the transaction, so a
-  -- concurrent role change cannot flip the last-manager verdict between
-  -- classification and the deletes below.
+  -- Lock everything classification is about to read, BEFORE reading it.
+  --
+  -- Two races have to be closed, and locking only the caller's own membership
+  -- rows closes neither:
+  --
+  --   * A shift opened at a venue that is about to be cascaded. It commits
+  --     after account_deletion_classify() has run, is therefore invisible to
+  --     it, and DELETE FROM venues then destroys it underneath the person
+  --     working it — exactly what the header of this file says cannot happen.
+  --     Locking the *venue* row is what closes this: inserting a row that
+  --     references a venue takes FOR KEY SHARE on that parent row, which
+  --     conflicts with FOR UPDATE, so a concurrent shift-open blocks here
+  --     until this transaction ends.
+  --
+  --   * A co-manager demoted or deactivated concurrently, which flips the
+  --     last-manager verdict. Locking every membership row of these venues —
+  --     not just the caller's — closes that one.
+  --
+  -- Note the ordering constraint: the set of cascading venues is not known
+  -- until after classification, so this cannot lock only those. It locks every
+  -- venue the caller actively belongs to, then classifies, then acts.
   PERFORM 1
-  FROM public.memberships
-  WHERE user_id = p_user_id
-    AND active
+  FROM public.venues v
+  WHERE v.id IN (
+    SELECT m.venue_id FROM public.memberships m
+     WHERE m.user_id = p_user_id AND m.active
+  )
+  ORDER BY v.id
+  FOR UPDATE;
+
+  PERFORM 1
+  FROM public.memberships mm
+  WHERE mm.venue_id IN (
+    SELECT m.venue_id FROM public.memberships m
+     WHERE m.user_id = p_user_id AND m.active
+  )
+  ORDER BY mm.id
   FOR UPDATE;
 
   -- Pass 1: classify every venue and refuse outright if anything blocks.
@@ -66,14 +100,21 @@ BEGIN
 
   IF array_length(v_cascade_venue_ids, 1) IS NOT NULL THEN
     -- Collect the auth users to remove BEFORE the venue delete cascades their
-    -- memberships away. Anyone who also belongs to a surviving venue keeps
-    -- their account and loses only this membership — the rule delete-venue
-    -- already applies.
+    -- memberships away.
+    --
+    -- Candidates are the *active* members of the venues being destroyed: their
+    -- only reason to have an account was this venue, and it is going away.
+    --
+    -- The NOT EXISTS is deliberately NOT filtered by active, and the asymmetry
+    -- is the point: any membership at a surviving venue — active or not —
+    -- spares the account. A deactivated member of a venue that still exists is
+    -- someone that venue may reactivate, and deleting their auth user would
+    -- put them permanently out of reach.
     SELECT coalesce(array_agg(DISTINCT m.user_id), '{}')
     INTO v_auth_ids
     FROM public.memberships m
     WHERE m.venue_id = ANY(v_cascade_venue_ids)
-      AND m.user_id IS NOT NULL
+      AND m.active
       AND m.user_id <> p_user_id
       AND NOT EXISTS (
         SELECT 1
@@ -87,10 +128,22 @@ BEGIN
     DELETE FROM public.venues WHERE id = ANY(v_cascade_venue_ids);
   END IF;
 
-  -- inventory_logs is the only table holding a personal name (employee_name).
-  -- Hard-delete the caller's rows everywhere; rows inside cascaded venues are
-  -- already gone, so no venue filter is needed.
+  -- Four tables outside memberships carry the caller's name or contact details
+  -- on a venue that survives this deletion: inventory_logs.employee_name,
+  -- shifts.opened_by_name, shifts.close_shift_allowed_user_name, and the
+  -- employees row. Each is dealt with below. Rows inside cascaded venues are
+  -- already gone by this point, so none of these need a venue filter.
+
+  -- inventory_logs carries employee_name. Hard-deleted rather than anonymised;
+  -- these rows are purged after 7 days by purge_inventory_logs_older_than_7_days()
+  -- regardless, so nothing durable is lost.
   DELETE FROM public.inventory_logs WHERE created_by = p_user_id;
+
+  -- The employees row holds first_name, last_name, email and phone. Its
+  -- user_id is ON DELETE SET NULL, so removing the auth user would strand the
+  -- record with every one of those fields intact and no retention window to
+  -- eventually clear it. Delete it outright.
+  DELETE FROM public.employees WHERE user_id = p_user_id;
 
   IF array_length(v_leave_venue_ids, 1) IS NOT NULL THEN
     DELETE FROM public.memberships
@@ -99,11 +152,20 @@ BEGIN
   END IF;
 
   -- These three columns reference auth.users with no ON DELETE clause, so the
-  -- auth user cannot be removed until they are cleared. Completed shifts keep
-  -- their financial rows; only the attribution is dropped.
-  UPDATE public.shifts SET opened_by_user_id = NULL
+  -- auth user cannot be removed until they are cleared.
+  --
+  -- shifts also denormalises the person's name alongside two of those ids
+  -- (the app writes opened_by_name when a shift is opened). Clearing only the
+  -- id would leave the name sitting in plain text on a surviving venue's
+  -- shifts, which defeats the point: a completed shift is kept for its
+  -- financial figures, with nothing personally identifying attached.
+  UPDATE public.shifts
+     SET opened_by_user_id = NULL,
+         opened_by_name = NULL
    WHERE opened_by_user_id = p_user_id;
-  UPDATE public.shifts SET close_shift_allowed_user_id = NULL
+  UPDATE public.shifts
+     SET close_shift_allowed_user_id = NULL,
+         close_shift_allowed_user_name = NULL
    WHERE close_shift_allowed_user_id = p_user_id;
   UPDATE public.memberships SET invited_by = NULL
    WHERE invited_by = p_user_id;

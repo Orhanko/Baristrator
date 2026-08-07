@@ -6,7 +6,7 @@
 -- Everything runs inside a transaction and is rolled back.
 
 BEGIN;
-SELECT plan(22);
+SELECT plan(27);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -355,6 +355,118 @@ SELECT is(
     WHERE t.id = '77777777-7777-7777-7777-777777777777'),
   0,
   'an employee who also belongs to a surviving venue keeps their account'
+);
+
+-- ---------------------------------------------------------------------------
+-- 23-25. Fix round 1: nothing personally identifying is left behind
+--   Clearing opened_by_user_id while leaving opened_by_name in place would
+--   satisfy the foreign key and still leave the departing person's name in
+--   plain text on a surviving venue's shifts. Same for the close-shift columns,
+--   and same for the employees row, whose user_id is ON DELETE SET NULL and
+--   which has no retention window to eventually clear it.
+--
+--   Employee D departs Venue A, which survives (mgr-a1 still manages it).
+-- ---------------------------------------------------------------------------
+INSERT INTO auth.users(id, email, instance_id, aud, role) VALUES
+  ('88888888-8888-8888-8888-888888888888', 'emp-d@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+
+INSERT INTO memberships(user_id, venue_id, role, active, full_name, email) VALUES
+  ('88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'employee', true, 'Employee D', 'emp-d@test.local');
+
+INSERT INTO employees(venue_id, user_id, first_name, last_name, email, phone) VALUES
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   '88888888-8888-8888-8888-888888888888',
+   'Employee', 'D', 'emp-d@test.local', '+387 61 000 000');
+
+INSERT INTO shifts(id, venue_id, start_time, end_time, status, starting_money,
+                   opened_by_user_id, opened_by_name,
+                   close_shift_allowed_user_id, close_shift_allowed_user_name)
+VALUES ('e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        now(), now() + interval '1 hour', 'completed', 100,
+        '88888888-8888-8888-8888-888888888888', 'Employee D',
+        '88888888-8888-8888-8888-888888888888', 'Employee D');
+
+SELECT public.delete_own_account_data('88888888-8888-8888-8888-888888888888');
+
+SELECT is(
+  (SELECT count(*)::int FROM shifts
+    WHERE id = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'
+      AND opened_by_user_id IS NULL
+      AND opened_by_name IS NULL),
+  1,
+  'a surviving shift keeps neither the opener''s id nor their name'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM shifts
+    WHERE id = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'
+      AND close_shift_allowed_user_id IS NULL
+      AND close_shift_allowed_user_name IS NULL),
+  1,
+  'the close-shift permission keeps neither the user''s id nor their name'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM employees
+    WHERE user_id = '88888888-8888-8888-8888-888888888888'),
+  0,
+  'the departing user''s employees row is deleted, not just detached'
+);
+
+-- ---------------------------------------------------------------------------
+-- 26-27. Fix round 1: `active` decides auth deletion, asymmetrically
+--   Venue E is cascaded by its sole manager, mgr-e. Two of its members must
+--   NOT come back for auth deletion, for two different reasons.
+-- ---------------------------------------------------------------------------
+INSERT INTO auth.users(id, email, instance_id, aud, role) VALUES
+  ('99999999-9999-9999-9999-999999999999', 'mgr-e@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+  ('a0a0a0a0-a0a0-a0a0-a0a0-a0a0a0a0a0a0', 'emp-e-dormant@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+  ('b0b0b0b0-b0b0-b0b0-b0b0-b0b0b0b0b0b0', 'emp-e-inactive@test.local',
+   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+
+INSERT INTO venues(id, name) VALUES
+  ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'Venue E');
+
+INSERT INTO memberships(user_id, venue_id, role, active, full_name, email) VALUES
+  ('99999999-9999-9999-9999-999999999999', 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+   'manager', true, 'Manager E', 'mgr-e@test.local'),
+  -- active here, but deactivated at the surviving Venue A
+  ('a0a0a0a0-a0a0-a0a0-a0a0-a0a0a0a0a0a0', 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+   'employee', true, 'Employee Dormant', 'emp-e-dormant@test.local'),
+  ('a0a0a0a0-a0a0-a0a0-a0a0-a0a0a0a0a0a0', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'employee', false, 'Employee Dormant', 'emp-e-dormant@test.local'),
+  -- deactivated here, and a member of nowhere else
+  ('b0b0b0b0-b0b0-b0b0-b0b0-b0b0b0b0b0b0', 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+   'employee', false, 'Employee Inactive', 'emp-e-inactive@test.local');
+
+CREATE TEMP TABLE e_result AS
+SELECT public.delete_own_account_data(
+  '99999999-9999-9999-9999-999999999999') AS r;
+
+-- An inactive membership at a venue that still exists is someone that venue
+-- may reactivate, so it spares the account exactly as an active one would.
+SELECT is(
+  (SELECT count(*)::int
+     FROM e_result,
+          jsonb_array_elements_text(r -> 'auth_user_ids_to_delete') AS t(id)
+    WHERE t.id = 'a0a0a0a0-a0a0-a0a0-a0a0-a0a0a0a0a0a0'),
+  0,
+  'an inactive membership at a surviving venue still spares the account'
+);
+
+-- The other direction: only active members of a destroyed venue are candidates.
+SELECT is(
+  (SELECT count(*)::int
+     FROM e_result,
+          jsonb_array_elements_text(r -> 'auth_user_ids_to_delete') AS t(id)
+    WHERE t.id = 'b0b0b0b0-b0b0-b0b0-b0b0-b0b0b0b0b0b0'),
+  0,
+  'an inactive member of the cascaded venue is not a deletion candidate'
 );
 
 SELECT * FROM finish();
