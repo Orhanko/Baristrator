@@ -395,7 +395,9 @@ The function that actually deletes. It re-runs every precondition inside its own
 
 - [ ] **Step 1: Write the failing tests**
 
-In `backend/supabase/tests/account_self_deletion_test.sql`, change `SELECT plan(4);` to `SELECT plan(17);` and insert everything below immediately before `SELECT * FROM finish();` (that is, after the `RESET ROLE;` that closes Task 1's assertions):
+In `backend/supabase/tests/account_self_deletion_test.sql`, raise the `SELECT plan(N);` count by 13 — Task 1 left it at `plan(9)`, so it becomes `SELECT plan(22);` — and insert everything below immediately before `SELECT * FROM finish();` (that is, after the `RESET ROLE;` that closes Task 1's assertions).
+
+Task 1 added its own blocker-path assertions and may have created shifts as fixtures. Before adding yours, read the file as it now stands: the numbered comments below assume assertions 1-9 precede them, and any `in_progress` shift Task 1 left open at Venue A or Venue B must be closed or deleted first, because a unique index permits only one `in_progress` shift per venue.
 
 ```sql
 -- ---------------------------------------------------------------------------
@@ -713,7 +715,7 @@ COMMENT ON FUNCTION public.delete_own_account_data(uuid) IS
 cd backend && supabase test db
 ```
 
-Expected: PASS, 17/17.
+Expected: PASS, 22/22.
 
 - [ ] **Step 5: Commit**
 
@@ -727,10 +729,11 @@ git commit -m "feat(db): transactional delete_own_account_data RPC"
 
 ### Task 3: `delete-own-account` Edge Function
 
-The repo has no Edge Function test harness and adding one is out of scope, so verification here is the manual smoke test in Step 2. Everything the function delegates to is already covered by Task 2's suite.
+The repo has no Deno toolchain, so unit-testing this function would mean adding a language runtime for one file. Instead this task ships a checked-in smoke script that exercises the real HTTP contract against the running local stack. Everything the function delegates to is already covered by Task 2's pgTAP suite; the script covers what that suite cannot reach — the password check, the refusal paths, and the status codes the Flutter client maps to Bosnian messages.
 
 **Files:**
 - Create: `backend/supabase/functions/delete-own-account/index.ts`
+- Create: `backend/scripts/smoke-delete-own-account.sh`
 
 **Interfaces:**
 - Consumes: `public.account_deletion_preview_for(uuid)` (Task 1) and `public.delete_own_account_data(uuid)` (Task 2).
@@ -927,22 +930,38 @@ serve(async (req) => {
 })
 ```
 
-- [ ] **Step 2: Smoke test against the local stack**
+- [ ] **Step 2: Write the smoke script**
+
+Create `backend/scripts/smoke-delete-own-account.sh`, modelled on the existing helper scripts in `backend/scripts/`. It must be runnable against the local stack with the function served (`supabase functions serve delete-own-account`), and it must **assert**, not merely print — exit non-zero with a clear message when a case fails, exit 0 only when every case passes.
+
+The script seeds its own fixtures through the admin API using the local service-role key (read from `supabase status -o env` rather than hard-coded), and cleans them up on exit via a `trap` so repeated runs stay idempotent. Fixtures: one venue, one manager, one employee, each with a known password.
+
+Cases to assert, in this order:
+
+1. **Missing password** → 400, `code == "missing_password"`.
+2. **Wrong password** → 401, `code == "invalid_password"`. This is the case with no other coverage anywhere in the project — if the password check regresses, this assertion is what catches it.
+3. **Correct password while the caller holds an `in_progress` shift** → 409, `code == "active_shift_own"`.
+4. **Correct password, shift closed** → 200, `success == true`, `mode == "self"`, and the caller's row is gone from `auth.users` while the venue and its other members remain.
+5. **Sole manager with an employee's shift open** → 409, `code == "active_shift_venue"`, and `detail` names the employee. Verify the venue still exists afterwards.
+6. **Sole manager, no shift open** → 200, `mode == "venue_cascade"`, the venue is gone, and the employee's `auth.users` row is gone too.
+
+Print a one-line PASS/FAIL per case and a final summary. Document at the top of the file how to run it, including that the function must be served in another terminal.
+
+- [ ] **Step 3: Run the smoke script**
 
 ```bash
-cd backend && supabase functions serve delete-own-account
+cd backend && supabase functions serve delete-own-account   # terminal 1
+bash backend/scripts/smoke-delete-own-account.sh            # terminal 2
 ```
 
-With a test employee's access token, verify in order:
-1. Wrong password → 401 `{"code":"invalid_password"}`
-2. Correct password while that employee holds an `in_progress` shift → 409 `{"code":"active_shift_own"}`
-3. Correct password with the shift closed → 200 `{"success":true,"mode":"self"}`, and the row is gone from `auth.users`
+Expected: all six cases PASS, exit 0. Paste the full output into the report — this is the only executable evidence this function has.
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
-git add backend/supabase/functions/delete-own-account/index.ts
-git commit -m "feat(api): delete-own-account Edge Function"
+git add backend/supabase/functions/delete-own-account/index.ts \
+        backend/scripts/smoke-delete-own-account.sh
+git commit -m "feat(api): delete-own-account Edge Function with smoke script"
 ```
 
 ---
