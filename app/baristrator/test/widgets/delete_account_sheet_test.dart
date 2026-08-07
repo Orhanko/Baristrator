@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:baristrator/services/account_service.dart';
@@ -18,6 +20,26 @@ class _FakeAccountService implements AccountService {
     deleteCalls++;
     lastPassword = password;
     if (throwMessage != null) throw Exception(throwMessage);
+  }
+
+  @override
+  Future<AccountDeletionPreview> deletionPreview() async =>
+      throw UnimplementedError('the sheet never loads its own preview');
+}
+
+/// Stand-in whose `deleteOwnAccount` hangs until [completer] is resolved, so
+/// tests can observe in-flight state (double-submit, pop-blocking) instead of
+/// racing against an instantly-resolving future.
+class _DelayedFakeAccountService implements AccountService {
+  _DelayedFakeAccountService(this.completer);
+
+  final Completer<void> completer;
+  int deleteCalls = 0;
+
+  @override
+  Future<void> deleteOwnAccount(String password) async {
+    deleteCalls++;
+    await completer.future;
   }
 
   @override
@@ -116,5 +138,43 @@ void main() {
     expect(service.deleteCalls, 1);
     expect(service.lastPassword, 'wrong-password');
     expect(find.text('Lozinka nije tačna.'), findsOneWidget);
+  });
+
+  testWidgets('a second tap while deleting does not call the service again',
+      (tester) async {
+    final completer = Completer<void>();
+    final service = _DelayedFakeAccountService(completer);
+    await pumpSheet(tester, preview: noBlockers, service: service);
+
+    await tester.enterText(find.byType(TextField), 'my-password');
+    // Both taps land against the same still-mounted closure: setState marks
+    // the widget dirty but does not rebuild synchronously, so a second tap
+    // arriving before the next frame reaches _confirmDelete just like a real
+    // fast double-tap would.
+    await tester.tap(find.text('Obriši nalog').last);
+    await tester.tap(find.text('Obriši nalog').last);
+    await tester.pump();
+
+    expect(service.deleteCalls, 1);
+
+    completer.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a deletion in flight blocks the pop', (tester) async {
+    final completer = Completer<void>();
+    final service = _DelayedFakeAccountService(completer);
+    await pumpSheet(tester, preview: noBlockers, service: service);
+
+    expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isTrue);
+
+    await tester.enterText(find.byType(TextField), 'my-password');
+    await tester.tap(find.text('Obriši nalog').last);
+    await tester.pump();
+
+    expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isFalse);
+
+    completer.complete();
+    await tester.pumpAndSettle();
   });
 }
