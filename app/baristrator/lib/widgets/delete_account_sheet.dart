@@ -23,6 +23,10 @@ Future<void> showAccountDeletedDialog(BuildContext context) {
     barrierDismissible: false,
     builder: (dialogContext) {
       return AlertDialog(
+        // Without this the dialog falls through to Material 3's tinted surface,
+        // which reads as pink against this theme. Every other dialog in the app
+        // uses cardColor.
+        backgroundColor: Theme.of(dialogContext).cardColor,
         title: const Text('Nalog obrisan'),
         content: const Text(
           'Vaš nalog i pripadajući podaci su trajno obrisani. '

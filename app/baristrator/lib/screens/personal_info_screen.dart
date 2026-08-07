@@ -174,6 +174,10 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
     final deleted = await showAppModalBottomSheet<bool>(
       context: context,
+      // This screen sits on a nested navigator, so without the root navigator
+      // the sheet is confined to the tab area and stops short of the bottom
+      // navigation bar. Every other sheet in the app passes this.
+      useRootNavigator: true,
       isDismissible: false,
       enableDrag: false,
       builder: (_) => DeleteAccountSheet(preview: preview, service: service),
