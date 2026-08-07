@@ -204,7 +204,13 @@ and Dart maps code to a Bosnian message.
   opening the sheet. This screen is already shared by the manager and employee settings
   tabs (`settings_tab.dart:162`, `employee_settings_tab.dart:111`), so one entry point
   covers both roles.
-- On success: `AuthCubit.logout()`, navigate to login, confirmation snackbar.
+- On success: a modal confirmation dialog FIRST, then `AuthCubit.completeSelfDeletion()`
+  and navigate to login. Not a snackbar, as originally drafted here: the teardown pops
+  to root, which destroys the `ScaffoldMessenger` a snackbar would attach to, so the
+  acknowledgement would flash for a frame at best. Awaiting a dialog anchored to the
+  still-live route guarantees the user saw it. Not `logout()` either — see
+  `completeSelfDeletion()`, whose doc comment explains why a server round-trip fails
+  on an account that no longer exists.
 
 Nothing is added to `settings_tab.dart`, which is already 3,272 lines.
 

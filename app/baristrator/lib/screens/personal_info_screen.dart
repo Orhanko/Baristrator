@@ -181,6 +181,14 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
     if (deleted != true || !mounted) return;
 
+    // Acknowledge the deletion BEFORE tearing anything down. The teardown below
+    // destroys this route's ScaffoldMessenger and Navigator, so a snackbar --
+    // or a dialog shown afterwards -- would have no surface left to live on.
+    // Awaiting here means the user has dismissed the confirmation by the time
+    // the app drops them on the login screen.
+    await showAccountDeletedDialog(context);
+    if (!mounted) return;
+
     // AuthWrapper swaps only the home widget, so this pushed route would
     // otherwise stay on screen after the account is gone.
     Navigator.of(context).popUntil((route) => route.isFirst);

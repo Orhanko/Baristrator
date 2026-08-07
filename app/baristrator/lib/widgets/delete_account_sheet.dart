@@ -5,6 +5,42 @@ import 'app_button.dart';
 import 'app_modal_bottom_sheet.dart';
 import 'app_text_field.dart';
 
+/// Acknowledges a completed self-deletion, and blocks until the user dismisses
+/// it.
+///
+/// A modal, not a snackbar: the caller tears the whole route stack down the
+/// moment this returns, which destroys the [ScaffoldMessenger] a snackbar would
+/// attach to — it would flash for a frame at best. Awaiting a dialog instead
+/// guarantees the user actually saw the acknowledgement before the app drops
+/// them on the login screen, which is the confirmation an irreversible action
+/// (and an App Store reviewer) requires.
+///
+/// Call this BEFORE tearing down. Anchoring it to a route that is about to be
+/// popped is what the snackbar got wrong.
+Future<void> showAccountDeletedDialog(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Nalog obrisan'),
+        content: const Text(
+          'Vaš nalog i pripadajući podaci su trajno obrisani. '
+          'Odjavljeni ste iz aplikacije.',
+        ),
+        actions: [
+          AppButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            label: 'U redu',
+            variant: AppButtonVariant.cancel,
+            fullWidth: true,
+          ),
+        ],
+      );
+    },
+  );
+}
+
 /// Confirmation sheet for permanently deleting the signed-in account.
 ///
 /// A pure widget: it renders an already-loaded [preview] and reports success by
@@ -70,17 +106,37 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
           'Ova radnja se ne može poništiti.';
     }
 
-    final venue =
-        widget.preview.venues.isNotEmpty ? widget.preview.venues.first : null;
-    if (venue == null) {
+    final venues = widget.preview.venues;
+    if (venues.isEmpty) {
       return 'Vi ste jedini menadžer. Brisanjem naloga trajno se briše i '
           'ugostiteljski objekat sa svim podacima. '
           'Ova radnja se ne može poništiti.';
     }
 
-    return 'Vi ste jedini menadžer objekta "${venue.name}". '
-        'Brisanjem naloga trajno se brišu objekat, svi njegovi podaci i '
-        '${venue.employeeCount} zaposlenika. '
+    // `employeeCount` counts ACTIVE non-manager memberships only (see
+    // account_deletion_classify). Former employees' records go with the venue
+    // too, so the number is introduced as the active headcount and the former
+    // staff named separately -- otherwise the sheet quotes a figure smaller
+    // than what is actually destroyed. Same wording as POLITIKA-PRIVATNOSTI §9.
+    final activeEmployees =
+        venues.fold<int>(0, (sum, v) => sum + v.employeeCount);
+    final employeeClause =
+        'evidencije svih zaposlenika — aktivnih (trenutno ih je '
+        '$activeEmployees) i bivših';
+
+    if (venues.length == 1) {
+      return 'Vi ste jedini menadžer objekta "${venues.first.name}". '
+          'Brisanjem naloga trajno se brišu objekat, svi njegovi podaci i '
+          '$employeeClause. '
+          'Ova radnja se ne može poništiti.';
+    }
+
+    // More than one venue: name every one of them. Showing only the first
+    // would hide venues that are just as irrecoverably destroyed.
+    final names = venues.map((v) => '"${v.name}"').join(', ');
+    return 'Vi ste jedini menadžer sljedećih objekata: $names. '
+        'Brisanjem naloga trajno se brišu ti objekti, svi njihovi podaci i '
+        '$employeeClause. '
         'Ova radnja se ne može poništiti.';
   }
 

@@ -96,7 +96,51 @@ void main() {
     );
 
     expect(find.textContaining('Kafe Bar Sarajevo'), findsOneWidget);
-    expect(find.textContaining('4 zaposlenika'), findsOneWidget);
+    expect(find.textContaining('trenutno ih je 4'), findsOneWidget);
+  });
+
+  testWidgets('the employee count is described as the ACTIVE headcount only',
+      (tester) async {
+    // employee_count counts active non-manager memberships; former employees'
+    // records are destroyed too. The sheet must not present the number as the
+    // total, or it understates an irreversible action.
+    await pumpSheet(
+      tester,
+      preview: const AccountDeletionPreview(
+        cascadesVenue: true,
+        venues: [
+          AccountDeletionVenue(id: 'v1', name: 'Kafe A', employeeCount: 2),
+        ],
+        blockerMessage: null,
+      ),
+      service: _FakeAccountService(),
+    );
+
+    expect(find.textContaining('aktivnih (trenutno ih je 2) i bivših'),
+        findsOneWidget);
+    // The bare "N zaposlenika" phrasing implied the count was the whole story.
+    expect(find.textContaining('2 zaposlenika'), findsNothing);
+  });
+
+  testWidgets('a multi-venue cascade names every venue, not just the first',
+      (tester) async {
+    await pumpSheet(
+      tester,
+      preview: const AccountDeletionPreview(
+        cascadesVenue: true,
+        venues: [
+          AccountDeletionVenue(id: 'v1', name: 'Kafe A', employeeCount: 2),
+          AccountDeletionVenue(id: 'v2', name: 'Kafe B', employeeCount: 3),
+        ],
+        blockerMessage: null,
+      ),
+      service: _FakeAccountService(),
+    );
+
+    expect(find.textContaining('Kafe A'), findsOneWidget);
+    expect(find.textContaining('Kafe B'), findsOneWidget);
+    // Counts are summed across venues, not taken from the first one.
+    expect(find.textContaining('trenutno ih je 5'), findsOneWidget);
   });
 
   testWidgets('a blocker replaces the password field', (tester) async {
@@ -176,5 +220,94 @@ void main() {
 
     completer.complete();
     await tester.pumpAndSettle();
+  });
+
+  group('showAccountDeletedDialog', () {
+    testWidgets('confirms the deletion in Bosnian and cannot be dismissed by '
+        'tapping the barrier', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showAccountDeletedDialog(context),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Nalog obrisan'), findsOneWidget);
+      expect(find.textContaining('trajno obrisani'), findsOneWidget);
+
+      // barrierDismissible: false — an irreversible action's acknowledgement
+      // must not be dismissed by a stray tap outside it.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.tap(find.text('U redu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('the caller tears down only after the dialog is dismissed',
+        (tester) async {
+      // The ordering finding: the dialog must not outlive the route it is
+      // anchored to, so the teardown has to wait on it.
+      final events = <String>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (rootContext) => ElevatedButton(
+                onPressed: () => Navigator.of(rootContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      body: Builder(
+                        builder: (pushedContext) => ElevatedButton(
+                          onPressed: () async {
+                            await showAccountDeletedDialog(pushedContext);
+                            events.add('dialog dismissed');
+                            Navigator.of(pushedContext)
+                                .popUntil((route) => route.isFirst);
+                            events.add('torn down');
+                          },
+                          child: const Text('delete'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('delete'));
+      await tester.pumpAndSettle();
+
+      // Dialog is up and nothing has been torn down yet.
+      expect(find.text('Nalog obrisan'), findsOneWidget);
+      expect(events, isEmpty);
+      expect(find.text('open'), findsNothing);
+
+      await tester.tap(find.text('U redu'));
+      await tester.pumpAndSettle();
+
+      expect(events, ['dialog dismissed', 'torn down']);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+    });
   });
 }
