@@ -97,6 +97,7 @@ class _EmployeeDashboardState extends State<EmployeeDashboard> {
               barrierDismissible: false,
               builder: (context) {
                 return AlertDialog(
+                  backgroundColor: Theme.of(context).cardColor,
                   title: Text(isAccountDeleted
                       ? 'Račun obrisan'
                       : 'Pristup onemogućen'),

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../bloc/auth/auth_cubit.dart';
+import '../services/account_service.dart';
 import '../utils/user_facing_error.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_modal_bottom_sheet.dart';
 import '../widgets/app_text_field.dart';
+import '../widgets/delete_account_sheet.dart';
 
 class _PersonalInfoSectionTitle extends StatelessWidget {
   const _PersonalInfoSectionTitle({
@@ -144,6 +149,54 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     } finally {
       setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _openDeleteAccount() async {
+    final service = AccountService();
+
+    setState(() => _isLoading = true);
+    final AccountDeletionPreview preview;
+    try {
+      preview = await service.deletionPreview();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(userFacingError(e)),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    final deleted = await showAppModalBottomSheet<bool>(
+      context: context,
+      // This screen sits on a nested navigator, so without the root navigator
+      // the sheet is confined to the tab area and stops short of the bottom
+      // navigation bar. Every other sheet in the app passes this.
+      useRootNavigator: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => DeleteAccountSheet(preview: preview, service: service),
+    );
+
+    if (deleted != true || !mounted) return;
+
+    // Acknowledge the deletion BEFORE tearing anything down. The teardown below
+    // destroys this route's ScaffoldMessenger and Navigator, so a snackbar --
+    // or a dialog shown afterwards -- would have no surface left to live on.
+    // Awaiting here means the user has dismissed the confirmation by the time
+    // the app drops them on the login screen.
+    await showAccountDeletedDialog(context);
+    if (!mounted) return;
+
+    // AuthWrapper swaps only the home widget, so this pushed route would
+    // otherwise stay on screen after the account is gone.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    await context.read<AuthCubit>().completeSelfDeletion();
   }
 
   Future<void> _updatePassword() async {
@@ -415,6 +468,42 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.error.withOpacity(0.4),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _PersonalInfoSectionTitle(
+                    icon: Icons.delete_forever_outlined,
+                    iconColor: Theme.of(context).colorScheme.error,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.error.withOpacity(0.1),
+                    borderColor:
+                        Theme.of(context).colorScheme.error.withOpacity(0.3),
+                    title: 'Brisanje naloga',
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Trajno brisanje vašeg naloga. '
+                    'Ova radnja se ne može poništiti.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    label: 'Obriši nalog',
+                    variant: AppButtonVariant.destructive,
+                    onPressed: _isLoading ? null : _openDeleteAccount,
+                  ),
+                ],
               ),
             ),
           ],

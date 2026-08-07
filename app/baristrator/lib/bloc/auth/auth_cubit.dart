@@ -631,6 +631,25 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Tears down after the user deleted their own account.
+  ///
+  /// Deliberately not [logout]: the auth user no longer exists server-side, so
+  /// a normal `signOut()` round-trip can fail and would leave the user stranded
+  /// on a dead session behind a "Logout failed" error. A local sign-out is
+  /// enough — there is no server session left to revoke.
+  Future<void> completeSelfDeletion() async {
+    await _venueChannel?.unsubscribe();
+    _venueChannel = null;
+    await _employeeLogoutChannel?.unsubscribe();
+    _employeeLogoutChannel = null;
+    try {
+      await _supabase.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {
+      // Already gone server-side; clearing local state is what matters.
+    }
+    emit(AuthUnauthenticated());
+  }
+
   /// Clears any AuthError state to AuthUnauthenticated. Use after showing an
   /// error message on the login screen so the message is not shown again on rebuild.
   void clearError() {
