@@ -667,6 +667,19 @@ class _HomeTabState extends State<HomeTab> {
     return item.location == Location.bar;
   }
 
+  /// Employees may not write stock off the storage shelf while a shift runs —
+  /// mid-shift storage numbers back the shift's own bookkeeping. They can
+  /// still move it to the bar; managers are unaffected.
+  bool _storageRemovalBlocked(
+    InventoryItem item,
+    AuthState authState,
+    ShiftState shiftState,
+  ) {
+    if (authState is! AuthAuthenticated || !authState.isEmployee) return false;
+    if (shiftState is! ShiftActive) return false;
+    return item.location == Location.storage;
+  }
+
   bool _stockCorrectionVisibleForItem(
     InventoryItem item,
     InventoryType listType,
@@ -2219,6 +2232,7 @@ class _HomeTabState extends State<HomeTab> {
 
     final moveToStorage = item.location == Location.bar;
     final removeIsSale = shiftActive && item.location == Location.bar;
+    final removeBlocked = _storageRemovalBlocked(item, authState, shiftState);
 
     final options = <CorrectionOption>[
       CorrectionOption(
@@ -2231,16 +2245,17 @@ class _HomeTabState extends State<HomeTab> {
         onSelected: () => _showAddStockModal(context, item,
             cubit: cubit, venueId: venueId, userName: widget.userName),
       ),
-      CorrectionOption(
-        icon: Icons.remove_shopping_cart_outlined,
-        color: Colors.red,
-        title: removeIsSale ? 'Prodano' : 'Ukloni zalihe',
-        description: removeIsSale
-            ? 'Uklanja se iz šanka i ubraja se u prodaju aktivne smjene.'
-            : 'Kvar, rasipanje ili ručno skidanje. Smanjuje stanje.',
-        onSelected: () => _showRemoveStockModal(context, item,
-            cubit: cubit, venueId: venueId, userName: widget.userName),
-      ),
+      if (!removeBlocked)
+        CorrectionOption(
+          icon: Icons.remove_shopping_cart_outlined,
+          color: Colors.red,
+          title: removeIsSale ? 'Prodano' : 'Ukloni zalihe',
+          description: removeIsSale
+              ? 'Uklanja se iz šanka i ubraja se u prodaju aktivne smjene.'
+              : 'Kvar, rasipanje ili ručno skidanje. Smanjuje stanje.',
+          onSelected: () => _showRemoveStockModal(context, item,
+              cubit: cubit, venueId: venueId, userName: widget.userName),
+        ),
       CorrectionOption(
         icon: Icons.swap_horiz,
         color: Colors.blue,
