@@ -13,8 +13,15 @@ site/
   dokument.css                    zajednički izgled za tri stranice iznad
   robots.txt                      dozvola za indeksiranje + put do sitemapa
   sitemap.xml                     spisak četiri adrese za pretraživače
-  assets/                         11 slika koje stranice koriste
+  favicon.ico                     48×48, mora stajati u korijenu
+  assets/                         12 slika koje stranice koriste
 ```
+
+Znak u kartici preglednika i u Google rezultatima stoji na dva mjesta, i oba
+su potrebna: `assets/favicon-192.png` (192×192, na njega pokazuju stranice) i
+`favicon.ico` u korijenu (48×48, tu ga Google traži sam, bez obzira na to šta
+stranica prijavljuje). Google traži kvadrat čija je stranica višekratnik 48
+piksela — zato 192 i 48, a ne izvorni `app_icon_dark.png` od 1024×1024.
 
 Jedina mjesta gdje domena stoji napisana u cijelosti su `sitemap.xml`,
 `robots.txt` i `<link rel="canonical">` u četiri stranice — pretraživači tu ne
