@@ -55,10 +55,14 @@ pa otvoriti `http://localhost:8000`.
 ## Stanje
 
 Podaci o Operateru su popunjeni — Orhan Pojskic, Sarajevska 63, Zenica,
-info@baristrator.ba i kontakt@baristrator.ba, telefon +387 61 400 529,
-datum stupanja na snagu 09.08.2026, Supabase regija EU (Frankfurt), nadležni
-sud u Zenici. Isti podaci stoje i u izvorima `docs/POLITIKA-PRIVATNOSTI.md`
-i `docs/USLOVI-KORISTENJA.md`; ako se mijenjaju, mijenjaj ih na oba mjesta.
+info@baristrator.ba, telefon +387 61 400 529, datum stupanja na snagu
+09.08.2026, Supabase regija EU (Frankfurt), nadležni sud u Zenici. Isti podaci
+stoje i u izvorima `docs/POLITIKA-PRIVATNOSTI.md` i
+`docs/USLOVI-KORISTENJA.md`; ako se mijenjaju, mijenjaj ih na oba mjesta.
+
+**Jedna kontakt adresa, `info@baristrator.ba`.** Stranice su neko vrijeme
+navodile i `kontakt@baristrator.ba`, koji u izvornim dokumentima nikad nije
+stajao; uklonjen je da stranica i izvor govore isto.
 
 ## Prije nego ode uživo
 
@@ -66,9 +70,9 @@ i `docs/USLOVI-KORISTENJA.md`; ako se mijenjaju, mijenjaj ih na oba mjesta.
    sistema, ali nisu pravni savjet. Vrijedi ih dati pravniku na pregled —
    posebno tačku 12 Uslova (Apple kao korisnik trećeg lica), koja nosi
    obaveze vezane za stvarno objavljivanje na App Storeu.
-2. **Email adrese moraju raditi.** `info@baristrator.ba` i
-   `kontakt@baristrator.ba` stoje kao kontakt u pravnim dokumentima; ako
-   domena još nema poštu, treba je postaviti prije objave.
+2. **Email adresa mora raditi.** `info@baristrator.ba` stoji kao jedini
+   kontakt u pravnim dokumentima; ako domena još nema poštu, treba je
+   postaviti prije objave.
 3. **Značke prodavnica ne vode nigdje** — aplikacija još nije objavljena.
    Kad bude, treba im dodati poveznice.
 4. **Slike su nesmanjene** (~3,3 MB ukupno). Prije objave ih vrijedi
