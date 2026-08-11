@@ -147,4 +147,6 @@ No payment, analytics, push-notification, or other third-party SDK is present in
 
 ## Also in the repository
 
-`landing/` — a static marketing page (`index.html`, `styles.css`, `main.js`) in Bosnian, titled "Baristrator | Inventar i smjene za kafiće i barove", with hero, feature, workflow, multi-venue trust, and contact sections. It is not wired to the app or the backend.
+`site/` — the published website, live at https://baristrator.ba. A static page in Bosnian (`index.html`) plus three supporting pages, each in its own folder so the address stays clean: `o-proizvodu/` (impresum), `politika-privatnosti/`, and `uslovi-koristenja/`. No build step and no dependencies; the folder's contents are the whole site. It is not wired to the app or the backend. See `site/README.md`.
+
+Two earlier marketing folders, `landing/` and the concept gallery `landing-v2/`, were removed once `site/` was chosen. They remain in git history.

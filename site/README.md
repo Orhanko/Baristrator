@@ -69,7 +69,14 @@ i `docs/USLOVI-KORISTENJA.md`; ako se mijenjaju, mijenjaj ih na oba mjesta.
 
 ## Odakle je došlo
 
-Stranica je nastala kao koncept Y u `landing-v2/variants/`. Ta galerija
-koncepata je i dalje tu kao arhiva; njena kartica za koncept Y sada vodi
-ovdje. Slike u `site/assets/` su kopije onih iz `landing-v2/assets/` — ako
-mijenjaš snimak, mijenjaj ga ovdje, jer se odavde objavljuje.
+Stranica je nastala kao koncept Y u galeriji koncepata `landing-v2/variants/`.
+Ta galerija i stariji `landing/` više ne stoje u radnom stablu — obrisani su
+kad je izbor pao na ovaj folder. Ostali su u historiji: koncepti se vraćaju s
+
+```
+git checkout d8f1881 -- landing-v2/
+```
+
+Slike u `site/assets/` bile su kopije onih iz `landing-v2/assets/`. Sada su
+jedini original — ako mijenjaš snimak, mijenjaj ga ovdje, jer se odavde
+objavljuje i nema više drugog mjesta odakle bi se prepisao.
