@@ -1,0 +1,49 @@
+Sadržaj za `.htaccess` u korijenu hostinga (Apache)
+===================================================
+
+Ovo NIJE aktivno. Ovo je tekst koji treba prekopirati u fajl `.htaccess`
+u web root hostinga (tamo gdje stoji `index.html`), kad odlučiš.
+
+Zašto je potrebno
+-----------------
+Trenutno četiri adrese vraćaju istu stranicu, svaka sa statusom 200:
+
+    http://baristrator.ba/
+    https://baristrator.ba/
+    http://www.baristrator.ba/
+    https://www.baristrator.ba/
+
+Google to može shvatiti kao četiri kopije istog sajta i sam birati koja je
+prava, čime se ono malo signala što ga sajt ima dijeli na četiri strane.
+Pravila ispod od četiri adrese prave jednu: `https://baristrator.ba/`.
+
+Prije nego ovo staviš na server
+-------------------------------
+1. Provjeri da je `mod_rewrite` uključen. Ako nije, Apache na ovaj fajl
+   vraća grešku 500 i cijeli sajt pada. Kod dijeljenog hostinga to je
+   pitanje za podršku, ili se vidi u cPanelu.
+2. Stavi fajl, pa ODMAH otvori sajt u pregledniku. Ako je bijela stranica
+   ili greška 500 — obriši `.htaccess` i sajt se vraća u trenutno stanje.
+   Nema druge štete; ovaj fajl ne mijenja ni jednu stranicu.
+
+------------------------------ ISPOD OVE LINIJE ------------------------------
+
+# Jedna adresa za cijeli sajt: https://baristrator.ba/
+RewriteEngine On
+
+# 1. www -> bez www, i http -> https, u jednom skoku
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# 2. Stara adresa impresuma, preimenovana u /o-proizvodu/
+RewriteRule ^o-projektu/?$ /o-proizvodu/ [R=301,L]
+
+# 3. Bez .html u adresi (ako se ikad doda fajl umjesto foldera)
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([^.]+)$ $1.html [L]
+
+# Stranica za nepostojeće adrese — dodati kad postoji 404.html
+# ErrorDocument 404 /404.html

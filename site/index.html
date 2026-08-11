@@ -1,0 +1,1043 @@
+<!--
+SPOJ: v-jedan (poster) + r-telefon (sticky uređaj).
+Prvi ekran je v-jedan: jedno pitanje, jedan odgovor, telefon presječen
+desnom ivicom, nagnut, kao da leži na šanku. Na skrol telefon se ispravi,
+smanji i otputuje u desnu kolonu — tačno na mjesto gdje ga r-telefon drži
+zakačenog — pa preuzme pripovijedanje dok tekst prolazi pored njega.
+Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
+-->
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator · Digitalni ugostiteljski objekat.</title>
+<link rel="icon" href="assets/app_icon_dark.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/app_icon_dark.png">
+<meta name="description" content="Baristrator je mobilna aplikacija za vođenje zaliha robe, organizaciju smjena i automatski obračun u ugostiteljskim objektima.">
+
+<!--
+  Adresa za pretraživače. Ovdje domena stoji napisana u cijelosti, jer i canonical
+  i sitemap traže punu adresu — to je jedino mjesto gdje stranica nije prenosiva
+  među domenama. Ako se domena promijeni, mijenja se i ovdje i u sitemap.xml.
+-->
+<link rel="canonical" href="https://baristrator.ba/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Baristrator">
+<meta property="og:locale" content="bs_BA">
+<meta property="og:url" content="https://baristrator.ba/">
+<meta property="og:title" content="Baristrator · Digitalni ugostiteljski objekat.">
+<meta property="og:description" content="Mobilna aplikacija za vođenje zaliha robe, organizaciju smjena i automatski obračun u ugostiteljskim objektima. Besplatna.">
+<meta property="og:image" content="https://baristrator.ba/assets/app_icon_dark.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+<meta property="og:image:alt" content="Znak aplikacije Baristrator">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Baristrator · Digitalni ugostiteljski objekat.">
+<meta name="twitter:description" content="Mobilna aplikacija za vođenje zaliha robe, organizaciju smjena i automatski obračun u ugostiteljskim objektima. Besplatna.">
+<meta name="twitter:image" content="https://baristrator.ba/assets/app_icon_dark.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Baristrator",
+  "url": "https://baristrator.ba/",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Android, iOS",
+  "inLanguage": "bs",
+  "description": "Informacioni sistem za kontrolu zaliha i smjena u ugostiteljskim objektima: evidencija artikala i zaliha, otvaranje i zatvaranje smjena, evidencija prodaje, troškova i obračuna.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "BAM"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Orhan Pojskić",
+    "email": "info@baristrator.ba",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Sarajevska 63",
+      "addressLocality": "Zenica",
+      "addressCountry": "BA"
+    }
+  },
+  "areaServed": {
+    "@type": "Country",
+    "name": "Bosna i Hercegovina"
+  }
+}
+</script>
+<style>
+  :root{
+    --bg:#171210;
+    --bg-lamp:#261b11;
+    --ink:#F2ECE2;
+    --sec:#C4B4A0;
+    --amber:#E5A659;
+    --amber-hi:#EDB26C;
+    --amber-ink:#2A1A08;
+    --line:#3A2F26;
+    --ph-bg:#131315;
+    --ph-ink:#F4F0EA;
+    --izlaz:0;
+    /* jedna mjera uređaja: nosi je i sidro, i telefon, i prekidač pored njega */
+    --tel-w:min(330px,38vh,78vw);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1100px 780px at 86% 72%, var(--bg-lamp), rgba(38,27,17,0) 68%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--sec);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--amber)}
+  :is(a,button):focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-radius:4px}
+
+  /* ================= 1. PRVI EKRAN — poster ================= */
+  .hero{
+    position:relative;
+    min-height:100svh;
+    display:grid;
+    grid-template-rows:auto 1fr;
+    padding:clamp(20px,3.5vw,52px);
+  }
+  .marka{
+    display:flex;align-items:center;gap:.1625em;
+    font-size:1.15rem;font-weight:650;letter-spacing:.005em;
+    color:var(--ink);
+  }
+  /* Crtež zauzima 70,7% širine i 83,6% visine platna, i u njemu nije
+     centriran: iznad je 10,55% praznine, ispod 5,86%. Okvir zato mora
+     biti veći od onoga što oko vidi, lijeva margina poništava prozirni
+     rub (šoljica se poravna s naslovom ispod), a pomak naviše — tačno
+     pola razlike te dvije praznine, (10,55 − 5,86) / 2 — vraća crtež u
+     sredinu reda. Postotak, ne em: ostaje tačan i ako znak naraste. */
+  .marka-znak{
+    flex:none;
+    width:2.85em;height:2.85em;
+    object-fit:contain;
+    margin-left:-.4175em;
+    transform:translateY(-2.345%);
+  }
+  /* riječ sjedi niže od sredine znaka — bliže dnu šoljice */
+  .marka-rijec{transform:translateY(.28em)}
+  .hero-txt{
+    display:flex;flex-direction:column;justify-content:center;
+    gap:clamp(1.4rem,3vh,2.4rem);
+    max-width:660px;
+    padding-block:clamp(2rem,5vh,3rem);
+    opacity:calc(1 - var(--izlaz) * .8);
+    transform:translateY(calc(var(--izlaz) * -26px));
+  }
+  /* Naslov je duži nego pitanje koje je ovdje stajalo prije, pa je
+     stepenica niža i mjera šira — inače padne u pet redova i istisne
+     značke ispod dugmeta izvan prvog ekrana. */
+  h1{
+    font-size:clamp(2.15rem,5vw,4.3rem);
+    line-height:1.06;
+    font-weight:750;
+    letter-spacing:-0.022em;
+    color:var(--ink);
+    text-wrap:balance;
+    max-width:17ch;
+  }
+  h1 em,.txt em{font-style:normal;color:var(--amber)}
+  .dah{
+    font-size:clamp(1rem,1.35vw,1.125rem);
+    line-height:1.65;
+    max-width:52ch;
+  }
+  .dah strong{color:var(--ink);font-weight:600}
+  .radnja{align-self:flex-start}
+  .poziv{
+    display:inline-block;
+    background:var(--amber);
+    color:var(--amber-ink);
+    font-size:1rem;font-weight:650;
+    text-decoration:none;
+    padding:.85em 1.7em;
+    border-radius:999px;
+    box-shadow:0 10px 28px -8px rgba(0,0,0,.55);
+    transition:background-color .18s ease,transform .18s ease,box-shadow .18s ease;
+  }
+  .poziv:hover{
+    background:var(--amber-hi);
+    transform:translateY(-2px);
+    box-shadow:0 16px 34px -8px rgba(0,0,0,.6);
+  }
+  .poziv:active{transform:translateY(0)}
+  .poziv:focus-visible{outline-offset:5px;border-radius:999px}
+
+  /* Zvanične značke prodavnica. Nisu linkovi — aplikacija još nije
+     objavljena. Obje slike nose 7,62% prozirnog ruba sa strane, pa
+     negativne margine vraćaju taj rub: prva se poravna s tekstom, a
+     razmak među njima ispadne tačno jedna širina ruba. */
+  .prodavnice{
+    --zn-w:168px;
+    --zn-rub:calc(var(--zn-w) * .0771);
+    display:flex;align-items:center;
+    gap:0;flex-wrap:wrap;
+    margin-top:.4rem;
+    margin-left:calc(var(--zn-rub) * -1);
+  }
+  /* Omotač je na širokom ekranu bez ikakvog učinka: display:contents znači
+     da dugme i značke ostaju direktna djeca .hero-txt i drže njegov gap.
+     Na uskom postaje red — dugme lijevo, značke jedna ispod druge desno. */
+  .radnja-red{display:contents}
+  .znacka{display:block;line-height:0}
+  .znacka + .znacka{margin-left:calc(var(--zn-rub) * -1)}
+  /* Zaobljenje ne može ići kao border-radius: uglovi ploče leže unutar
+     prozirnog ruba, pa bi se zaoblio rub, a ne značka. clip-path reže
+     po samoj ploči i zaobli nju; kutija ostaje ista, pa negativne
+     margine iznad i dalje vrijede. */
+  .znacka img{width:var(--zn-w);height:auto;display:block}
+  /* Rez ide tačno po bijeloj ploči značke. Mjereno je iz same slike:
+     ploča je piksel pun i svijetao, a meka sjena ispod nje nije — ako
+     se rez uzme po „svemu što ima boje", zahvati i sjenu, pa joj dno
+     ostane presječeno u ravnu crtu. Zato dvije mjere, po značci. */
+  .zn-as{clip-path:inset(16.45% 7.71% 22.73% 7.71% round 6px)}
+  .zn-gp{clip-path:inset(16.41% 7.62% 22.89% 7.71% round 6px)}
+
+  /* .hero-txt razmiče svoju djecu flex gapom; .tabla nema gap, pa bi
+     značke u posljednjoj tabli sjedile skoro na dugmetu. Ista mjera. */
+  .tabla .prodavnice{margin-top:calc(clamp(1.4rem,3vh,2.4rem) + .4rem)}
+
+  /* nevidljivo sidro: odakle telefon kreće */
+  .sidro{visibility:hidden;pointer-events:none}
+  .sidro--hero{
+    position:absolute;
+    top:52%;
+    right:max(-90px,-7vw);
+    width:clamp(280px,26vw,400px);
+    aspect-ratio:691/1418;
+    transform:translateY(-45%);
+  }
+
+  /* Znak u posljednjoj tabli — samo za uski ekran; na širokom ga i dalje
+     nosi sam uređaj u desnoj koloni. */
+  .znak-kraj{display:none}
+
+  /* ================= 2. SCENA — tekst pored uređaja ================= */
+  .scena{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:clamp(2rem,6vw,6rem);
+    max-width:1150px;
+    margin:0 auto;
+    padding:0 clamp(1.25rem,4vw,3rem);
+  }
+  .table{order:1;min-width:0}
+  .dok-kol{order:2;min-width:0}
+  .dok{
+    position:sticky;
+    top:0;
+    height:100svh;
+    display:grid;
+    grid-template-areas:"uredjaj";
+    place-items:center;
+  }
+  .dok > *{grid-area:uredjaj}
+  .sidro--dok{
+    display:none;
+    width:var(--tel-w);
+    aspect-ratio:691/1418;
+  }
+  html.js .sidro--dok{display:block}
+
+  .tabla{
+    min-height:100svh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:4rem 0;
+  }
+  .idx{
+    font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--amber);font-weight:600;margin-bottom:1.1rem;
+  }
+  h2{
+    font-size:clamp(1.6rem,3.2vw,2.4rem);
+    line-height:1.18;letter-spacing:-.015em;
+    color:var(--ink);font-weight:700;
+    margin-bottom:1rem;text-wrap:balance;
+  }
+  .tabla p.txt{max-width:34em;font-size:clamp(1rem,1.4vw,1.11rem)}
+  .tabla p.txt + p.txt{margin-top:.8rem}
+  .kicker{margin-top:1.6rem;font-size:.92rem;letter-spacing:.04em}
+  .btn{
+    display:inline-block;align-self:flex-start;
+    margin-top:1.8rem;
+    background:var(--amber);
+    color:var(--amber-ink);
+    font-weight:700;font-size:1.05rem;
+    text-decoration:none;
+    padding:.9rem 1.9rem;
+    border-radius:999px;
+    box-shadow:0 10px 28px -8px rgba(0,0,0,.55);
+    transition:background-color .18s ease,transform .15s ease,box-shadow .15s ease;
+  }
+  .btn:hover{background:var(--amber-hi);transform:translateY(-2px);box-shadow:0 16px 34px -10px rgba(0,0,0,.6)}
+  .btn:focus-visible{outline-offset:4px;border-radius:999px}
+
+  /* ================= 3. UREĐAJ ================= */
+  .telefon{
+    position:relative;
+    width:var(--tel-w);
+    aspect-ratio:691/1418;
+    container-type:inline-size;
+    filter:drop-shadow(0 30px 60px rgba(0,0,0,.55));
+    z-index:4;
+  }
+  html.js .telefon{
+    position:fixed;
+    left:0;top:0;
+    margin:0;
+    will-change:transform;
+    opacity:0;
+    transition:opacity .45s ease,filter .5s ease;
+  }
+  html.js .telefon.spreman{opacity:1}
+  html.js .telefon.odlazi{opacity:0}
+  /* znak nema kućište — sjena telefona bi mu udvostručila poteze.
+     Ista funkcija, samo prozirna, da se filter može interpolirati. */
+  .telefon.uz-znak{filter:drop-shadow(0 30px 60px rgba(0,0,0,0))}
+
+  .ekran{
+    position:absolute;inset:0;
+    opacity:0;visibility:hidden;
+    transition:opacity .3s ease,visibility 0s linear .3s;
+  }
+  .ekran.aktivan{
+    opacity:1;visibility:visible;
+    transition:opacity .3s ease,visibility 0s linear 0s;
+  }
+
+  /* Snimak bez kućišta ide u isto CSS kućište koje nose i crtani ekrani.
+     Omjer snimka (2,174) je nešto uži od unutrašnjosti kućišta (2,114),
+     pa cover odsiječe po 1,4% gore i dolje — iznad sata i ispod natpisa
+     u traci, dakle ništa čitljivo. */
+  .dev--snimak{display:block;padding:0}
+  .dev--snimak img{
+    position:absolute;inset:0;
+    width:100%;height:100%;
+    object-fit:cover;object-position:center;
+    display:block;
+  }
+  .dev--snimak .notch{
+    position:absolute;top:2cqw;left:50%;
+    transform:translateX(-50%);margin:0;
+  }
+
+  /* Svaki kadar nosi obje varijante; prekidač mijenja sve odjednom, pa
+     i onu u heroju gdje prekidača nema. Obje se učitaju odmah — zamjena
+     mora biti trenutna, bez bijelog treptaja na prvi klik. */
+  /* Mora biti bar dvije klase: .dev--snimak img gore već nosi
+     display:block, pa bi jednoklasno pravilo izgubilo i obje slike
+     bi se crtale jedna preko druge. */
+  .dev--snimak .snimak--svijetli{display:none}
+  html.svijetlo .dev--snimak .snimak--tamni{display:none}
+  html.svijetlo .dev--snimak .snimak--svijetli{display:block}
+
+  /* ---- prekidač tamno/svijetlo, uspravno, desno od uređaja ---- */
+  .tema{
+    position:absolute;
+    top:50%;
+    left:calc(50% + var(--tel-w) / 2 + 18px);
+    transform:translateY(-50%);
+    width:34px;height:70px;
+    padding:3px;
+    display:grid;grid-template-rows:1fr 1fr;place-items:center;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:rgba(255,255,255,.05);
+    cursor:pointer;
+    z-index:6;
+  }
+  .tema-kvaka{
+    position:absolute;left:3px;right:3px;top:3px;
+    height:calc((100% - 6px) / 2);
+    border-radius:999px;
+    background:var(--amber);
+    transition:transform .24s cubic-bezier(.16,1,.3,1);
+  }
+  .tema[aria-pressed="true"] .tema-kvaka{transform:translateY(100%)}
+  .tema-ik{
+    position:relative;z-index:1;
+    width:15px;height:15px;
+    fill:none;stroke:var(--sec);
+    stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+    transition:stroke .18s ease;
+  }
+  .tema-ik--mjesec{stroke:var(--amber-ink)}
+  .tema[aria-pressed="true"] .tema-ik--mjesec{stroke:var(--sec)}
+  .tema[aria-pressed="true"] .tema-ik--sunce{stroke:var(--amber-ink)}
+  .tema:focus-visible{border-radius:999px}
+
+  /* Sa skriptom prekidač čeka da uređaj sleti u kolonu, i sklanja se
+     kad na kraju ostane znak. Bez skripte dok je ionako tek u sceni. */
+  html.js .tema{opacity:0;pointer-events:none;transition:opacity .3s ease}
+  html.js.tema-vidljiva .tema{opacity:1;pointer-events:auto}
+
+  /* posljednji kadar: uređaj se skloni, ostane znak */
+  .ekran--znak{
+    display:grid;place-items:center;
+    transform:scale(.9);
+    transition:opacity .5s ease,transform .7s cubic-bezier(.16,1,.3,1),visibility 0s linear .5s;
+  }
+  .ekran--znak.aktivan{
+    transform:none;
+    transition:opacity .5s ease,transform .7s cubic-bezier(.16,1,.3,1),visibility 0s linear 0s;
+  }
+  .ekran--znak img{
+    width:82%;max-width:300px;height:auto;display:block;
+    filter:drop-shadow(0 18px 44px rgba(0,0,0,.5));
+  }
+
+  /* ekrani građeni u CSS-u — u duhu aplikacije */
+  .dev{
+    position:absolute;inset:0.45% 1.9%;
+    background:var(--ph-bg);
+    border:4px solid #3d3d42;
+    border-radius:15.4%/7.5%;
+    overflow:hidden;
+    display:flex;flex-direction:column;
+    font-size:4cqw;line-height:1.35;
+    color:var(--ph-ink);
+  }
+  /* Dynamic Island, ne stara zarezina: na iPhoneu 16 Pro ostrvo je oko
+     125 × 37 pt na ekranu širokom 402 pt — dakle 3,4 : 1, a ne 6,5 : 1
+     koliko je ovdje stajalo. Visina se centrira na traku sa satom,
+     izmjerenu iz samog snimka (sredina na 97 px od vrha slike), uz
+     ispravku za ono što cover odsiječe gore. */
+  .notch{
+    width:27.5cqw;height:8.1cqw;
+    background:#000;border-radius:999px;
+    margin:3.4cqw auto 4.5cqw;
+  }
+  /* ================= 4. DIJALOG — kontakt =================
+     Nativni <dialog>: zamku za fokus, Esc i sloj iznad svega nosi
+     preglednik. Dugmad ostaju mailto veze, pa i bez skripte vode
+     nekud. */
+  .kontakt{
+    /* zvjezdica na vrhu gasi margin:0, a s njom i margin:auto kojim
+       preglednik centrira modalni dialog — vraćamo ga ovdje */
+    margin:auto;
+    width:min(420px, calc(100vw - 2.5rem));
+    padding:clamp(1.5rem,4vw,2rem);
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:var(--bg-lamp);
+    color:var(--sec);
+    box-shadow:0 30px 70px -20px rgba(0,0,0,.7);
+  }
+  .kontakt::backdrop{background:rgba(10,7,5,.72)}
+  .kontakt:focus{outline:none}          /* posuda, ne kontrola */
+  .kontakt-nas{
+    font-size:1.35rem;line-height:1.25;font-weight:700;
+    color:var(--ink);letter-spacing:-.01em;
+    margin:0 2rem .4rem 0;
+  }
+  .kontakt-uvod{font-size:.95rem;margin-bottom:1.3rem}
+  /* Rub prema kartici je pretih (1,29:1) da sam nosi „ovo je dugme",
+     pa red dobija i blagu ispunu. */
+  .veza{
+    display:flex;align-items:center;gap:.9rem;
+    padding:.8rem .95rem;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:rgba(255,255,255,.045);
+    text-decoration:none;
+    transition:border-color .18s ease,background-color .18s ease;
+  }
+  .veza + .veza{margin-top:.6rem}
+  .veza:hover{border-color:var(--amber);background:rgba(229,166,89,.09)}
+  .veza svg{
+    width:22px;height:22px;flex:none;
+    stroke:var(--amber);fill:none;
+    stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .veza-vrsta{
+    display:block;font-size:.74rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--sec);
+  }
+  .veza-vrijednost{
+    display:block;font-size:1rem;font-weight:600;
+    color:var(--ink);word-break:break-word;
+  }
+  /* Znak × iz fonta ne stoji u sredini svoje kutije, pa je iscrtan kao
+     SVG — tako je i geometrijski centriran u kvadratu. */
+  /* Bez podloge: × miruje prigušen, pod pokazivačem pobijeli. Ostaje na
+     .6 jer je to 3,87:1 prema kartici — ispod ~.5 ikona pada ispod
+     praga od 3:1 i prestaje biti čitljiva kao kontrola. */
+  .kontakt-x{
+    position:absolute;top:.55rem;right:.6rem;
+    width:2.1rem;height:2.1rem;
+    display:grid;place-items:center;
+    border:0;background:none;
+    color:var(--sec);opacity:.6;
+    cursor:pointer;
+    transition:opacity .16s ease,color .16s ease;
+  }
+  .kontakt-x svg{
+    width:1.05rem;height:1.05rem;
+    stroke:currentColor;fill:none;
+    stroke-width:1.9;stroke-linecap:round;
+  }
+  .kontakt-x:hover{color:#fff;opacity:1}
+  .kontakt-x:focus-visible{color:#fff;opacity:1;border-radius:8px}
+  @media (prefers-reduced-motion: no-preference){
+    .kontakt[open]{animation:dijalog-ulaz .22s cubic-bezier(.16,1,.3,1)}
+    .kontakt[open]::backdrop{animation:dijalog-tama .22s ease}
+    @keyframes dijalog-ulaz{from{opacity:0;transform:translateY(10px) scale(.98)}}
+    @keyframes dijalog-tama{from{opacity:0}}
+  }
+
+  /* ================= 5. PODNOŽJE ================= */
+  footer{
+    position:relative;z-index:6;
+    border-top:1px solid var(--line);
+    padding:2rem clamp(1.25rem,4vw,3rem) 3rem;
+    text-align:center;
+    font-size:.88rem;
+    background:var(--bg);
+  }
+  /* Razmaknica je element, a ne znak u tekstu: red se lomi između stavki,
+     pa tačka nikad ne ostane sama na početku novog reda. */
+  .veze{
+    display:flex;flex-wrap:wrap;
+    align-items:center;justify-content:center;
+    gap:.25rem .6rem;
+  }
+  .veze .tacka{color:#8C7C6B}
+  .veze a{text-decoration:none}
+  .veze a:hover{text-decoration:underline}
+  /* Ispod ~525 px red se lomi u dva i jedna tačka ostane visjeti na kraju
+     prvog reda. Tada je razmak dovoljan razdvajač. */
+  @media (max-width:540px){
+    .veze{gap:.3rem 1rem}
+    .veze .tacka{display:none}
+  }
+
+  /* ================= 6. USKI EKRANI ================= */
+  @media (max-width:879px){
+    /* Telefon dobija vlastiti red ispod teksta, umjesto da visi o donjoj
+       ivici heroja. Vezan za dno, na niskom ekranu se popne preko značaka
+       (na 375x667 preklop je bio 78 px); ovako uvijek kreće ispod njih, a
+       koliko ga se vidi zavisi od toga koliko je mjesta ostalo. */
+    /* minmax(0,1fr), ne 1fr: 1fr uzima min-content za donju granicu, pa
+       bi visina sidra (omjer 691/1418) razvukla heroj preko ekrana. Ovako
+       red uzme ono što je ostalo, a telefon prelije i ekran ga odsiječe. */
+    /* Visina mora biti određena, ne samo min-height: dok je visina heroja
+       vođena sadržajem, i 1fr i minmax(0,1fr) se svedu na visinu sidra
+       (omjer 691/1418) i razvuku prvi ekran preko okvira. S određenom
+       visinom red uzme ono što je preteklo, a telefon prelije i ekran
+       ga odsiječe — što i jeste željeni rez. */
+    .hero{height:100svh;grid-template-rows:auto auto minmax(0,1fr)}
+    .sidro--hero{
+      position:relative;
+      grid-row:3;
+      top:auto;right:auto;bottom:auto;
+      justify-self:center;
+      width:min(230px,56vw);
+      margin-top:clamp(1.25rem,4svh,2.75rem);
+      transform:none;
+    }
+    /* Red manje iznad telefona => naslov može niže */
+    .hero-txt{padding-top:clamp(2.5rem,10svh,5.5rem);padding-bottom:0}
+    /* Na uskom ekranu značke ne stoje uz dugme. U heroju ih uopšte nema —
+       ostane samo poziv, po sredini stupca — a u zatvaranju leže ispod
+       dugmeta, jedna uz drugu. Zato je red uspravan i centriran; dugme
+       vraća svoju punu širinu jer ga sa strane više ništa ne stiska. */
+    .radnja-red{
+      display:flex;flex-direction:column;align-items:center;
+      gap:.55rem;
+    }
+    .radnja-red .radnja,
+    .radnja-red .btn{align-self:auto;margin-top:0}
+    .tabla .radnja-red{margin-top:1.8rem}
+    .hero-txt .prodavnice{display:none}
+
+    /* Bočni prozirni rub jednak je s obje strane, pa centriranje kutija
+       centrira i same ploče. Negativna lijeva margina služila je
+       poravnanju uz tekst i ovdje bi blok pomjerila ulijevo. */
+    .prodavnice{
+      --zn-w:clamp(132px,38vw,165px);
+      justify-content:center;
+      margin-top:0;
+      margin-left:0;
+    }
+    .tabla .prodavnice{margin-top:0}
+    .scena{display:block;padding:0 clamp(1.25rem,5vw,2rem)}
+    /* relative, ne static: prekidač se veže za dok i bez skripte */
+    .dok{position:relative;height:auto;padding:2.5rem 0 1rem}
+    html.js .dok{
+      position:fixed;top:0;left:0;right:0;
+      height:48svh;padding:.75rem 0 0;
+      z-index:5;
+    }
+    /* Zastor mora biti viši od telefona, inače tekst prolazi ispod njega.
+       Ranije je bio ravni --bg i zato se vidio kao tamniji pravougaonik:
+       tijelo stranice nosi topli radijalni sjaj (mjereno 30,22,16 uz rub
+       naspram 23,18,16 u zastoru), a ravna boja ga ne prati. Sada nosi
+       istu pozadinu, prikovanu za okvir kao i ona na tijelu, pa se
+       poklapa; blijeđenje pri dnu radi maska, ne sama boja. */
+    html.js .dok::before{
+      content:"";grid-area:uredjaj;
+      position:fixed;inset:0 0 auto 0;height:48svh;
+      background:
+        radial-gradient(1100px 780px at 86% 72%, var(--bg-lamp), rgba(38,27,17,0) 68%),
+        var(--bg);
+      background-attachment:fixed;
+      -webkit-mask-image:linear-gradient(180deg,#000 88%,transparent 100%);
+      mask-image:linear-gradient(180deg,#000 88%,transparent 100%);
+      opacity:0;transition:opacity .35s ease;
+      z-index:-1;
+    }
+    html.js.usidren .dok::before{opacity:1}
+    html.js .table{padding-top:48svh}
+    :root{--tel-w:min(160px,22svh,44vw)}
+    .tema{left:calc(50% + var(--tel-w) / 2 + 12px);width:30px;height:62px}
+    .tema-ik{width:13px;height:13px}
+    /* Na uskom ekranu znak stoji u toku (.znak-kraj), pa ga uređaj ne
+       smije nositi i drugi put: telefon se gasi 0,45 s, a ekran sa znakom
+       se u njemu pali 0,5 s, pa se znak nakratko ukaže preko teksta
+       umjesto posljednjeg snimka. Nema ga u uređaju — nema ni sjene. */
+    .ekran--znak{display:none}
+    .tabla{min-height:52svh;justify-content:flex-start;padding:2.5rem 0 3.5rem}
+
+    /* Na uskom ekranu posljednji kadar ne ostaje zakovan na vrhu: znak
+       ide u običan tok, iznad teksta, pa se skrola zajedno s njim.
+       Uređaj i njegov zastor se u toj tabli sklone. */
+    .znak-kraj{
+      display:block;
+      width:min(150px,38vw);height:auto;
+      margin:0 auto 1.6rem;
+      filter:drop-shadow(0 18px 44px rgba(0,0,0,.5));
+    }
+    html.js.znak-aktivan .telefon{opacity:0;pointer-events:none}
+    html.js.znak-aktivan .dok::before{opacity:0}
+    /* runway poslije zamjene: znak stigne prije nego stranica stane */
+    .tabla:last-child{padding-bottom:12rem}
+  }
+
+  /* ================= 7. BEZ ANIMACIJE ================= */
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important}
+    .hero-txt{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ prvi ekran: jedno pitanje ============ -->
+<section class="hero" id="hero">
+  <header>
+    <p class="marka">
+      <img class="marka-znak" src="assets/app_icon_dark.png" alt="" aria-hidden="true"
+           width="1024" height="1024"><span class="marka-rijec">Baristrator</span></p>
+  </header>
+
+  <div class="hero-txt">
+    <h1>Vaš ugostiteljski objekat — od danas u <em>digitalnom obliku</em>.</h1>
+    <p class="dah">
+      Mobilna aplikacija za vođenje zaliha robe, organizaciju smjena i
+      automatski obračun.
+    </p>
+    <div class="radnja-red">
+    <p class="radnja">
+      <a class="poziv" href="mailto:info@baristrator.ba"
+         data-kontakt aria-haspopup="dialog">Kontaktirajte nas</a>
+    </p>
+
+    <p class="prodavnice">
+      <span class="znacka">
+        <img class="zn-as" src="assets/apple_button.png" width="1181" height="462"
+             alt="Preuzmite na App Store" loading="eager">
+      </span>
+      <span class="znacka">
+        <img class="zn-gp" src="assets/google_play_button.png" width="1181" height="463"
+             alt="Dostupno na usluzi Google Play" loading="eager">
+      </span>
+    </p>
+    </div>
+  </div>
+
+  <span class="sidro sidro--hero" id="sidro-hero" aria-hidden="true"></span>
+</section>
+
+<!-- ============ scena: tekst prolazi, uređaj stoji ============ -->
+<div class="scena">
+
+  <div class="table">
+
+    <section class="tabla" data-ekran="dom" aria-label="Svakodnevni alat">
+      <p class="idx">01 · Svakodnevni alat</p>
+      <h2>Umjesto papirologije&nbsp;— mobilni uređaj.</h2>
+      <p class="txt">Menadžeri i osoblje koriste digitalni sistem i doprinose stvarnom stanju u realnom vremenu. Obaveze vezane za objekat se vode brže, lakše i jednostavnije.</p>
+    </section>
+
+    <section class="tabla" data-ekran="stanje" aria-label="Stanje uživo">
+      <p class="idx">02 · Stanje uživo</p>
+      <h2>Stanje šanka i skladišta uživo&nbsp;— bez obzira na Vašu lokaciju.</h2>
+      <p class="txt"><em>Baristrator</em> pamti za vas.</p>
+      <p class="kicker">Pogodan za sve vrste ugostiteljskih objekata.</p>
+    </section>
+
+    <section class="tabla" data-ekran="obracun" aria-label="Smjena i obračun">
+      <p class="idx">03 · Smjena i obračun</p>
+      <h2>Obračun&nbsp;— u roku od nekoliko sekundi.</h2>
+      <p class="txt">Svaka smjena počinje i završava istim skupom podataka: početnim novcem, prodajom, troškovima, izračunatim i stvarnim iznosom.</p>
+      <p class="txt">Sistem za Vas sastavlja podatke kroz obračun i poredi ih sa gotovinom u novčaniku.</p>
+    </section>
+
+    <section class="tabla" data-ekran="zapisnici" aria-label="Zapisnici">
+      <p class="idx">04 · Zapisnici</p>
+      <h2>Ko, šta, kada — zapisano.</h2>
+      <p class="txt">Svaka promjena ostaje zabilježena: ko je unio, šta i u koliko sati. Svaka smjena i svaki zaposlenik imaju svoj trag.</p>
+      <p class="txt">Sveska sa popisom ide u zaborav.</p>
+    </section>
+
+    <section class="tabla" data-ekran="znak" aria-label="Kontakt">
+      <img class="znak-kraj" src="assets/app_icon_dark.png" alt="" aria-hidden="true"
+           width="1024" height="1024" loading="lazy">
+      <p class="idx">05 · Početak</p>
+      <h2>Želite isprobati?</h2>
+      <p class="txt">Uz postavku operativnog sistema u Vašem ugostiteljskom objektu, dobijate svu potrebnu dokumentaciju i uputstvo za korištenje. Kontaktirajte nas za uživo prezentaciju i sva dodatna pojašnjenja.</p>
+      <div class="radnja-red">
+      <a class="btn" href="mailto:info@baristrator.ba"
+         data-kontakt aria-haspopup="dialog">Kontaktirajte nas</a>
+      <p class="prodavnice">
+        <span class="znacka">
+          <img class="zn-as" src="assets/apple_button.png" width="1181" height="462"
+               alt="Preuzmite na App Store" loading="lazy">
+        </span>
+        <span class="znacka">
+          <img class="zn-gp" src="assets/google_play_button.png" width="1181" height="463"
+               alt="Dostupno na usluzi Google Play" loading="lazy">
+        </span>
+      </p>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="dok-kol">
+    <div class="dok" id="dok">
+      <span class="sidro sidro--dok" id="sidro-dok" aria-hidden="true"></span>
+
+      <button class="tema" id="tema" type="button" aria-pressed="false"
+              aria-label="Svijetli prikaz ekrana aplikacije">
+        <span class="tema-kvaka" aria-hidden="true"></span>
+        <svg class="tema-ik tema-ik--mjesec" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>
+        </svg>
+        <svg class="tema-ik tema-ik--sunce" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>
+        </svg>
+      </button>
+
+      <div class="telefon" id="telefon">
+
+        <!-- Snimci: svaki u dvije varijante, tamnoj i svijetloj.
+             Prekidač desno od uređaja mijenja obje odjednom. -->
+        <div class="ekran aktivan" data-ekran="dom">
+          <div class="dev dev--snimak">
+            <img class="snimak snimak--tamni" src="assets/snimak-01-dark.png"
+                 alt="Ekran aplikacije Baristrator, kartica Početna: šank i skladište, roba za prodaju i materijal, sa količinom uz svaku stavku." width="1206" height="2622" loading="eager">
+            <img class="snimak snimak--svijetli" src="assets/snimak-01-light.png"
+                 alt="Ekran aplikacije Baristrator, kartica Početna: šank i skladište, roba za prodaju i materijal, sa količinom uz svaku stavku." width="1206" height="2622" loading="eager">
+            <span class="notch" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="ekran" data-ekran="stanje">
+          <div class="dev dev--snimak">
+            <img class="snimak snimak--tamni" src="assets/snimak-02-dark.png"
+                 alt="Ekran aplikacije Baristrator, kartica Total: ukupno stanje po artiklu, šank i skladište zbrojeni." width="1206" height="2622" loading="lazy">
+            <img class="snimak snimak--svijetli" src="assets/snimak-02-light.png"
+                 alt="Ekran aplikacije Baristrator, kartica Total: ukupno stanje po artiklu, šank i skladište zbrojeni." width="1206" height="2622" loading="lazy">
+            <span class="notch" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="ekran" data-ekran="obracun">
+          <div class="dev dev--snimak">
+            <img class="snimak snimak--tamni" src="assets/snimak-03-dark.png"
+                 alt="Ekran aplikacije Baristrator: obračun smjene — početni novac, prodaja, troškovi, izračunati iznos i stvarna gotovina, te razlika." width="1206" height="2622" loading="lazy">
+            <img class="snimak snimak--svijetli" src="assets/snimak-03-light.png"
+                 alt="Ekran aplikacije Baristrator: obračun smjene — početni novac, prodaja, troškovi, izračunati iznos i stvarna gotovina, te razlika." width="1206" height="2622" loading="lazy">
+            <span class="notch" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="ekran" data-ekran="zapisnici">
+          <div class="dev dev--snimak">
+            <img class="snimak snimak--tamni" src="assets/snimak-04-dark.png"
+                 alt="Ekran aplikacije Baristrator, kartica Zapisnici: ko je šta dodao, uklonio ili premjestio, i kada." width="1206" height="2622" loading="lazy">
+            <img class="snimak snimak--svijetli" src="assets/snimak-04-light.png"
+                 alt="Ekran aplikacije Baristrator, kartica Zapisnici: ko je šta dodao, uklonio ili premjestio, i kada." width="1206" height="2622" loading="lazy">
+            <span class="notch" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <!-- 5: kraj — uređaj se skloni, ostane znak -->
+        <div class="ekran ekran--znak" data-ekran="znak">
+          <img src="assets/app_icon_dark.png"
+               alt="Znak Baristratora: šoljica kafe s tragom pare koji prelazi u zupčanik."
+               width="1024" height="1024" loading="lazy">
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- tabindex + autofocus: bez njih showModal() fokusira prvo dugme (×) i
+     ono dobije prsten fokusa čim se dijalog otvori. Ovako fokus sleti na
+     sam dijalog, a prsten se i dalje vidi kad se do × dođe tabom. -->
+<dialog class="kontakt" id="kontakt" aria-labelledby="kontakt-nas" tabindex="-1" autofocus>
+  <form method="dialog">
+    <button class="kontakt-x" aria-label="Zatvori">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+
+  <p class="kontakt-nas" id="kontakt-nas">Kontaktirajte nas</p>
+  <p class="kontakt-uvod">Javite se kako Vam odgovara.</p>
+
+  <a class="veza" href="mailto:info@baristrator.ba">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" rx="2.5"/>
+      <path d="M3 7l9 6 9-6"/>
+    </svg>
+    <span>
+      <span class="veza-vrsta">E-pošta</span>
+      <span class="veza-vrijednost">info@baristrator.ba</span>
+    </span>
+  </a>
+
+  <a class="veza" href="tel:+38761400529">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6.5 3h3l1.5 4.5-2 1.5a12 12 0 0 0 6 6l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.2 2 2 0 0 1 6.5 3z"/>
+    </svg>
+    <span>
+      <span class="veza-vrsta">Telefon</span>
+      <span class="veza-vrijednost">+387 61 400 529</span>
+    </span>
+  </a>
+</dialog>
+
+<footer>
+  <p class="veze">
+    <span>© Baristrator 2026</span>
+    <span class="tacka" aria-hidden="true">·</span>
+    <a href="o-proizvodu/">O proizvodu</a>
+    <span class="tacka" aria-hidden="true">·</span>
+    <a href="politika-privatnosti/">Politika privatnosti</a>
+    <span class="tacka" aria-hidden="true">·</span>
+    <a href="uslovi-koristenja/">Uslovi korištenja</a>
+  </p>
+</footer>
+
+<script>
+/* Prekidač tamno/svijetlo za snimke. Stanje je jedno za cijelu stranicu,
+   pa vrijedi i za kadar u heroju gdje prekidača nema. Vlastiti blok:
+   radi i bez IntersectionObservera i kad je kretanje isključeno. */
+(function(){
+  var doc = document.documentElement;
+  var dugme = document.getElementById("tema");
+  if (!dugme) return;
+
+  /* Uvijek se kreće od tamnog: stranica je tamna, pa je tamni snimak
+     polazni. Izbor vrijedi za sve kadrove dok traje posjeta, ali se
+     ne pamti između učitavanja — svako otvaranje i osvježavanje
+     počinje iznova od tamnog. */
+  var svijetlo = false;
+
+  function primijeni(){
+    doc.classList.toggle("svijetlo", svijetlo);
+    dugme.setAttribute("aria-pressed", svijetlo ? "true" : "false");
+  }
+  primijeni();
+
+  dugme.addEventListener("click", function(){
+    svijetlo = !svijetlo;
+    primijeni();
+  });
+})();
+
+/* Kontakt dijalog. Odvojen od priče o telefonu: mora raditi i kad
+   nema IntersectionObservera i kad je kretanje isključeno. */
+(function(){
+  var dijalog = document.getElementById("kontakt");
+  if (!dijalog || typeof dijalog.showModal !== "function") return;   /* ostaje mailto */
+
+  document.querySelectorAll("[data-kontakt]").forEach(function(dugme){
+    dugme.addEventListener("click", function(e){
+      e.preventDefault();
+      dijalog.showModal();
+      /* showModal() sam fokusira prvo dugme (×), a neki preglednici mu
+         tada nacrtaju prsten fokusa. Fokus zato premještamo na sam
+         dijalog; do × se i dalje stiže tabom, s prstenom. */
+      dijalog.focus();
+    });
+  });
+
+  /* klik izvan kartice zatvara — ::backdrop nije zaseban cilj,
+     pa se gleda da li je klik pao van okvira dijaloga */
+  dijalog.addEventListener("click", function(e){
+    var o = dijalog.getBoundingClientRect();
+    if (e.clientX < o.left || e.clientX > o.right ||
+        e.clientY < o.top  || e.clientY > o.bottom) dijalog.close();
+  });
+})();
+
+(function(){
+  var doc = document.documentElement;
+  if (!("IntersectionObserver" in window)) return;
+
+  var hero   = document.getElementById("hero");
+  var tel    = document.getElementById("telefon");
+  var sHero  = document.getElementById("sidro-hero");
+  var sDok   = document.getElementById("sidro-dok");
+  var noga   = document.querySelector("footer");
+  if (!hero || !tel || !sHero || !sDok) return;
+
+  /* Putovanje je kretanje — njega gasimo. Zamjena kadra je promjena
+     sadržaja, ne pomjeranje, pa ostaje: inače se znak na kraju
+     nikad ne bi pojavio onima koji traže mirnu stranicu. */
+  var mirno = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+              || !doc.animate;
+
+  var ODNOS = 1418 / 691;                       /* visina / širina uređaja */
+  var ticking = false, usidren = false;
+
+  function ease(t){                             /* mekan polazak i dolazak */
+    return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+  }
+
+  function crtaj(){
+    ticking = false;
+
+    var h = sHero.getBoundingClientRect();
+    var d = sDok.getBoundingClientRect();
+    if (!h.width || !d.width) return;
+
+    var put = Math.max(1, hero.offsetHeight * 0.8);
+    var p = Math.min(1, Math.max(0, (window.pageYOffset || 0) / put));
+    var e = ease(p);
+
+    var w  = h.width + (d.width - h.width) * e;
+    var vis = w * ODNOS;
+    var cx = (h.left + h.width/2)  + ((d.left + d.width/2)  - (h.left + h.width/2))  * e;
+    var cy = (h.top  + h.height/2) + ((d.top  + d.height/2) - (h.top  + h.height/2)) * e;
+    /* nagib samo na širokom: na uskom telefon stoji uspravno */
+    var nagib = (window.innerWidth < 880 ? 0 : -5) * (1 - e);
+
+    tel.style.width = w.toFixed(2) + "px";
+    tel.style.transform =
+      "translate3d(" + (cx - w/2).toFixed(2) + "px," + (cy - vis/2).toFixed(2) + "px,0)" +
+      " rotate(" + nagib.toFixed(2) + "deg)";
+
+    hero.style.setProperty("--izlaz", e.toFixed(3));
+
+    var sada = e > 0.92;
+    if (sada !== usidren){
+      usidren = sada;
+      doc.classList.toggle("usidren", sada);
+      osvjeziPrekidac();
+    }
+  }
+
+  function zakazi(){
+    if (!ticking){ ticking = true; requestAnimationFrame(crtaj); }
+  }
+
+  if (!mirno){
+    doc.classList.add("js");
+    window.addEventListener("scroll", zakazi, {passive:true});
+    window.addEventListener("resize", zakazi);
+    window.addEventListener("orientationchange", zakazi);
+
+    crtaj();
+    requestAnimationFrame(function(){ crtaj(); tel.classList.add("spreman"); });
+  }
+
+  /* --- zamjena ekrana dok table prolaze --- */
+  var ekrani = {}, trenutni = "dom";
+  tel.querySelectorAll(".ekran").forEach(function(s){
+    ekrani[s.getAttribute("data-ekran")] = s;
+  });
+
+  var uZnaku = false, nogaVidljiva = false;
+
+  /* znak ostaje i kad dođe podnožje — on je posljednja riječ stranice */
+  function osvjeziOdlazak(){
+    tel.classList.toggle("odlazi", nogaVidljiva && !uZnaku);
+  }
+
+  /* Prekidač ima smisla samo dok se gleda snimak, i tek kad uređaj
+     sleti u kolonu. Bez putovanja (mirno) nema ni čekanja. */
+  function osvjeziPrekidac(){
+    doc.classList.toggle("tema-vidljiva", (mirno || usidren) && !uZnaku);
+  }
+
+  function pokazi(ime){
+    if (ime === trenutni || !ekrani[ime]) return;
+    ekrani[trenutni].classList.remove("aktivan");
+    ekrani[ime].classList.add("aktivan");
+    trenutni = ime;
+    uZnaku = (ime === "znak");
+    tel.classList.toggle("uz-znak", uZnaku);
+    doc.classList.toggle("znak-aktivan", uZnaku);
+    osvjeziOdlazak();
+    osvjeziPrekidac();
+  }
+
+  var io = new IntersectionObserver(function(unosi){
+    unosi.forEach(function(u){
+      if (u.isIntersecting) pokazi(u.target.getAttribute("data-ekran"));
+    });
+  /* Traka okidača leži nisko u prozoru: ekran se mijenja čim tabla takne
+     donju petinu, dakle prije nego njen tekst stigne do čitanja.
+     Visina trake (45%) je namjerno manja od najniže table (52svh): kad bi
+     cijela tabla stala unutar trake, u istom bi trenutku ušla i sljedeća,
+     pa bi se preskočio jedan ekran. */
+  }, { rootMargin: "-34% 0px -21% 0px", threshold: 0 });
+
+  document.querySelectorAll(".tabla[data-ekran]").forEach(function(t){ io.observe(t); });
+  osvjeziPrekidac();
+
+  /* --- uređaj se povlači kad dođe podnožje (znak ne) --- */
+  if (noga){
+    new IntersectionObserver(function(unosi){
+      nogaVidljiva = unosi[0].isIntersecting;
+      osvjeziOdlazak();
+    }, { threshold: 0 }).observe(noga);
+  }
+})();
+</script>
+
+
+<script>
+/* Čiste adrese (…/o-proizvodu) rade na hostingu jer server zna da folder znači
+   index.html. Dvoklik s diska to ne zna, pa bi ista veza otvorila Finder.
+   Zato se samo pod file:// vezama koje završavaju kosom crtom dopiše
+   index.html. Na hostingu je ovaj blok mrtav — uslov nikad nije tačan. */
+if (location.protocol === "file:") {
+  document.querySelectorAll('a[href$="/"]').forEach(function(a){
+    a.setAttribute("href", a.getAttribute("href") + "index.html");
+  });
+}
+</script>
+</body>
+</html>

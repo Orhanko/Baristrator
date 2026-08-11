@@ -1,0 +1,5 @@
+# Sve je javno i sve se smije indeksirati.
+User-agent: *
+Allow: /
+
+Sitemap: https://baristrator.ba/sitemap.xml

@@ -1,0 +1,75 @@
+# site/ — ono što ide na hosting
+
+Sadržaj **ovog foldera** je cijela stranica. Nema build koraka, nema
+zavisnosti, nema instalacije: kopiraj sve iz `site/` u korijen (web root)
+hostinga i stranica radi.
+
+```
+site/
+  index.html                      početna (hero + 5 sekcija + kontakt dijalog)
+  o-proizvodu/index.html          impresum
+  politika-privatnosti/index.html
+  uslovi-koristenja/index.html
+  dokument.css                    zajednički izgled za tri stranice iznad
+  robots.txt                      dozvola za indeksiranje + put do sitemapa
+  sitemap.xml                     spisak četiri adrese za pretraživače
+  assets/                         11 slika koje stranice koriste
+```
+
+Jedina mjesta gdje domena stoji napisana u cijelosti su `sitemap.xml`,
+`robots.txt` i `<link rel="canonical">` u četiri stranice — pretraživači tu ne
+priznaju relativne putanje. Sve ostalo je i dalje relativno. Ako se domena
+mijenja, mijenja se na tim mjestima i nigdje više.
+
+Svaka prateća stranica ima svoj folder da bi adresa bila čista — bez `.html`:
+
+```
+example.com/o-proizvodu
+example.com/politika-privatnosti
+example.com/uslovi-koristenja
+```
+
+Sve putanje su relativne, pa stranica radi i u korijenu (`example.com/`) i u
+podfolderu (`example.com/baristrator/`), bez ijedne izmjene.
+
+**Pregled s diska radi i bez servera.** Dvoklik na `index.html` otvara
+početnu, a veze rade jer na kraju svake stranice stoji nekoliko redova koji
+se pale samo pod `file://` i vezama ka folderu dopišu `index.html`. Na
+hostingu je taj blok mrtav i adrese ostaju čiste.
+
+Ako ipak želiš pregled preko servera (bliže stvarnom hostingu):
+
+```
+cd site && python3 -m http.server 8000
+```
+
+pa otvoriti `http://localhost:8000`.
+
+## Stanje
+
+Podaci o Operateru su popunjeni — Orhan Pojskic, Sarajevska 63, Zenica,
+info@baristrator.ba i kontakt@baristrator.ba, telefon +387 61 400 529,
+datum stupanja na snagu 09.08.2026, Supabase regija EU (Frankfurt), nadležni
+sud u Zenici. Isti podaci stoje i u izvorima `docs/POLITIKA-PRIVATNOSTI.md`
+i `docs/USLOVI-KORISTENJA.md`; ako se mijenjaju, mijenjaj ih na oba mjesta.
+
+## Prije nego ode uživo
+
+1. **Pravni pregled.** Oba dokumenta su pisana prema stvarnom ponašanju
+   sistema, ali nisu pravni savjet. Vrijedi ih dati pravniku na pregled —
+   posebno tačku 12 Uslova (Apple kao korisnik trećeg lica), koja nosi
+   obaveze vezane za stvarno objavljivanje na App Storeu.
+2. **Email adrese moraju raditi.** `info@baristrator.ba` i
+   `kontakt@baristrator.ba` stoje kao kontakt u pravnim dokumentima; ako
+   domena još nema poštu, treba je postaviti prije objave.
+3. **Značke prodavnica ne vode nigdje** — aplikacija još nije objavljena.
+   Kad bude, treba im dodati poveznice.
+4. **Slike su nesmanjene** (~3,3 MB ukupno). Prije objave ih vrijedi
+   propustiti kroz pngquant ili prebaciti u WebP/AVIF.
+
+## Odakle je došlo
+
+Stranica je nastala kao koncept Y u `landing-v2/variants/`. Ta galerija
+koncepata je i dalje tu kao arhiva; njena kartica za koncept Y sada vodi
+ovdje. Slike u `site/assets/` su kopije onih iz `landing-v2/assets/` — ako
+mijenjaš snimak, mijenjaj ga ovdje, jer se odavde objavljuje.
