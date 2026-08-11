@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<!--
+THESIS: One ordinary shift, told hour by hour, is the whole pitch. Refuses the
+category page (headline, benefit grid, CTA sandwich); the argument is a story.
+OWN-WORLD: The page is the light of the day itself — pre-dawn indigo, cold dawn
+blue, warm morning gold, bright noon, amber afternoon, violet dusk, deep night.
+Giant tabular clock numerals on a continuous timeline spine; copper on light
+hours, bar-light amber on dark hours. System type only, weight and scale do
+the talking.
+STORY: A visitor lives one day in a café that swapped the notebook for
+Baristrator, believes the closing obračun is effortless and tamper-proof, and
+writes an email at 22:33.
+FIRST VIEWPORT: Pre-dawn dark. Small wordmark and quiet mailto top; mid-view
+one-line h1 and framing lede; scroll cue pointing to 06:58.
+FORM: Brief-pinned chronological timeline (no tournament run — direction fixed
+by client brief). Staging: full-bleed hour bands, sticky clock numerals.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — Jedna smjena</title>
+<meta name="description" content="Jedan običan dan u kafiću bez sveske: otvaranje, roba, troškovi i obračun koji se napravi sam. Baristrator za kafiće, barove, restorane i lance.">
+<style>
+  :root{
+    --amber:#F0A44E;      /* accent on dark hours */
+    --copper:#8F4A0E;     /* accent on light hours */
+    --btn-ink:#231402;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{overflow-x:clip}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.6;
+    background:#141B27;
+    color:#EBF0F6;
+    text-rendering:optimizeLegibility;
+  }
+  a{color:inherit}
+  a:focus-visible,button:focus-visible{
+    outline:3px solid currentColor;
+    outline-offset:3px;
+    border-radius:2px;
+  }
+  img{max-width:100%;height:auto;display:block}
+
+  /* ---------- hour bands ---------- */
+  .band{--line:rgba(235,240,246,.28);--dot:var(--amber);--acc:var(--amber)}
+  .band--light{--line:rgba(27,37,48,.28);--dot:var(--copper);--acc:var(--copper)}
+
+  .b-predawn  {background:#141B27;color:#EBF0F6}
+  .b-dawn     {background:#DEE7EE;color:#1B2530}
+  .b-morning  {background:#F3E5C8;color:#2A2010}
+  .b-midday   {background:#F7F4EE;color:#20242A}
+  .b-afternoon{background:#EFDCBB;color:#2A1F0F}
+  .b-dusk     {background:#332C48;color:#EFEAF6}
+  .b-night    {background:#1A2230;color:#EAEFF5}
+  .b-close    {background:#10151E;color:#EDF1F7}
+
+  .muted{opacity:1}
+  .b-predawn  .muted{color:#A8B8CC}
+  .b-dawn     .muted{color:#3E5265}
+  .b-morning  .muted{color:#5D4C2E}
+  .b-midday   .muted{color:#535B66}
+  .b-afternoon.band .muted,.b-afternoon .muted{color:#5D4A28}
+  .b-dusk     .muted{color:#BFB4D6}
+  .b-night    .muted{color:#A9B9CD}
+  .b-close    .muted{color:#A9B9CD}
+
+  /* ---------- header / hero ---------- */
+  .top{
+    display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+    max-width:1060px;margin:0 auto;
+    padding:1.4rem clamp(1.25rem,4vw,2.5rem) 0;
+  }
+  .wordmark{font-weight:800;letter-spacing:.02em;font-size:1.05rem;text-decoration:none}
+  .wordmark span{color:var(--amber)}
+  .top a.quiet{
+    font-size:.9rem;color:#A8B8CC;text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .top a.quiet:hover{color:#EBF0F6}
+
+  .hero{
+    max-width:1060px;margin:0 auto;
+    padding:clamp(5rem,14vh,9rem) clamp(1.25rem,4vw,2.5rem) clamp(4rem,10vh,6rem);
+  }
+  .hero p.kicker{
+    font-size:.95rem;color:#A8B8CC;margin-bottom:1.1rem;max-width:38ch;
+  }
+  h1{
+    font-size:clamp(2rem,5.5vw,3.6rem);
+    line-height:1.12;font-weight:800;letter-spacing:-.02em;
+    max-width:22ch;text-wrap:balance;
+  }
+  .hero .lede{
+    margin-top:1.4rem;font-size:clamp(1.05rem,1.6vw,1.2rem);
+    color:#A8B8CC;max-width:52ch;
+  }
+  .hero .cue{
+    margin-top:clamp(2.5rem,7vh,4.5rem);
+    display:inline-flex;align-items:center;gap:.6rem;
+    font-variant-numeric:tabular-nums;font-weight:700;color:var(--amber);
+    text-decoration:none;font-size:1.05rem;
+  }
+  .hero .cue .arr{display:inline-block;transition:transform .3s cubic-bezier(.2,.7,.3,1)}
+  .hero .cue:hover .arr{transform:translateY(4px)}
+
+  /* ---------- timeline ---------- */
+  ol.shift{list-style:none}
+  .scene{position:relative}
+  .scene-inner{
+    position:relative;
+    max-width:1060px;margin:0 auto;
+    display:grid;
+    grid-template-columns:minmax(0,230px) 64px minmax(0,1fr);
+    padding:clamp(3.5rem,9vh,6.5rem) clamp(1.25rem,4vw,2.5rem);
+  }
+  /* the spine */
+  .scene-inner::before{
+    content:"";position:absolute;top:0;bottom:0;
+    left:calc(clamp(1.25rem,4vw,2.5rem) + 230px + 31px);
+    width:2px;background:var(--line);
+  }
+  .t-col{position:relative}
+  .t-wrap{position:sticky;top:clamp(1rem,4vh,2.5rem);text-align:right;padding-right:0}
+  .t-wrap time{
+    display:block;
+    font-size:clamp(3.2rem,8vw,5.8rem);
+    font-weight:800;line-height:1;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+    color:var(--acc);
+  }
+  .t-wrap .t-label{
+    display:block;margin-top:.5rem;font-size:.95rem;font-weight:600;
+    letter-spacing:.01em;
+  }
+  /* the dot on the spine, aligned with the numeral */
+  .t-col::after{
+    content:"";position:absolute;
+    top:clamp(1rem,4vh,2.5rem);right:-40px;
+    margin-top:clamp(1.1rem,3vw,2.2rem);
+    width:14px;height:14px;border-radius:50%;
+    background:var(--dot);
+    box-shadow:0 0 0 5px color-mix(in srgb,var(--dot) 22%,transparent);
+    transform:translateY(-50%);
+  }
+  .s-body{max-width:34rem}
+  .s-body h2{
+    font-size:clamp(1.3rem,2.4vw,1.7rem);
+    font-weight:750;letter-spacing:-.01em;line-height:1.25;
+    margin-bottom:.9rem;text-wrap:balance;
+  }
+  .s-body p{margin-bottom:1rem;font-size:1.05rem}
+  .s-body p:last-child{margin-bottom:0}
+  .s-body strong{font-weight:700}
+
+  .note{
+    margin-top:1.6rem;padding:1rem 1.2rem;
+    border:1px solid var(--line);border-radius:10px;
+    font-size:.95rem;
+  }
+  .note b{font-weight:700}
+
+  /* screenshots as moments */
+  .shot{
+    margin-top:2.2rem;
+    display:flex;flex-direction:column;gap:.9rem;align-items:flex-start;
+  }
+  .shot img{
+    width:min(272px,72vw);
+    filter:drop-shadow(0 18px 32px rgba(6,10,18,.38));
+  }
+  .b-midday .shot img,.b-afternoon .shot img{
+    filter:drop-shadow(0 18px 32px rgba(42,31,15,.30));
+  }
+  .shot figcaption{font-size:.9rem;max-width:34ch}
+
+  /* ---------- closing ---------- */
+  .close-inner{
+    max-width:1060px;margin:0 auto;
+    padding:clamp(5rem,14vh,8rem) clamp(1.25rem,4vw,2.5rem) clamp(3rem,8vh,5rem);
+  }
+  .close-inner .again{
+    font-variant-numeric:tabular-nums;font-weight:800;
+    font-size:clamp(2.6rem,7vw,5.5rem);line-height:1;letter-spacing:-.02em;
+    color:var(--amber);
+  }
+  .close-inner h2{
+    margin-top:1.2rem;font-size:clamp(1.5rem,3.4vw,2.3rem);
+    font-weight:800;letter-spacing:-.015em;line-height:1.2;
+    max-width:26ch;text-wrap:balance;
+  }
+  .close-inner .sub{margin-top:1rem;max-width:50ch;font-size:1.08rem}
+  .cta{
+    display:inline-block;margin-top:2.2rem;
+    background:var(--amber);color:var(--btn-ink);
+    font-weight:750;font-size:1.08rem;text-decoration:none;
+    padding:.95rem 1.7rem;border-radius:10px;
+    box-shadow:0 10px 24px rgba(0,0,0,.35);
+    transition:transform .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s cubic-bezier(.2,.7,.3,1);
+  }
+  .cta:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.42)}
+  .cta:active{transform:translateY(0)}
+  footer{
+    max-width:1060px;margin:0 auto;
+    padding:0 clamp(1.25rem,4vw,2.5rem) 2.5rem;
+  }
+  footer p{font-size:.88rem;max-width:64ch;color:#A9B9CD}
+  footer a{text-underline-offset:3px}
+
+  /* ---------- reveal motion (one grammar: numerals surface as their hour arrives) ---------- */
+  @media (prefers-reduced-motion:no-preference){
+    .js .t-wrap{opacity:0;transform:translateY(22px);
+      transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1)}
+    .js .scene.on .t-wrap{opacity:1;transform:none}
+    .js .shot img{opacity:0;transform:translateY(16px) rotate(-1.2deg);
+      transition:opacity .8s .15s cubic-bezier(.16,1,.3,1),transform .8s .15s cubic-bezier(.16,1,.3,1)}
+    .js .scene.on .shot img{opacity:1;transform:none}
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:860px){
+    .scene-inner{
+      grid-template-columns:30px minmax(0,1fr);
+      column-gap:1.1rem;
+      padding-top:clamp(2.8rem,7vh,4.5rem);padding-bottom:clamp(2.8rem,7vh,4.5rem);
+    }
+    .scene-inner::before{left:calc(clamp(1.25rem,4vw,2.5rem) + 14px)}
+    .t-col{grid-column:2;order:1}
+    .t-wrap{position:static;text-align:left}
+    .t-col::after{
+      right:auto;left:calc(-1.1rem - 23px);
+      top:0;margin-top:clamp(1rem,4vw,1.8rem);
+    }
+    .s-body{grid-column:2;order:2;margin-top:1.3rem}
+    .spacer-col{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="band b-predawn">
+  <header class="top">
+    <a class="wordmark" href="#vrh" id="vrh">Baristrator<span>.</span></a>
+    <a class="quiet" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Pišite nam</a>
+  </header>
+
+  <section class="hero" aria-label="Uvod">
+    <p class="kicker">Kafić, utorak. Još je mrak. Svjetla se pale za sat.</p>
+    <h1>Jedna smjena, ispričana do posljednje flaše.</h1>
+    <p class="lede">Zamislite običan dan u kafiću koji je svesku zamijenio Baristratorom.
+    Ništa spektakularno se ne dešava — i upravo to je poenta.</p>
+    <a class="cue" href="#s0658">Počinje u 06:58 <span class="arr" aria-hidden="true">↓</span></a>
+  </section>
+</div>
+
+<main>
+  <ol class="shift">
+
+    <li class="scene band b-dawn" id="s0658">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="06:58">06:58</time>
+            <span class="t-label muted">Otvaranje</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Ključ, svjetlo, početni novac. To je cijela procedura.</h2>
+          <p>Konobarica otključava i upiše koliko novca ima u kasi na startu.
+          U istom trenutku Baristrator <strong>sam snimi stanje šanka i skladišta</strong> —
+          svaku flašu, svaku kesu kafe.</p>
+          <p class="muted">Niko u pola sedam ujutro ne broji boce i ne prepisuje
+          brojke u svesku. Smjena je otvorena, aparat se grije.</p>
+        </div>
+      </div>
+    </li>
+
+    <li class="scene band b-morning band--light">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="09:12">09:12</time>
+            <span class="t-label muted">Špica</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Kafe lete, a evidencija ide sama uz posao.</h2>
+          <p>Puna bašta, tri narudžbe odjednom. Sve što se proda i sve što se potroši
+          <strong>bilježi se tokom smjene</strong>, dok se dešava — a ne u ponoć,
+          po sjećanju umornog konobara.</p>
+          <p class="muted">Za osoblje je to par dodira. Ništa se ne uči napamet,
+          ništa se ne ostavlja „za poslije".</p>
+        </div>
+      </div>
+    </li>
+
+    <li class="scene band b-midday band--light">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="11:20">11:20</time>
+            <span class="t-label muted">Stigla roba</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Dostava ulazi u skladište — i u aplikaciju, istog trena.</h2>
+          <p>Kombi ispred, gajbe unutra. Ulaz robe se upiše i
+          <strong>stanje šanka i skladišta je ažurno u realnom vremenu</strong> —
+          ono što piše, to i stoji na policama.</p>
+          <div class="note"><b>Usput:</b> fiskalna kasa cijelo vrijeme radi svoj posao.
+          Baristrator <b>nije POS</b> i ne dira fiskalizaciju — radi uz sistem koji već imate.</div>
+        </div>
+      </div>
+    </li>
+
+    <li class="scene band b-afternoon band--light">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="15:04">15:04</time>
+            <span class="t-label muted">Pogled iz auta</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Vlasnik nije u lokalu. Svejedno vidi sve.</h2>
+          <p>Parking ispred banke, pet minuta pauze. Otvori telefon i pred njim je
+          <strong>kompletno stanje — šank, skladište, sve</strong> — bez ijednog
+          poziva i bez pitanja „kako je kod vas?".</p>
+          <figure class="shot">
+            <img src="../assets/shot-ukupno-stanje.png" width="691" height="1418"
+                 loading="lazy" decoding="async"
+                 alt="Ekran Baristratora s ukupnim stanjem zaliha: artikli šanka i skladišta s trenutnim količinama">
+            <figcaption class="muted">Ono što vlasnik vidi u 15:04 — s bilo kojeg mjesta.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </li>
+
+    <li class="scene band b-dusk">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="17:45">17:45</time>
+            <span class="t-label muted">Trošak usput</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Majstor popravio vitrinu, plaćen iz kase. Upisano.</h2>
+          <p>Sitnica koja inače „pojede" večerašnji obračun. Ovdje se
+          <strong>trošak upiše za par sekundi</strong> i sam uđe u račun na kraju
+          smjene — niko ga ne mora pamtiti.</p>
+          <p class="muted">Osoblje unosi jednostavno, menadžer vidi sve. Svako
+          radi svoj dio posla.</p>
+        </div>
+      </div>
+    </li>
+
+    <li class="scene band b-night">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="22:31">22:31</time>
+            <span class="t-label muted">Zatvaranje</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Smjena se zatvara. Obračun se napravi sam.</h2>
+          <p>Zadnji gost je otišao. Konobarica zatvori smjenu i
+          <strong>obračun je gotov istog trena</strong> — pazar, troškovi, stanje.
+          <strong>Višak ili manjak vlasnik vidi odmah</strong>, večeras, a ne u
+          petak kad se „nađe vremena".</p>
+          <p class="muted">Nema sabiranja na papiriću, nema „nešto fali,
+          vidjećemo sutra".</p>
+        </div>
+      </div>
+    </li>
+
+    <li class="scene band b-night">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="22:32">22:32</time>
+            <span class="t-label muted">Zapisnik</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Cijeli dan stane u jedan zapisnik: ko, šta, kada.</h2>
+          <p>Svaka promjena od jutros je <strong>zabilježena — ko je šta uradio
+          i kada</strong>. Ako nešto ne štima, ne ispituje se cijela ekipa:
+          pogleda se zapisnik, i zna se <strong>čija smjena, čija odgovornost</strong>.</p>
+          <figure class="shot">
+            <img src="../assets/shot-zapisnici.png" width="691" height="1418"
+                 loading="lazy" decoding="async"
+                 alt="Ekran Baristratora sa zapisnikom aktivnosti: hronološki popis ko je šta promijenio i kada">
+            <figcaption class="muted">Dan za sobom ostavlja trag — svaki unos, s imenom i vremenom.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </li>
+
+    <li class="scene band b-close">
+      <div class="scene-inner">
+        <div class="t-col">
+          <div class="t-wrap">
+            <time datetime="22:33">22:33</time>
+            <span class="t-label muted">Mirna savjest</span>
+          </div>
+        </div>
+        <div class="spacer-col" aria-hidden="true"></div>
+        <div class="s-body">
+          <h2>Ključ se okreće. Sveska ne postoji — i ne nedostaje nikome.</h2>
+          <p>Nema prepisivanja, nema prepravljanja, nema nagađanja. Smjena je
+          zaključena i <strong>sve se zna</strong>. Vlasnik ide kući s obračunom
+          u džepu, osoblje s čistim računom.</p>
+        </div>
+      </div>
+    </li>
+
+  </ol>
+
+  <section class="band b-close" aria-label="Kontakt">
+    <div class="close-inner">
+      <p class="again" aria-hidden="true">06:58</p>
+      <h2>Sutra sve kreće ispočetka. Pitanje je samo — sa sveskom ili bez nje?</h2>
+      <p class="sub muted">Baristrator je za kafiće, barove, restorane i lance —
+      na iOS-u i Androidu. Ako želite da vaša smjena izgleda kao ova, javite se.</p>
+      <a class="cta" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Javite nam se</a>
+    </div>
+    <footer>
+      <p>Baristrator nije POS i ne zamjenjuje fiskalnu kasu — radi uz sisteme
+      koje već koristite. Menadžeru pun uvid, osoblju jednostavan unos.
+      <a href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">CONTACT_EMAIL_NIJE_POSTAVLJEN</a></p>
+    </footer>
+  </section>
+</main>
+
+<script>
+(function(){
+  if(!('IntersectionObserver' in window))return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  document.body.classList.add('js');
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target);}
+    });
+  },{threshold:0.18});
+  document.querySelectorAll('.scene').forEach(function(s){io.observe(s);});
+})();
+</script>
+</body>
+</html>

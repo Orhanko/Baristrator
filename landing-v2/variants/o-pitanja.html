@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<!--
+THESIS: The page is the owner's sleepless night, played as a dialogue — huge questions, calm answers.
+It refuses the category default: eyebrow → headline → buttons → benefit grid → CTA. No grid, no hero.
+OWN-WORLD: Espresso-black night that lightens act by act toward a warm dawn finale; owner's voice in
+large system serif, Baristrator's voice in small system sans under a tracked tan "BARISTRATOR" cue;
+timestamps as scene notes carry the night passing (02:41 → 06:52).
+STORY: The visitor recognizes their own 3 AM questions, hears each answered plainly, and by dawn is
+invited to ask their own — one mailto action.
+FIRST VIEWPORT: masthead line; scene note "02:41…"; the h1 question at display scale, ragged-left;
+a small "odgovor ↓" cue. No buttons.
+FORM: brief-pinned dialogue ("o-pitanja"); no concept roll — the pinned architecture beats it.
+-->
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — Pitanja koja vas drže budnim</title>
+<meta name="description" content="Obračun koji se ne slaže, skladište koje niko nije 'dirao', sveska koje nema. Baristrator odgovara na pitanja koja vlasnike kafića i barova drže budnim.">
+<style>
+  :root{
+    --night-1:#17100a;
+    --night-2:#1b130c;
+    --night-3:#20160e;
+    --night-4:#251a11;
+    --night-5:#2a1e13;
+    --paper:#f4ece2;
+    --answer:#e3d5c6;
+    --muted:#b5a28e;
+    --tan:#e7b48a;
+    --dawn-bg:#f5e9d8;
+    --dawn-ink:#2a1c0f;
+    --dawn-muted:#6b5844;
+    --cta-bg:#3f2c1d;
+    --cta-ink:#f7ecdc;
+    --serif:'Iowan Old Style',Charter,Georgia,'Times New Roman',serif;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    --focus:var(--tan);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none !important;transition:none !important}
+  }
+  body{
+    background:var(--night-1);
+    color:var(--paper);
+    font-family:var(--sans);
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--tan);color:var(--night-1)}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    position:absolute;
+    inset:0 0 auto 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:1rem;
+    padding:1.4rem clamp(1.25rem,5vw,4rem);
+    font-size:.95rem;
+  }
+  .masthead .mark{font-weight:800;letter-spacing:.01em;color:var(--paper)}
+  .masthead .tag{color:var(--muted);font-size:.85rem}
+  @media (max-width:480px){.masthead .tag{display:none}}
+
+  /* ---------- acts ---------- */
+  .act{
+    min-height:100svh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:clamp(4rem,10vh,7rem) clamp(1.25rem,5vw,4rem);
+    position:relative;
+  }
+  .a1{background:var(--night-1)}
+  .a2{background:var(--night-2)}
+  .a3{background:var(--night-3)}
+  .a4{background:var(--night-4)}
+  .a5{background:var(--night-5)}
+
+  .note{
+    font-size:.82rem;
+    font-weight:600;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:1.4rem;
+  }
+  .q{
+    font-family:var(--serif);
+    font-weight:500;
+    font-size:clamp(2.3rem,6.8vw,5rem);
+    line-height:1.08;
+    letter-spacing:-.015em;
+    max-width:16ch;
+    text-wrap:balance;
+  }
+  .q em{font-style:italic}
+
+  /* ---------- answers ---------- */
+  .answer{
+    margin-top:clamp(2.5rem,6vh,4.5rem);
+    margin-left:clamp(0rem,14vw,11rem);
+    max-width:58ch;
+  }
+  .who{
+    font-size:.78rem;
+    font-weight:700;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--tan);
+    margin-bottom:.8rem;
+  }
+  .answer p{
+    color:var(--answer);
+    font-size:1.08rem;
+    line-height:1.7;
+  }
+  .answer p + p{margin-top:.9rem}
+
+  /* answers with a screenshot */
+  .duo{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem;align-items:center}
+  .shot{justify-self:start;margin-left:clamp(0rem,14vw,11rem)}
+  .shot img{
+    display:block;
+    width:min(272px,72vw);
+    height:auto;
+    filter:drop-shadow(0 22px 44px rgba(0,0,0,.55));
+  }
+  @media (min-width:920px){
+    .duo{grid-template-columns:minmax(0,1fr) auto;gap:clamp(2.5rem,5vw,5rem)}
+    .shot{margin-left:0;justify-self:end;align-self:center}
+  }
+
+  /* ---------- opening ---------- */
+  .open .hint{
+    margin-top:clamp(2.5rem,7vh,5rem);
+    color:var(--muted);
+    font-size:.9rem;
+    letter-spacing:.06em;
+  }
+  .open .hint .arrow{display:inline-block;margin-left:.4rem}
+  @media (prefers-reduced-motion: no-preference){
+    .open .note,.open h1,.open .hint{animation:settle 1s cubic-bezier(.16,1,.3,1) both}
+    .open h1{animation-delay:.15s}
+    .open .hint{animation-delay:.6s}
+    .open .arrow{animation:drift 2.6s ease-in-out 1.6s infinite}
+  }
+  @keyframes settle{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+
+  /* answer arrival — JS-gated so no-JS users always see content */
+  @media (prefers-reduced-motion: no-preference){
+    .js .answer,.js .shot{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s cubic-bezier(.16,1,.3,1)}
+    .js .shot{transition-delay:.15s}
+    .js .in .answer,.js .in .shot{opacity:1;transform:none}
+  }
+
+  /* ---------- dawn ---------- */
+  .dawn{
+    --focus:#6b4a35;
+    background:var(--dawn-bg);
+    color:var(--dawn-ink);
+    text-align:left;
+  }
+  .dawn ::selection{background:var(--cta-bg);color:var(--cta-ink)}
+  .dawn .note{color:var(--dawn-muted)}
+  .dawn .lede{
+    margin-top:clamp(2rem,5vh,3.5rem);
+    max-width:52ch;
+    font-size:1.12rem;
+    line-height:1.7;
+    color:var(--dawn-ink);
+  }
+  .cta{
+    display:inline-block;
+    margin-top:2.4rem;
+    background:var(--cta-bg);
+    color:var(--cta-ink);
+    text-decoration:none;
+    font-weight:700;
+    font-size:1.05rem;
+    padding:1rem 1.9rem;
+    border-radius:12px;
+    box-shadow:0 10px 28px rgba(0,0,0,.28);
+    transition:transform .2s ease,box-shadow .2s ease;
+  }
+  .cta:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.34)}
+  .cta:active{transform:translateY(0)}
+  .dawn footer{
+    margin-top:clamp(3.5rem,10vh,6rem);
+    padding-top:1.4rem;
+    border-top:1px solid rgba(42,28,15,.18);
+    color:var(--dawn-muted);
+    font-size:.88rem;
+    max-width:60ch;
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <span class="mark">Baristrator</span>
+  <span class="tag">za kafiće, barove i restorane</span>
+</header>
+
+<main>
+
+  <!-- 02:41 -->
+  <section class="act a1 open" aria-label="Prvo pitanje">
+    <p class="note">02:41 &middot; lokal zatvoren, kasa prebrojana drugi put</p>
+    <h1 class="q">Zašto se obračun <em>opet</em> ne slaže?</h1>
+    <p class="hint">Na ovakva pitanja postoje mirni odgovori<span class="arrow" aria-hidden="true">&darr;</span></p>
+  </section>
+
+  <!-- odgovor 1 -->
+  <section class="act a1" aria-label="Odgovor na prvo pitanje">
+    <div class="answer">
+      <p class="who">Baristrator</p>
+      <p>Zato što se do sada računalo napamet. Kod nas smjena počinje prebrojanim početnim novcem i automatskom slikom zaliha &mdash; bez ručnog popisivanja. Prodaja i troškovi bilježe se dok se dešavaju.</p>
+      <p>Kad se smjena zatvori, obračun se izračuna sam. Višak ili manjak vidite odmah &mdash; ne sutra, ne &bdquo;kad se nađe vremena&ldquo;.</p>
+    </div>
+  </section>
+
+  <!-- 03:05 -->
+  <section class="act a2" aria-label="Drugo pitanje i odgovor">
+    <p class="note">03:05 &middot; prevrćete se, nešto vam ne da mira</p>
+    <h2 class="q">Ko je zadnji dirao skladište?</h2>
+    <div class="duo">
+      <div class="answer">
+        <p class="who">Baristrator</p>
+        <p>Zna se &mdash; svaka promjena ostaje zapisana: ko, šta i kada. Svaka smjena ima ime, svaki iznos ima svog čovjeka.</p>
+        <p>Ne zato da nekoga lovite, nego da ovo pitanje više ne mora postojati.</p>
+      </div>
+      <figure class="shot">
+        <img src="../assets/shot-zapisnici.png" width="691" height="1418" alt="Ekran aplikacije Baristrator sa zapisnicima: hronološki popis promjena zaliha i novca — ko je šta uradio i kada.">
+      </figure>
+    </div>
+  </section>
+
+  <!-- 03:19 -->
+  <section class="act a3" aria-label="Treće pitanje i odgovor">
+    <p class="note">03:19 &middot; pokušavate se sjetiti šta je ostalo na policama</p>
+    <h2 class="q">Koliko nam je čega uopšte ostalo?</h2>
+    <div class="duo">
+      <div class="answer">
+        <p class="who">Baristrator</p>
+        <p>Otvorite telefon i vidite: šank i skladište, artikal po artikal, u stvarnom vremenu &mdash; odakle god da gledate.</p>
+        <p>Bez brojanja, bez zvanja konobara, bez &bdquo;mislim da ima još jedna gajba&ldquo;.</p>
+      </div>
+      <figure class="shot">
+        <img src="../assets/shot-ukupno-stanje.png" width="691" height="1418" alt="Ekran aplikacije Baristrator sa ukupnim stanjem zaliha: količine po artiklu za šank i skladište zajedno.">
+      </figure>
+    </div>
+  </section>
+
+  <!-- 03:33 -->
+  <section class="act a3" aria-label="Četvrto pitanje i odgovor">
+    <p class="note">03:33 &middot; kratko, ali uporno</p>
+    <h2 class="q">A gdje je ona sveska?</h2>
+    <div class="answer">
+      <p class="who">Baristrator</p>
+      <p>Nema je više. Papirne sveske i papirići po šanku su gotova priča &mdash; sve što se u lokalu dogodilo stoji na jednom mjestu, čitko i sabrano.</p>
+    </div>
+  </section>
+
+  <!-- 03:52 -->
+  <section class="act a4" aria-label="Peto pitanje i odgovor">
+    <p class="note">03:52 &middot; razmišljate o godišnjem, opet ga pomjerate</p>
+    <h2 class="q">Mogu li na more, a znati šta se dešava u lokalu?</h2>
+    <div class="answer">
+      <p class="who">Baristrator</p>
+      <p>Možete. Stanje i smjene vidite gdje god da ste: vama ostaje potpun uvid, osoblju jednostavan unos &mdash; na iOS-u i Androidu.</p>
+      <p>More ostane more. Lokal ostane pod kontrolom.</p>
+    </div>
+  </section>
+
+  <!-- 04:10 -->
+  <section class="act a5" aria-label="Šesto pitanje i odgovor">
+    <p class="note">04:10 &middot; posljednja sumnja prije sna</p>
+    <h2 class="q">Hoće li mi ovo praviti probleme s kasom?</h2>
+    <div class="answer">
+      <p class="who">Baristrator</p>
+      <p>Neće &mdash; Baristrator nije POS. Ne dira fiskalizaciju i ne mijenja ono što već imate: radi uz vaš postojeći sistem, a brine samo o zalihama, smjenama i obračunu.</p>
+    </div>
+  </section>
+
+  <!-- 06:52 dawn -->
+  <section class="act dawn" aria-label="Poziv na kontakt">
+    <p class="note">06:52 &middot; svanulo je</p>
+    <h2 class="q">Ostalo je još jedno pitanje &mdash; vaše.</h2>
+    <p class="lede">Recite nam kako radi vaš lokal &mdash; kafić, bar, restoran ili cijeli lanac &mdash; i pitajte nas ono što vas drži budnim. Na dobra pitanja rado odgovaramo.</p>
+    <a class="cta" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Postavite nam pitanje</a>
+    <footer>
+      <p>Baristrator &middot; zalihe, smjene i obračun za kafiće, barove, restorane i lance &middot; iOS i Android &middot; nije POS &mdash; radi uz vaš postojeći sistem.</p>
+    </footer>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('js');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  },{threshold:0.25});
+  document.querySelectorAll('.act').forEach(function(s){
+    if (s.querySelector('.answer')) io.observe(s);
+  });
+})();
+</script>
+
+</body>
+</html>

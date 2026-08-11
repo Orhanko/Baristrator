@@ -1,0 +1,214 @@
+<!--
+THESIS: One screen, one question. The page refuses the category scroll
+(eyebrow, hero, benefit rows, footer CTA) entirely: if the owner cannot
+answer the question, the product is already sold.
+OWN-WORLD: espresso near-black (#171210) under one warm lamplight pool;
+cream ink (#F2ECE2), tan secondary (#C4B4A0), one amber action (#E5A659);
+system grotesque at poster scale; the app's own dark screen bleeding off
+the edge, tone-on-tone, like a phone lying on the bar.
+STORY: owner reads the question, feels the gap, reads one breath of what
+Baristrator is, writes one email.
+FIRST VIEWPORT: is the whole page. Wordmark top-left; giant question
+mid-left; one supporting line, one amber mail action beneath it; quiet
+device row bottom-left; phone cropped at the right edge.
+FORM: brief-pinned "v-jedan · Jedan ekran" - no tournament, committed as
+specified.
+-->
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — znate li šta imate na šanku?</title>
+<meta name="description" content="Baristrator je mobilna aplikacija za zalihe, smjene i obračun kase u kafićima i barovima. Nije POS — radi uz ono što već koristite.">
+<style>
+  :root{
+    --bg:#171210;
+    --bg-lamp:#261b11;
+    --ink:#F2ECE2;
+    --sec:#C4B4A0;
+    --amber:#E5A659;
+    --amber-hi:#EDB26C;
+    --amber-ink:#2A1A08;
+    --line:#3A2F26;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{height:100%}
+  body{
+    min-height:100svh;
+    background:
+      radial-gradient(1100px 780px at 86% 72%, var(--bg-lamp), rgba(38,27,17,0) 68%),
+      var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:grid;
+    grid-template-rows:auto 1fr auto;
+    padding:clamp(20px,3.5vw,52px);
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* ---------- wordmark ---------- */
+  .marka{
+    display:flex;align-items:center;gap:.55em;
+    font-size:.95rem;font-weight:600;letter-spacing:.01em;
+    color:var(--ink);
+  }
+  .marka::before{
+    content:"";width:.5em;height:.5em;border-radius:2px;
+    background:var(--amber);flex:none;
+  }
+
+  /* ---------- the one screen ---------- */
+  main{
+    position:relative;z-index:2;
+    display:flex;flex-direction:column;justify-content:center;
+    gap:clamp(1.4rem,3vh,2.4rem);
+    max-width:660px;
+    padding-block:clamp(2rem,5vh,3rem);
+  }
+  h1{
+    font-size:clamp(2.5rem,6.4vw,5.5rem);
+    line-height:1.04;
+    font-weight:750;
+    letter-spacing:-0.022em;
+    text-wrap:balance;
+    max-width:13ch;
+  }
+  h1 em{
+    font-style:normal;
+    color:var(--amber);
+  }
+  .dah{
+    font-size:clamp(1rem,1.35vw,1.125rem);
+    line-height:1.65;
+    color:var(--sec);
+    max-width:52ch;
+  }
+  .dah strong{color:var(--ink);font-weight:600}
+
+  .radnja{align-self:flex-start;display:flex;align-items:baseline;gap:1.1rem;flex-wrap:wrap}
+  .poziv{
+    display:inline-block;
+    background:var(--amber);
+    color:var(--amber-ink);
+    font-size:1rem;font-weight:650;letter-spacing:.005em;
+    text-decoration:none;
+    padding:.85em 1.7em;
+    border-radius:999px;
+    box-shadow:0 10px 28px -8px rgba(0,0,0,.55);
+    transition:background-color .18s ease,transform .18s ease,box-shadow .18s ease;
+  }
+  .poziv:hover{
+    background:var(--amber-hi);
+    transform:translateY(-2px);
+    box-shadow:0 16px 34px -8px rgba(0,0,0,.6);
+  }
+  .poziv:active{transform:translateY(0)}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-radius:4px}
+  .poziv:focus-visible{outline-offset:5px;border-radius:999px}
+
+  /* ---------- quiet detail row ---------- */
+  footer{position:relative;z-index:2}
+  .sitno{
+    display:flex;align-items:center;gap:.7em;
+    font-size:.85rem;letter-spacing:.02em;
+    color:var(--sec);
+  }
+  .sitno span[aria-hidden]{color:var(--amber);font-size:.6em;transform:translateY(-.15em)}
+
+  /* ---------- the phone on the bar ---------- */
+  .telefon{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+  .telefon img{
+    position:absolute;
+    right:max(-90px,-7vw);
+    top:52%;
+    width:clamp(280px,26vw,400px);
+    transform:translateY(-45%) rotate(-5deg);
+    filter:drop-shadow(0 30px 60px rgba(0,0,0,.55));
+  }
+
+  /* ---------- one entrance ---------- */
+  @media (prefers-reduced-motion: no-preference){
+    .ustaje{animation:ustaje .9s cubic-bezier(.16,1,.3,1) both}
+    h1.ustaje{animation-delay:.05s}
+    .dah.ustaje{animation-delay:.15s}
+    .radnja.ustaje{animation-delay:.24s}
+    .sitno.ustaje{animation-delay:.32s}
+    .telefon img{animation:dolazi 1.1s cubic-bezier(.16,1,.3,1) .2s both}
+    @keyframes ustaje{
+      from{opacity:0;transform:translateY(16px)}
+      to{opacity:1;transform:none}
+    }
+    @keyframes dolazi{
+      from{opacity:0;transform:translateY(-45%) translateX(48px) rotate(-5deg)}
+      to{opacity:1;transform:translateY(-45%) rotate(-5deg)}
+    }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .poziv{transition:none}
+    .poziv:hover{transform:none}
+  }
+
+  /* ---------- single viewport at desktop heights ---------- */
+  @media (min-width:880px) and (min-height:560px){
+    body{height:100svh;overflow:hidden}
+  }
+  @media (min-width:880px){
+    main{max-width:min(660px,56vw)}
+  }
+
+  /* ---------- narrow: stack, phone peeks from the bottom edge ---------- */
+  @media (max-width:879px){
+    .telefon{
+      position:relative;inset:auto;order:4;
+      height:clamp(230px,38svh,330px);
+      margin:2.5rem calc(clamp(20px,3.5vw,52px) * -1) calc(clamp(20px,3.5vw,52px) * -1);
+    }
+    .telefon img{
+      right:auto;left:50%;top:0;
+      width:min(320px,72vw);
+      transform:translateX(-50%) rotate(-3deg);
+    }
+    @media (prefers-reduced-motion: no-preference){
+      .telefon img{animation:dolazi-uspravno 1.1s cubic-bezier(.16,1,.3,1) .2s both}
+      @keyframes dolazi-uspravno{
+        from{opacity:0;transform:translateX(-50%) translateY(24px) rotate(-3deg)}
+        to{opacity:1;transform:translateX(-50%) rotate(-3deg)}
+      }
+    }
+    main{padding-block:clamp(2.5rem,7vh,4rem)}
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <p class="marka">Baristrator</p>
+  </header>
+
+  <main>
+    <h1 class="ustaje">Šta je <em>ovog trenutka</em> na vašem šanku?</h1>
+    <p class="dah ustaje">
+      Ako morate otići i prebrojati — Baristrator je za vas. Mobilna aplikacija
+      za zalihe, smjene i obračun kase: stanje šanka i skladišta vidite odmah,
+      gdje god bili, a višak ili manjak izračuna se sam kad se smjena zatvori.
+      <strong>Nije POS</strong> — radi uz ono što već koristite.
+    </p>
+    <p class="radnja ustaje">
+      <a class="poziv" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Pišite nam</a>
+    </p>
+  </main>
+
+  <footer>
+    <p class="sitno ustaje">iOS <span aria-hidden="true">●</span> Android <span aria-hidden="true">●</span> za kafiće i barove</p>
+  </footer>
+
+  <div class="telefon">
+    <img src="../assets/shot-ukupno-stanje.png"
+         alt="Ekran aplikacije Baristrator: ukupno stanje zaliha po artiklu, šank i skladište zajedno, s količinama u komadima i litrama.">
+  </div>
+
+</body>
+</html>

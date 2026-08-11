@@ -1,0 +1,231 @@
+<!-- VARIANT j-podjela: 50/50 split panels, flat tinted blocks, product-first -->
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — Podjela</title>
+<meta name="description" content="Baristrator — mobilna aplikacija za kontrolu zaliha, smjena i obračuna u ugostiteljskim objektima.">
+<style>
+  :root{
+    --white:#ffffff;
+    --tint:#f4eae1;      /* topla žbuka — trakaste sekcije */
+    --tint-deep:#eadcce; /* dublji ton — hero panel */
+    --ink:#2a211b;
+    --muted:#5d5047;
+    --accent:#9c4a21;
+    --cream:#f6efe7;
+    --cream-muted:#cdbfb2;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);
+    background:var(--white);
+    line-height:1.6;
+    font-size:1.0625rem;
+  }
+  h1,h2{line-height:1.12;text-wrap:balance;margin:0 0 1rem;letter-spacing:-0.015em}
+  h1{font-size:clamp(2.3rem,4.6vw,3.75rem);font-weight:750}
+  h2{font-size:clamp(1.7rem,2.8vw,2.4rem);font-weight:700}
+  p{max-width:65ch;margin:0 0 1rem}
+  a{color:var(--accent)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:2px}
+  .band-dark :focus-visible{outline-color:var(--cream)}
+  img{max-width:100%;height:auto;display:block}
+
+  /* ---- header ---- */
+  header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:1.1rem clamp(1.25rem,4vw,3.5rem);
+    border-bottom:1px solid var(--tint-deep);
+  }
+  .wordmark{font-weight:800;font-size:1.15rem;letter-spacing:-0.01em;color:var(--ink);text-decoration:none}
+  header a.contact{font-weight:600;text-decoration:none}
+  header a.contact:hover{text-decoration:underline}
+
+  /* ---- split skeleton ---- */
+  .split{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  .half{padding:clamp(2.5rem,6vw,5.5rem) clamp(1.25rem,4.5vw,4.5rem)}
+  .panel{background:var(--tint)}
+
+  /* ---- hero ---- */
+  .hero{min-height:min(88vh,860px)}
+  .hero .panel{
+    background:var(--tint-deep);
+    align-self:stretch;
+    display:flex;align-items:center;justify-content:center;
+    padding:clamp(2rem,4vw,3.5rem);
+  }
+  .hero .panel img{
+    width:min(68%,330px);
+    filter:drop-shadow(0 26px 52px rgba(42,33,27,.32));
+    animation:settle .9s cubic-bezier(.22,.8,.36,1) both;
+  }
+  @keyframes settle{from{transform:translateY(20px)}to{transform:translateY(0)}}
+  @media (prefers-reduced-motion:reduce){
+    .hero .panel img{animation:none}
+    html{scroll-behavior:auto}
+  }
+  .eyebrow{
+    display:block;font-size:.78rem;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:1.1rem;
+  }
+  .lede{font-size:1.2rem;color:var(--muted);margin-bottom:2rem}
+  .cta-row{display:flex;flex-wrap:wrap;gap:1rem 1.5rem;align-items:center}
+  .btn{
+    display:inline-block;background:var(--accent);color:#fff;
+    font-weight:650;text-decoration:none;
+    padding:.85rem 1.7rem;border-radius:.55rem;
+    box-shadow:0 8px 20px -8px rgba(156,74,33,.55);
+  }
+  .btn:hover{background:#8a3f1b}
+  .ghost{font-weight:650;text-decoration:underline;text-underline-offset:.25em}
+
+  /* ---- benefits ---- */
+  .benefits dl{margin:0}
+  .benefits dt{font-weight:700;font-size:1.1rem}
+  .benefits dd{margin:0 0 1.4rem;color:var(--muted);max-width:58ch}
+  .benefits dd:last-child{margin-bottom:0}
+
+  /* ---- positioning ---- */
+  .pos-block+.pos-block{margin-top:1.8rem}
+  .pos-block h3{margin:0 0 .35rem;font-size:1.1rem}
+  .pos-block p{color:var(--muted);margin:0;max-width:52ch}
+
+  /* ---- screenshot moment ---- */
+  .shot-panel{
+    display:flex;align-items:center;justify-content:center;
+    align-self:stretch;
+    padding:clamp(2.5rem,5vw,4rem);
+  }
+  .shot-panel img{
+    width:min(62%,300px);
+    filter:drop-shadow(0 22px 44px rgba(42,33,27,.3));
+  }
+
+  /* ---- final CTA ---- */
+  .band-dark{background:var(--ink);color:var(--cream)}
+  .band-dark h2{color:var(--cream)}
+  .band-dark p{color:var(--cream-muted)}
+  .band-dark .half{padding-top:clamp(3rem,6vw,5rem);padding-bottom:clamp(3rem,6vw,5rem)}
+  .band-dark .cta-side{display:flex;flex-direction:column;gap:1rem;align-items:flex-start}
+  .fineprint{font-size:.9rem;color:var(--cream-muted);margin:0}
+
+  footer{
+    padding:1.2rem clamp(1.25rem,4vw,3.5rem);
+    font-size:.88rem;color:var(--muted);
+    border-top:1px solid var(--tint-deep);
+  }
+  footer p{margin:0;max-width:none}
+
+  /* ---- responsive ---- */
+  @media (max-width:880px){
+    .split{grid-template-columns:1fr}
+    .hero{min-height:0}
+    .hero .panel{order:2;padding:2.5rem 1.5rem}
+    .hero .panel img{width:min(62%,280px)}
+    .shot-panel{order:-1}
+    .band-dark .cta-side{align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="wordmark" href="#">Baristrator</a>
+  <a class="contact" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontakt</a>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="split hero" aria-labelledby="hero-h">
+    <div class="half">
+      <span class="eyebrow">Mobilna aplikacija za ugostiteljske objekte</span>
+      <h1 id="hero-h">Popis, smjene, obračun. U&nbsp;vašem džepu.</h1>
+      <p class="lede">Digitalna platforma koja vam omogućuje da vodite zalihe, smjene i obračun — na jednom mjestu.</p>
+      <div class="cta-row">
+        <a class="btn" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+        <a class="ghost" href="#kako-radi">Pogledajte kako radi</a>
+      </div>
+    </div>
+    <div class="panel">
+      <img src="../assets/shot-ukupno-stanje.png" width="691" height="1418"
+           alt="Ekran aplikacije Baristrator: ukupno stanje zaliha po artiklu, odvojeno za šank i skladište">
+    </div>
+  </section>
+
+  <!-- BENEFITS -->
+  <section class="split benefits" aria-labelledby="benefits-h">
+    <div class="half panel">
+      <h2 id="benefits-h">Kraj papira i prepisivanja.</h2>
+      <p style="color:var(--muted)">Cijelo stanje objekta živi u telefonu — bez svesaka, bez računanja napamet, bez dolaska u objekat da biste provjerili šta imate.</p>
+    </div>
+    <div class="half">
+      <dl>
+        <dt>Stanje u realnom vremenu</dt>
+        <dd>Šank i skladište, tačne količine — s bilo kojeg mjesta, u svakom trenutku.</dd>
+        <dt>Obračun se računa sam</dt>
+        <dd>Smjena počinje početnim novcem, a završava automatskim obračunom. Višak ili manjak — menadžer vidi odmah.</dd>
+        <dt>Bez ručnog popisa</dt>
+        <dd>Otvaranjem smjene stanje zaliha bilježi se automatski. Niko ništa ne prebrojava.</dd>
+        <dt>Jasna odgovornost</dt>
+        <dd>Svaka promjena je zabilježena — ko, šta i kada. Svaka smjena ima svog odgovornog.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- POSITIONING -->
+  <section class="split" aria-labelledby="pos-h">
+    <div class="half">
+      <h2 id="pos-h">Baristrator nije POS. I to je poenta.</h2>
+      <p style="color:var(--muted)">Bez fiskalne integracije i bez diranja naplate. Radi uz sistem koji već imate — i uvodi se brzo, bez mijenjanja načina rada.</p>
+    </div>
+    <div class="half panel">
+      <div class="pos-block">
+        <h3>Uloge koje imaju smisla</h3>
+        <p>Menadžer ima potpun uvid. Zaposlenici imaju jednostavan unos — i ništa više od toga.</p>
+      </div>
+      <div class="pos-block">
+        <h3>Za koga je</h3>
+        <p>Kafići, barovi, restorani i lanci objekata. Radi na iOS i Android telefonima.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREENSHOT MOMENT -->
+  <section class="split" id="kako-radi" aria-labelledby="shot-h">
+    <div class="panel shot-panel">
+      <img src="../assets/shot-zapisnici.png" width="691" height="1418" loading="lazy"
+           alt="Ekran aplikacije Baristrator: zapisnik aktivnosti — ko je šta promijenio i kada">
+    </div>
+    <div class="half">
+      <h2 id="shot-h">Sve piše. Ko, šta i kada.</h2>
+      <p style="color:var(--muted)">Svaka promjena zaliha i gotovine ostavlja trag. Nema nagađanja i nema „ne zna se ko je" — odgovornost je jasna, po smjeni i po zaposleniku.</p>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="split band-dark" aria-labelledby="cta-h">
+    <div class="half">
+      <h2 id="cta-h">Preuzmite kontrolu nad svojim objektom.</h2>
+      <p>Javite nam se — pokazat ćemo vam Baristrator na primjeru vašeg objekta.</p>
+    </div>
+    <div class="half cta-side">
+      <a class="btn" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+      <p class="fineprint">Mobilna aplikacija za iOS i Android.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>Baristrator — kontrola zaliha, smjena i obračuna za ugostiteljske objekte.</p>
+</footer>
+
+</body>
+</html>

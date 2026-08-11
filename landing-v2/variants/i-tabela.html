@@ -1,0 +1,325 @@
+<!-- VARIANT i-tabela: engineering datasheet rows, mono labels, 8px rhythm, one signal color -->
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — Tabela</title>
+<style>
+  :root {
+    --bg: #F3F5F8;
+    --paper: #FFFFFF;
+    --ink: #17202A;
+    --body: #414B58;
+    --muted: #5C6675;
+    --rule: #D8DDE4;
+    --signal: #1D4ED8;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+  body {
+    background: var(--bg);
+    color: var(--body);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+  a { color: var(--signal); }
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  h1, h2 { color: var(--ink); text-wrap: balance; letter-spacing: -0.02em; }
+  p { max-width: 68ch; }
+
+  /* ---------- header ---------- */
+  header {
+    border-bottom: 1px solid var(--rule);
+  }
+  .topbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.5rem 0;
+  }
+  .wordmark {
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .topbar a.mail {
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+  .topbar a.mail:hover { text-decoration: underline; }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 5rem 0 5rem; }
+  @keyframes rise {
+    from { transform: translateY(1rem); }
+    to   { transform: translateY(0); }
+  }
+  .hero-inner { animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+  }
+  h1 {
+    font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+    line-height: 1.08;
+    font-weight: 700;
+    margin: 1.5rem 0 0;
+  }
+  .lede {
+    font-size: 1.1875rem;
+    margin-top: 1.5rem;
+    max-width: 44ch;
+  }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 2.5rem;
+  }
+  .btn {
+    display: inline-block;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 6px;
+    padding: 0.75rem 1.5rem;
+    line-height: 1.5;
+  }
+  .btn-primary {
+    background: var(--signal);
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+  }
+  .btn-primary:hover { background: #1743B8; }
+  .btn-ghost {
+    color: var(--signal);
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .btn-ghost:hover { border-color: var(--signal); }
+
+  /* ---------- datasheet rows ---------- */
+  section { padding: 4rem 0; border-top: 1px solid var(--rule); }
+  h2 {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .spec {
+    margin-top: 2.5rem;
+  }
+  .spec > div {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 0.5rem 2rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  .spec > div:last-child { border-bottom: 1px solid var(--rule); }
+  .spec dt {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+    padding-top: 0.25rem;
+  }
+  .spec dd { color: var(--ink); }
+  .spec dd small {
+    display: block;
+    color: var(--body);
+    font-size: 0.9375rem;
+    margin-top: 0.5rem;
+  }
+
+  /* ---------- positioning ---------- */
+  .pos p { margin-top: 1.5rem; font-size: 1.125rem; }
+  .pos .spec { margin-top: 2rem; }
+  .pos .spec > div { padding: 1rem 0; }
+  .pos .spec dd { font-size: 1rem; color: var(--body); }
+
+  /* ---------- screenshots ---------- */
+  .shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3rem 4rem;
+    margin-top: 3rem;
+  }
+  .shots figure { flex: 1 1 16rem; max-width: 19rem; }
+  .shots img {
+    width: 100%;
+    max-width: 17rem;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 16px 32px rgba(23, 32, 42, 0.22));
+  }
+  .shots figcaption {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--muted);
+    margin-top: 1.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* ---------- final CTA ---------- */
+  .final p { margin-top: 1rem; }
+  .final .cta-row { margin-top: 2rem; }
+  .mail-note {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding: 2rem 0 3rem;
+    font-size: 0.9375rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    justify-content: space-between;
+  }
+
+  @media (max-width: 40rem) {
+    .hero { padding: 3.5rem 0 4rem; }
+    section { padding: 3rem 0; }
+    .spec > div { grid-template-columns: 1fr; gap: 0.5rem; }
+    .spec dt { padding-top: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap topbar">
+    <a class="wordmark" href="#">Baristrator</a>
+    <a class="mail" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontakt</a>
+  </div>
+</header>
+
+<main>
+
+  <div class="hero wrap">
+    <div class="hero-inner">
+      <p class="eyebrow">Mobilna aplikacija za ugostiteljske objekte</p>
+      <h1>Popis, smjene, obračun. U&nbsp;vašem džepu.</h1>
+      <p class="lede">Digitalna platforma koja vam omogućuje da vodite zalihe, smjene i obračun — na jednom mjestu.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+        <a class="btn btn-ghost" href="#kako-radi">Pogledajte kako radi</a>
+      </div>
+    </div>
+  </div>
+
+  <section aria-labelledby="spec-h">
+    <div class="wrap">
+      <h2 id="spec-h">Šta sistem drži pod kontrolom</h2>
+      <dl class="spec">
+        <div>
+          <dt>ZALIHE</dt>
+          <dd>Stanje šanka i skladišta u realnom vremenu — s bilo kojeg mjesta, bez dolaska u objekat.</dd>
+        </div>
+        <div>
+          <dt>SMJENE</dt>
+          <dd>Smjena se otvara s početnim novcem u kasi, a početno stanje zaliha zabilježi se samo.
+          <small>Bez ručnog popisa na primopredaji.</small></dd>
+        </div>
+        <div>
+          <dt>OBRAČUN</dt>
+          <dd>Na kraju smjene obračun se izvrši automatski. Višak ili manjak menadžer vidi odmah.</dd>
+        </div>
+        <div>
+          <dt>ZAPISNICI</dt>
+          <dd>Svaka promjena je zapisana — ko, šta i kada. Odgovornost po smjeni i zaposleniku je jasna.</dd>
+        </div>
+        <div>
+          <dt>ULOGE</dt>
+          <dd>Menadžer ima potpun uvid, zaposlenici jednostavan unos. Papirologija više nije potrebna — sve je na telefonu.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="pos" aria-labelledby="pos-h">
+    <div class="wrap">
+      <h2 id="pos-h">Nije POS — i ne mora biti</h2>
+      <p>Baristrator ne obrađuje fiskalnu naplatu i ne traži nikakvu integraciju. Radi uz sistem koji već imate, pa se uvodi brzo i bez promjene načina rada.</p>
+      <dl class="spec">
+        <div>
+          <dt>NAMIJENJENO</dt>
+          <dd>Kafići · barovi · restorani · lanci objekata</dd>
+        </div>
+        <div>
+          <dt>PLATFORME</dt>
+          <dd>iOS i Android telefoni</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="kako-radi" aria-labelledby="shots-h">
+    <div class="wrap">
+      <h2 id="shots-h">Uvid na dlanu</h2>
+      <div class="shots">
+        <figure>
+          <img src="../assets/shot-ukupno-stanje.png" width="691" height="1418" loading="lazy"
+               alt="Ekran Ukupno stanje — zbirne zalihe šanka i skladišta po artiklu, s pretragom i filterima">
+          <figcaption>Ukupno stanje — šank i skladište zajedno, po artiklu.</figcaption>
+        </figure>
+        <figure>
+          <img src="../assets/shot-zapisnici.png" width="691" height="1418" loading="lazy"
+               alt="Ekran Zapisnici — evidencija svih promjena zaliha: ko je izvršio radnju, šta i kada">
+          <figcaption>Zapisnici — svaka radnja ima ime, artikal i vrijeme.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="cta-h">
+    <div class="wrap">
+      <h2 id="cta-h">Preuzmite kontrolu nad svojim objektom</h2>
+      <p>Javite nam se — dogovorimo uvođenje u vaš objekat.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+        <span class="mail-note">CONTACT_EMAIL_NIJE_POSTAVLJEN</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap" style="display:flex; flex-wrap:wrap; gap:0.5rem 2rem; justify-content:space-between; padding:0 1.5rem;">
+    <span>Baristrator — mobilna aplikacija za ugostiteljske objekte</span>
+    <span>iOS · Android</span>
+  </div>
+</footer>
+
+</body>
+</html>

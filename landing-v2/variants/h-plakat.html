@@ -1,0 +1,297 @@
+<!-- VARIANT h-plakat: typographic poster sequence, giant type, mono + amber -->
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baristrator — Plakat</title>
+<meta name="description" content="Baristrator — mobilna aplikacija za kontrolu zaliha, smjena i obračuna u ugostiteljskim objektima.">
+<style>
+  :root{
+    --ink:#141414;        /* 18.42:1 na bijeloj */
+    --muted:#4A4A4A;      /* 8.86:1 na bijeloj */
+    --amber:#B45309;      /* 5.02:1 na bijeloj */
+    --amber-bright:#F59E0B; /* 8.58:1 na --ink */
+    --paper:#FFFFFF;
+    --hairline:#E4E1DC;
+  }
+  *,*::before,*::after{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+  body{
+    font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    overflow-x:clip;
+    -webkit-font-smoothing:antialiased;
+  }
+  a:focus-visible, .btn:focus-visible{
+    outline:3px solid var(--amber);
+    outline-offset:3px;
+    border-radius:2px;
+  }
+  .cta-final a:focus-visible{ outline-color:var(--amber-bright); }
+
+  .wrap{
+    max-width:68rem;
+    margin-inline:auto;
+    padding-inline:clamp(1.25rem, 5vw, 3rem);
+  }
+
+  /* ---------- hero poster ---------- */
+  .hero{
+    min-height:92svh;
+    display:flex;
+    flex-direction:column;
+  }
+  .masthead{
+    padding-block:1.5rem;
+    font-weight:800;
+    font-size:1.125rem;
+    letter-spacing:-0.01em;
+  }
+  .masthead b{ color:var(--amber); }
+  .hero-body{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding-block:clamp(3rem, 8vh, 6rem);
+  }
+  .kicker{
+    text-transform:uppercase;
+    letter-spacing:0.14em;
+    font-size:0.8125rem;
+    font-weight:600;
+    color:var(--amber);
+    margin-bottom:1.75rem;
+  }
+  h1{
+    font-size:clamp(2.875rem, 10.5vw, 6rem);
+    line-height:0.98;
+    font-weight:800;
+    letter-spacing:-0.035em;
+    text-wrap:balance;
+    max-width:16ch;
+  }
+  h1 .dot{
+    color:var(--amber);
+    display:inline-block;
+    animation:dotpop 0.7s cubic-bezier(.16,1,.3,1) 0.15s;
+  }
+  @keyframes dotpop{
+    from{ transform:scale(0.3); }
+    65%{ transform:scale(1.18); }
+    to{ transform:scale(1); }
+  }
+  .lede{
+    margin-top:2rem;
+    font-size:clamp(1.125rem, 2vw, 1.375rem);
+    color:var(--muted);
+    max-width:38ch;
+    text-wrap:pretty;
+  }
+  .cta-row{
+    margin-top:2.75rem;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:1.25rem 2rem;
+  }
+  .btn{
+    display:inline-block;
+    background:var(--ink);
+    color:#FFFFFF;
+    text-decoration:none;
+    font-weight:700;
+    font-size:1.0625rem;
+    padding:1rem 2.25rem;
+    border-radius:0.375rem;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 24px -8px rgba(20,20,20,0.35);
+  }
+  .link-arrow{
+    color:var(--ink);
+    font-weight:600;
+    text-decoration:underline;
+    text-underline-offset:0.3em;
+    text-decoration-color:var(--amber);
+    text-decoration-thickness:2px;
+  }
+  .link-arrow:hover{ color:var(--amber); }
+
+  /* ---------- poster statements ---------- */
+  .poster{
+    border-top:1px solid var(--hairline);
+    padding-block:clamp(5rem, 14vh, 9rem);
+  }
+  .mark{
+    width:3.5rem;
+    height:0.3125rem;
+    background:var(--amber-bright);
+    margin-bottom:2rem;
+  }
+  .statement{
+    font-size:clamp(2.125rem, 6.5vw, 4.25rem);
+    line-height:1.04;
+    font-weight:800;
+    letter-spacing:-0.03em;
+    text-wrap:balance;
+    max-width:20ch;
+  }
+  .statement em{
+    font-style:normal;
+    color:var(--amber);
+  }
+  .support{
+    margin-top:1.5rem;
+    font-size:clamp(1.0625rem, 1.8vw, 1.25rem);
+    color:var(--muted);
+    max-width:44ch;
+    text-wrap:pretty;
+  }
+  .poster + .poster-sub{
+    border-top:none;
+    padding-top:0;
+  }
+
+  /* ---------- screenshot poster ---------- */
+  .shots{
+    margin-top:clamp(3rem, 7vh, 5rem);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-start;
+    gap:clamp(1.5rem, 4vw, 3.5rem);
+  }
+  .shots figure{ margin:0; }
+  .shots img{
+    display:block;
+    width:clamp(230px, 36vw, 320px);
+    max-width:100%;
+    height:auto;
+    filter:drop-shadow(0 22px 34px rgba(20,20,20,0.28));
+  }
+  .shots figcaption{
+    margin-top:1.25rem;
+    font-size:0.9375rem;
+    color:var(--muted);
+    max-width:32ch;
+  }
+  .shots figure:nth-child(2){
+    margin-top:clamp(0rem, 6vw, 4.5rem);
+  }
+
+  /* ---------- final poster ---------- */
+  .cta-final{
+    background:var(--ink);
+    color:#FFFFFF;
+    padding-block:clamp(5rem, 15vh, 10rem);
+  }
+  .cta-final .statement{ color:#FFFFFF; }
+  .cta-final .statement em{ color:var(--amber-bright); }
+  .cta-final .support{ color:#C9C9C9; } /* 11.13:1 na --ink */
+  .btn-amber{
+    background:var(--amber-bright);
+    color:var(--ink); /* 8.58:1 */
+  }
+  .btn-amber:hover{
+    box-shadow:0 10px 26px -8px rgba(245,158,11,0.45);
+  }
+  .colophon{
+    margin-top:clamp(3.5rem, 8vh, 6rem);
+    padding-top:1.5rem;
+    border-top:1px solid rgba(255,255,255,0.18);
+    font-size:0.875rem;
+    color:#C9C9C9;
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.5rem 2rem;
+    justify-content:space-between;
+  }
+  .colophon b{ color:#FFFFFF; font-weight:700; }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    h1 .dot{ animation:none; }
+    .btn{ transition:none; }
+    .btn:hover{ transform:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap masthead">Baristrator<b>.</b></div>
+  <div class="wrap hero-body">
+    <p class="kicker">Mobilna aplikacija za ugostiteljske objekte</p>
+    <h1>Popis, smjene, obračun. U vašem džepu<span class="dot">.</span></h1>
+    <p class="lede">Digitalna platforma koja vam omogućuje da vodite zalihe, smjene i obračun — na jednom mjestu.</p>
+    <div class="cta-row">
+      <a class="btn" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+      <a class="link-arrow" href="#ekrani">Pogledajte kako radi&nbsp;↓</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section aria-label="Prednosti">
+    <div class="wrap poster">
+      <div class="mark" aria-hidden="true"></div>
+      <h2 class="statement">Stanje šanka i skladišta znate <em>odmah</em>. I kad niste u objektu.</h2>
+      <p class="support">Svaka promjena količine vidi se u realnom vremenu, s bilo kojeg mjesta. Bez papira, bez sveski — sve je na telefonu.</p>
+    </div>
+    <div class="wrap poster">
+      <div class="mark" aria-hidden="true"></div>
+      <h2 class="statement">Smjena se zatvori. Obračun je <em>već gotov</em>.</h2>
+      <p class="support">Na otvaranju smjene unese se početni novac, a stanje artikala zabilježi se automatski — bez ručnog prebrojavanja. Višak ili manjak menadžer vidi istog trenutka.</p>
+    </div>
+  </section>
+
+  <section aria-label="Pozicioniranje">
+    <div class="wrap poster">
+      <div class="mark" aria-hidden="true"></div>
+      <h2 class="statement">Baristrator <em>nije POS</em>. I ne mora biti.</h2>
+      <p class="support">Bez fiskalne integracije i bez promjene naplate — radi uz vaš postojeći sistem i uvodi se brzo, bez zastoja u poslu.</p>
+    </div>
+  </section>
+
+  <section id="ekrani" aria-label="Ekrani aplikacije">
+    <div class="wrap poster">
+      <div class="mark" aria-hidden="true"></div>
+      <h2 class="statement">Svaka promjena ostavlja <em>trag</em>.</h2>
+      <p class="support">Ko, šta i kada — svaki unos je zabilježen, a odgovornost po smjeni i zaposleniku je jasna. Menadžer ima potpun uvid; zaposleniku ostaje jednostavan unos.</p>
+      <div class="shots">
+        <figure>
+          <img src="../assets/shot-ukupno-stanje.png" width="691" height="1418" loading="lazy"
+               alt="Ekran aplikacije „Ukupno stanje“ — zbirni pregled količine svakog artikla u šanku i skladištu">
+          <figcaption>Ukupno stanje — šank i skladište na jednom ekranu.</figcaption>
+        </figure>
+        <figure>
+          <img src="../assets/shot-zapisnici.png" width="691" height="1418" loading="lazy"
+               alt="Ekran aplikacije „Zapisnici“ — evidencija svake promjene zaliha: ko, šta i kada">
+          <figcaption>Zapisnici — evidencija svake radnje: ko, šta i kada.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-final" aria-label="Kontakt">
+    <div class="wrap">
+      <h2 class="statement">Kraj papirologije<em>.</em></h2>
+      <p class="support">Za kafiće, barove, restorane i lance objekata. Radi na iOS i Android telefonima.</p>
+      <div class="cta-row">
+        <a class="btn btn-amber" href="mailto:CONTACT_EMAIL_NIJE_POSTAVLJEN">Kontaktirajte nas</a>
+      </div>
+      <footer class="colophon">
+        <span><b>Baristrator</b> — kontrola zaliha, smjena i obračuna</span>
+        <span>iOS · Android</span>
+      </footer>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

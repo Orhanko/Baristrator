@@ -9,9 +9,12 @@
       * { box-sizing: border-box; }
       body { margin:0; padding:clamp(24px,5vw,64px); background:#131313; color:#f0eeea;
              font:16px/1.6 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif; }
-      header { max-width:60ch; margin-bottom:48px; }
+      header { max-width:64ch; margin-bottom:14px; }
       h1 { font-size:clamp(1.5rem,3vw,2rem); margin:0 0 12px; letter-spacing:-0.02em; }
       .note { color:#a09a92; margin:0; }
+      h2.sekcija { font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; color:#b8925a;
+                   margin:48px 0 6px; font-weight:600; }
+      h2.sekcija + p { color:#7d766e; font-size:.9rem; margin:0 0 20px; max-width:70ch; }
       .grid { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); max-width:1200px; }
       a.card { display:block; padding:24px; border:1px solid #2e2a26; border-radius:14px;
                background:#1b1917; text-decoration:none; color:inherit;
@@ -20,10 +23,13 @@
       a.card:focus-visible { outline:2px solid #e7b48a; outline-offset:3px; }
       .tag { display:inline-block; font-size:.75rem; letter-spacing:.1em; text-transform:uppercase;
              color:#b8925a; margin-bottom:10px; }
-      h2 { font-size:1.125rem; margin:0 0 8px; }
+      h3 { font-size:1.125rem; margin:0 0 8px; }
       p.desc { margin:0; color:#a09a92; font-size:.9375rem; }
+      .mech { display:block; margin-top:12px; font-size:.8125rem; color:#7d766e; }
       .swatches { display:flex; gap:6px; margin-top:16px; }
       .sw { width:22px; height:22px; border-radius:5px; border:1px solid rgba(255,255,255,.14); }
+      .staro a.card { padding:18px; }
+      .staro h3 { font-size:1rem; }
       footer { margin-top:56px; color:#7d766e; font-size:.875rem; max-width:70ch; }
       code { background:#232020; padding:2px 6px; border-radius:4px; font-size:.875em; }
       @media (prefers-reduced-motion: reduce){ a.card{transition:none} a.card:hover{transform:none} }
@@ -32,27 +38,125 @@
   <body>
     <header>
       <h1>Varijante landing stranice</h1>
-      <p class="note">Tri nova smjera plus trenutna verzija. Otvorite svaku, pa recite koja vam
-      najviše odgovara — od nje pravimo finalnu.</p>
+      <p class="note">Dvanaest novih koncepata — svaki ima drugačiju arhitekturu stranice,
+      a ne samo drugu boju i font. Posljednji, Y, spaja V i R u jedan potez.
+      Ispod njih stoje ranije varijante, radi poređenja.</p>
     </header>
+
+    <h2 class="sekcija">Novi koncepti</h2>
+    <p>Svaki koncept drugačije priča priču: neki kroz vrijeme, neki kroz razgovor,
+    neki kroz nešto što možete dirati.</p>
     <div class="grid">
-      <a class="card" href="a-sank.html"><span class="tag">Varijanta A</span><h2>Šank</h2>
-        <p class="desc">Stranica kao noćni šank: svjetlo kroz staklo, mesingana linija koja nosi
-        sadržaj, topli sjaj iza uređaja.</p>
-        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#0b0f0d"></span><span class="sw" style="background:#121a17"></span><span class="sw" style="background:#b8925a"></span><span class="sw" style="background:#e0a45c"></span></div></a>
-      <a class="card" href="b-knjiga.html"><span class="tag">Varijanta B</span><h2>Knjiga</h2>
-        <p class="desc">Stranica kao knjiga stanja, ali u tinti: dvije linirane kolone — Šank i
-        Skladište — nose cijelu stranicu.</p>
-        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#0e0f11"></span><span class="sw" style="background:#2b3440"></span><span class="sw" style="background:#8c2f2a"></span><span class="sw" style="background:#c98f4e"></span></div></a>
-      <a class="card" href="c-instrument.html"><span class="tag">Varijanta C</span><h2>Instrument</h2>
-        <p class="desc">Stranica kao tehnički list preciznog instrumenta: stroga mreža, tanke
-        linije, svijetla podloga. Najmanje teksta.</p>
-        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#f2f2f0"></span><span class="sw" style="background:#101112"></span><span class="sw" style="background:#c9c9c4"></span><span class="sw" style="background:#c8442a"></span></div></a>
-      <a class="card" href="../index.html"><span class="tag">Trenutna</span><h2>Postojeća verzija</h2>
-        <p class="desc">Ono što je već napravljeno — za poređenje. Espresso paleta, sedam sekcija.</p>
-        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#161311"></span><span class="sw" style="background:#201b18"></span><span class="sw" style="background:#8e6a55"></span><span class="sw" style="background:#e7b48a"></span></div></a>
+      <a class="card" href="n-smjena.html"><span class="tag">Koncept N</span><h3>Jedna smjena</h3>
+        <p class="desc">Cijela stranica je hronologija jedne smjene — od 06:58 do zatvaranja.
+        Pitch izlazi iz priče, a ne iz spiska prednosti.</p>
+        <span class="mech">Mehanika: vremenska osa s velikim satnicama</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#101620"></span><span class="sw" style="background:#dde5ee"></span><span class="sw" style="background:#f4e7c8"></span><span class="sw" style="background:#e8a04c"></span></div></a>
+
+      <a class="card" href="o-pitanja.html"><span class="tag">Koncept O</span><h3>Pitanja</h3>
+        <p class="desc">Stranica je razgovor: vlasnikova noćna pitanja postavljena ogromno,
+        a proizvod odgovara mirnim, drugim glasom.</p>
+        <span class="mech">Mehanika: dva tipografska glasa, pitanje po ekranu</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#1a120c"></span><span class="sw" style="background:#e8e0d4"></span><span class="sw" style="background:#8a7a63"></span><span class="sw" style="background:#c98f4e"></span></div></a>
+
+      <a class="card" href="p-racun.html"><span class="tag">Koncept P</span><h3>Probajte obračun</h3>
+        <p class="desc">Hero je pravi kalkulator: unesete svoje brojeve i odmah vidite
+        izračunati iznos i presudu — višak ili manjak.</p>
+        <span class="mech">Mehanika: interaktivni obračun uživo</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#F5F1E8"></span><span class="sw" style="background:#221D14"></span><span class="sw" style="background:#1D5C41"></span><span class="sw" style="background:#8F2318"></span></div></a>
+
+      <a class="card" href="q-sveska.html"><span class="tag">Koncept Q</span><h3>Sveska</h3>
+        <p class="desc">Dva svijeta jedan protiv drugog: papirna sveska s precrtanim
+        ceduljama i tragom šoljice — pa isti lokal, bez nje.</p>
+        <span class="mech">Mehanika: prije/poslije sudar, rukopis protiv zapisa</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#EDE4CE"></span><span class="sw" style="background:#1B3357"></span><span class="sw" style="background:#8A2417"></span><span class="sw" style="background:#14110E"></span></div></a>
+
+      <a class="card" href="r-telefon.html"><span class="tag">Koncept R</span><h3>Telefon</h3>
+        <p class="desc">Telefon stoji na mjestu dok priča prolazi pored njega —
+        i mijenja ekran u ritmu teksta.</p>
+        <span class="mech">Mehanika: sticky uređaj, tekst klizi</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#0d0b09"></span><span class="sw" style="background:#f0ece4"></span><span class="sw" style="background:#8a7a63"></span><span class="sw" style="background:#d99a4e"></span></div></a>
+
+      <a class="card" href="s-traka.html"><span class="tag">Koncept S</span><h3>Traka</h3>
+        <p class="desc">Jedna traka izvještaja koja se ispisuje kroz smjenu, a bilješke
+        na margini objašnjavaju šta je aplikacija upravo uradila.</p>
+        <span class="mech">Mehanika: kasa-traka + margine</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#17130F"></span><span class="sw" style="background:#F7F3E7"></span><span class="sw" style="background:#93251A"></span><span class="sw" style="background:#DCA857"></span></div></a>
+
+      <a class="card" href="t-mapa.html"><span class="tag">Koncept T</span><h3>Mapa lokala</h3>
+        <p class="desc">Lokal nacrtan kao sistem: šank, skladište, smjena, kasa, zapisnik i vi —
+        povezani tokovima. Tekst živi na mapi.</p>
+        <span class="mech">Mehanika: velika SVG shema</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#0f1621"></span><span class="sw" style="background:#e7edf5"></span><span class="sw" style="background:#4ec9a8"></span><span class="sw" style="background:#e0a45c"></span></div></a>
+
+      <a class="card" href="u-vodoravno.html"><span class="tag">Koncept U</span><h3>Špil</h3>
+        <p class="desc">Stranica ide bočno — šest složenih slajdova kao prezentacija;
+        na telefonu se sve uredno slaže vertikalno.</p>
+        <span class="mech">Mehanika: horizontalni scroll-snap deck</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#171310"></span><span class="sw" style="background:#F4EDE2"></span><span class="sw" style="background:#E8B04B"></span><span class="sw" style="background:#8A4B14"></span></div></a>
+
+      <a class="card" href="v-jedan.html"><span class="tag">Koncept V</span><h3>Jedan ekran</h3>
+        <p class="desc">Bez skrolanja. Jedno pitanje, jedan odgovor, jedna akcija —
+        i ništa više. Samopouzdanje praznine.</p>
+        <span class="mech">Mehanika: cijela stranica u jednom pogledu</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#151210"></span><span class="sw" style="background:#f2ede6"></span><span class="sw" style="background:#d99a4e"></span><span class="sw" style="background:#8a7a63"></span></div></a>
+
+      <a class="card" href="w-test.html"><span class="tag">Koncept W</span><h3>Prepoznajete li se?</h3>
+        <p class="desc">Šest rečenica iz stvarnih kafića. Označite one koje ste čuli —
+        stranica vam odgovara dok označavate.</p>
+        <span class="mech">Mehanika: interaktivna samodijagnoza</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#221a12"></span><span class="sw" style="background:#f0e8dc"></span><span class="sw" style="background:#c9a227"></span><span class="sw" style="background:#8a7a63"></span></div></a>
+
+      <a class="card" href="x-noc.html"><span class="tag">Koncept X</span><h3>Ponoć</h3>
+        <p class="desc">Počinje u mraku u 00:47, telefon je jedino svjetlo — a stranica
+        se pred kraj doslovno razdani.</p>
+        <span class="mech">Mehanika: filmski scenariji, tama → zora</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#0b0a12"></span><span class="sw" style="background:#e8e2d6"></span><span class="sw" style="background:#3a2f28"></span><span class="sw" style="background:#f0d9b0"></span></div></a>
+
+      <a class="card" href="../../site/index.html"><span class="tag">Koncept Y — spoj V + R · izabran</span><h3>Jedan ekran, pa putovanje</h3>
+        <p class="desc">Otvara se kao V: jedno pitanje preko cijelog ekrana i telefon presječen
+        desnom ivicom. Na skrol se isti telefon ispravi, smanji i otputuje u desnu kolonu —
+        na mjesto gdje ga R drži zakačenog — pa preuzme priču. Na kraju se
+        uređaj povuče i ostane samo znak, koji se vidi i na samom dnu.</p>
+        <span class="mech">Mehanika: jedan uređaj putuje iz postera u sticky poziciju</span>
+        <div class="swatches" aria-hidden="true"><span class="sw" style="background:#171210"></span><span class="sw" style="background:#f2ece2"></span><span class="sw" style="background:#c4b4a0"></span><span class="sw" style="background:#e5a659"></span></div></a>
     </div>
-    <footer><p>Ništa od ovoga nije commitano. Kontakt adresa je i dalje
-    <code>CONTACT_EMAIL_NIJE_POSTAVLJEN</code> na svim varijantama.</p></footer>
+
+    <h2 class="sekcija">Ranije varijante</h2>
+    <p>Prvi krug (stil i paleta na istoj strukturi) — ostavljeno radi poređenja.</p>
+    <div class="grid staro">
+      <a class="card" href="a-sank.html"><span class="tag">A</span><h3>Šank</h3>
+        <p class="desc">Tamni šank, mesingana linija, topli sjaj iza uređaja.</p></a>
+      <a class="card" href="b-knjiga.html"><span class="tag">B</span><h3>Knjiga</h3>
+        <p class="desc">Knjiga stanja u tinti, dvije linirane kolone.</p></a>
+      <a class="card" href="c-instrument.html"><span class="tag">C</span><h3>Instrument</h3>
+        <p class="desc">Tehnički list, stroga mreža, svijetla podloga.</p></a>
+      <a class="card" href="d-papir.html"><span class="tag">D</span><h3>Papir</h3>
+        <p class="desc">Švicarski bijeli papir, crna tipografija.</p></a>
+      <a class="card" href="e-krem.html"><span class="tag">E</span><h3>Krema</h3>
+        <p class="desc">Krem podloga, espresso tinta, meni kafića.</p></a>
+      <a class="card" href="f-ugalj.html"><span class="tag">F</span><h3>Ugalj</h3>
+        <p class="desc">Hladni ugalj, tanke linije, jedna zlatna.</p></a>
+      <a class="card" href="g-list.html"><span class="tag">G</span><h3>List</h3>
+        <p class="desc">Novinski feljton, serifni naslovi.</p></a>
+      <a class="card" href="h-plakat.html"><span class="tag">H</span><h3>Plakat</h3>
+        <p class="desc">Ogromna tipografija, jedna misao po sekciji.</p></a>
+      <a class="card" href="i-tabela.html"><span class="tag">I</span><h3>Tabela</h3>
+        <p class="desc">Tehnička specifikacija u redovima.</p></a>
+      <a class="card" href="j-podjela.html"><span class="tag">J</span><h3>Podjela</h3>
+        <p class="desc">Svijetla 50/50 podjela, terakota akcenat.</p></a>
+      <a class="card" href="k-mono.html"><span class="tag">K</span><h3>Monohrom</h3>
+        <p class="desc">Crno-bijelo; ekrani su jedina boja.</p></a>
+      <a class="card" href="l-linija.html"><span class="tag">L</span><h3>Linija</h3>
+        <p class="desc">Jedna neprekidna zlatna vertikala.</p></a>
+      <a class="card" href="m-zrak.html"><span class="tag">M</span><h3>Zrak</h3>
+        <p class="desc">Prozračno jutarnje svjetlo, mekani sjaj.</p></a>
+      <a class="card" href="../index.html"><span class="tag">Trenutna</span><h3>Postojeća verzija</h3>
+        <p class="desc">Ono što je već napravljeno.</p></a>
+    </div>
+
+    <footer><p>Ništa od ovoga nije objavljeno kao finalna stranica. Kontakt adresa je na svim
+    varijantama i dalje <code>CONTACT_EMAIL_NIJE_POSTAVLJEN</code> — treba je zamijeniti prije
+    objave.</p></footer>
   </body>
 </html>
