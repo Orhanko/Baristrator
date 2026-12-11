@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,6 +14,10 @@ class ShiftCubit extends Cubit<ShiftState> {
   RealtimeChannel? _realtimeChannel;
   String? _venueId;
   bool _holdEndedScreen = false;
+
+  /// Shifts already offered to the start-snapshot repair this app session, so
+  /// realtime echoes and resumes don't re-run it on every sync.
+  final Set<String> _startSnapshotRepairAttempted = <String>{};
 
   ShiftCubit() : super(ShiftInitial());
 
@@ -47,6 +53,9 @@ class ShiftCubit extends Cubit<ShiftState> {
       final activeShift = await _shiftService.getActiveShift(venueId);
       if (activeShift != null) {
         emit(ShiftActive(activeShift));
+        // Fire-and-forget: heals shifts opened by the old non-atomic path.
+        // Never awaited — the shift screen must not wait on, or fail from, it.
+        unawaited(repairStartSnapshotsIfNeeded(activeShift));
       } else {
         final history = await _shiftService.getShiftHistory(venueId);
         emit(ShiftNoActive(history: history));
@@ -55,6 +64,42 @@ class ShiftCubit extends Cubit<ShiftState> {
       if (!silent) {
         emit(ShiftError('Failed to load shift status: ${e.toString()}'));
       }
+    }
+  }
+
+  /// Backfills any start snapshots missing from a live shift, at most once per
+  /// shift per app session. Returns how many rows were added (0 if none were
+  /// missing, or none could be repaired safely).
+  ///
+  /// Shifts opened before the atomic start_shift_with_snapshot path can be
+  /// missing rows for items that were on the bar all along. Repairing on load
+  /// matters: only items whose quantity has not moved since the shift opened
+  /// can be recovered, so the window closes as the shift gets busier.
+  ///
+  /// Failures are swallowed on purpose — this is opportunistic housekeeping,
+  /// never a reason to break the shift screen. A failed attempt is not recorded,
+  /// so the next sync retries it.
+  Future<int> repairStartSnapshotsIfNeeded(Shift shift) async {
+    if (shift.status != 'in_progress') return 0;
+    if (!_startSnapshotRepairAttempted.add(shift.id)) return 0;
+    try {
+      final repaired = await _shiftService.repairShiftStartSnapshots(
+        shiftId: shift.id,
+        venueId: shift.venueId,
+      );
+      if (kDebugMode && repaired > 0) {
+        debugPrint(
+          '[ShiftCubit] backfilled $repaired missing start snapshot(s) '
+          'for shift ${shift.id}',
+        );
+      }
+      return repaired;
+    } catch (e) {
+      _startSnapshotRepairAttempted.remove(shift.id);
+      if (kDebugMode) {
+        debugPrint('[ShiftCubit] start-snapshot repair failed: $e');
+      }
+      return 0;
     }
   }
 

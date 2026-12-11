@@ -113,6 +113,22 @@ class ShiftService {
     }
   }
 
+  /// Opens the shift and writes every bar-sellable start snapshot in a single
+  /// server-side transaction.
+  ///
+  /// This used to insert the shift, then loop one network round-trip per item.
+  /// Because the shift row was already committed by then, a single failed
+  /// round-trip (flaky data, timeout, brief 5xx) left a live shift carrying a
+  /// partial opening snapshot — invisible afterwards, since getActiveShift only
+  /// checks status. It surfaced much later as "Nema početnog snapshota za ovaj
+  /// artikl" on an item that had been on the bar the whole time.
+  ///
+  /// start_shift_with_snapshot makes it all-or-nothing: either a shift with a
+  /// complete opening photo, or no shift and a clean, retryable error.
+  ///
+  /// The "already active" check is the DB's now (partial unique index
+  /// shifts_one_in_progress_per_venue), so a double-tap on a slow connection
+  /// can no longer slip two shifts past a client-side pre-check.
   Future<Shift> startShift({
     required String venueId,
     required double startingMoney,
@@ -120,30 +136,21 @@ class ShiftService {
     required String userName,
   }) async {
     try {
-      final existing = await getActiveShift(venueId);
-      if (existing != null) {
-        throw Exception('A shift is already active for this venue');
+      // start_time is left to the DB default now() (timestamptz UTC); see
+      // shifts_start_time_default_now — client clocks and ISO encoding skew it.
+      final response = await _supabase.rpc(
+        'start_shift_with_snapshot',
+        params: {
+          'p_venue_id': venueId,
+          'p_starting_money': startingMoney,
+          'p_opened_by_user_id': userId,
+          'p_opened_by_name': userName,
+        },
+      );
+      if (response == null) {
+        throw Exception('No response from start_shift_with_snapshot');
       }
-
-      // Omit start_time: DB default now() (timestamptz UTC) avoids client/simulator
-      // timezone or ISO encoding mismatches vs DateTime.now() / toLocal() display.
-      final response = await _supabase
-          .from('shifts')
-          .insert({
-            'venue_id': venueId,
-            'status': 'in_progress',
-            'starting_money': startingMoney,
-            'opened_by_user_id': userId,
-            'opened_by_name': userName,
-          })
-          .select()
-          .single();
-
-      final shift = Shift.fromJson(response);
-
-      await _takeSnapshot(shift.id, venueId, 'start');
-
-      return shift;
+      return Shift.fromJson(Map<String, dynamic>.from(response as Map));
     } catch (e) {
       throw Exception('Failed to start shift: $e');
     }
@@ -191,7 +198,15 @@ class ShiftService {
             'Only the user who opened the shift, the user designated to close it, or a manager can close it.');
       }
 
-      await _takeSnapshot(shiftId, venueId, 'end');
+      // One statement, one transaction — same reasoning as startShift. A blip
+      // here aborts the close cleanly instead of half-writing the closing photo.
+      await _supabase.rpc(
+        'take_shift_end_snapshot',
+        params: {
+          'p_shift_id': shiftId,
+          'p_venue_id': venueId,
+        },
+      );
 
       // end_time = now() in Postgres; cost and expected_money are computed
       // server-side from shift_costs / shift_sales + adjustments
@@ -436,35 +451,33 @@ class ShiftService {
   // Snapshots
   // ---------------------------------------------------------------------------
 
-  Future<void> _takeSnapshot(
-      String shiftId, String venueId, String snapshotType) async {
+  /// Backfills start snapshots missing from a live shift, returning how many
+  /// rows were added.
+  ///
+  /// Only for shifts opened by the old non-atomic path (or an older build).
+  /// The server repairs an item only when its opening quantity is *provable* —
+  /// the item existed at open and its quantity has not moved since. A lost
+  /// opening count is never estimated: the correction dialog applies
+  /// (entered - recorded_start) as a delta to live stock, so a fabricated
+  /// baseline would silently corrupt real inventory.
+  ///
+  /// Worth calling early: the sooner after open, the more items are still
+  /// untouched and therefore recoverable.
+  Future<int> repairShiftStartSnapshots({
+    required String shiftId,
+    required String venueId,
+  }) async {
     try {
-      final items = await _supabase
-          .from('inventory_items')
-          .select()
-          .eq('venue_id', venueId)
-          .eq('active', true)
-          .eq('location', 'bar')
-          .eq('inventory_type', 'sellable');
-
-      for (final item in items) {
-        // Idempotent snapshot writes: if an end-snapshot already exists (e.g. user retries),
-        // update it instead of failing on the unique constraint.
-        await _supabase.from('shift_inventory_snapshots').upsert(
-          {
-            'shift_id': shiftId,
-            'inventory_item_id': item['id'],
-            'quantity': item['current_quantity'],
-            'snapshot_type': snapshotType,
-            'price': item['price'],
-            'item_name': item['name'],
-            'unit': item['unit'],
-          },
-          onConflict: 'shift_id,inventory_item_id,snapshot_type',
-        );
-      }
+      final response = await _supabase.rpc(
+        'repair_shift_start_snapshots',
+        params: {
+          'p_shift_id': shiftId,
+          'p_venue_id': venueId,
+        },
+      );
+      return (response as num?)?.toInt() ?? 0;
     } catch (e) {
-      throw Exception('Failed to take snapshot: $e');
+      throw Exception('Failed to repair start snapshots: $e');
     }
   }
 
