@@ -5,130 +5,48 @@ This guide will help you set up a local Supabase instance for the Baristrator Sa
 ## Prerequisites
 
 - Docker Desktop installed and running
-- Node.js 18+ installed
-- npm or yarn package manager
+- [Supabase CLI](https://supabase.com/docs/guides/cli) (`brew install supabase/tap/supabase` on macOS)
 
-## Step 1: Install Supabase CLI
+The project is already initialised: `supabase/config.toml`, the migrations,
+Edge Functions and pgTAP tests are all in this folder. Run every command below
+from `backend/`.
 
-```bash
-npm install -g supabase
-```
+## Step 1: Start the local Supabase stack
 
-Or using Homebrew (macOS):
-```bash
-brew install supabase/tap/supabase
-```
-
-Verify installation:
-```bash
-supabase --version
-```
-
-## Step 2: Initialize Supabase Project
-
-Navigate to the backend directory:
-```bash
-cd backend
-```
-
-Initialize Supabase:
-```bash
-supabase init
-```
-
-This creates the necessary configuration files and folder structure.
-
-## Step 3: Start Local Supabase Stack
-
-Start the local Supabase instance (this will use Docker):
 ```bash
 supabase start
 ```
 
-This command will:
-- Pull required Docker images (if not already present)
-- Start PostgreSQL database
-- Start Supabase Studio (web UI)
-- Start other Supabase services (Auth, Storage, etc.)
+This starts Postgres, Auth, Storage, Realtime and Studio in Docker. The first
+run downloads the images and can take a few minutes. `supabase status` prints
+the API URL (`http://127.0.0.1:54321`), the Studio URL
+(`http://127.0.0.1:54323`) and the local keys.
 
-**First run may take 2-5 minutes** as it downloads Docker images.
+## Step 2: Apply the migrations
 
-## Step 4: Verify Installation
-
-After `supabase start` completes, you should see output similar to:
-
-```
-Started supabase local development setup.
-
-         API URL: http://localhost:54321
-     GraphQL URL: http://localhost:54321/graphql/v1
-          DB URL: postgresql://postgres:postgres@localhost:54322/postgres
-      Studio URL: http://localhost:54323
-    Inbucket URL: http://localhost:54324
-      JWT secret: super-secret-jwt-token-with-at-least-32-characters-long
-        anon key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-service_role key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-```
-
-### Verify PostgreSQL is Running
-
-```bash
-supabase db ping
-```
-
-### Verify Studio is Accessible
-
-Open your browser and navigate to:
-```
-http://localhost:54323
-```
-
-You should see the Supabase Studio interface.
-
-## Step 5: Apply Database Migrations
-
-Apply the initial migration:
-```bash
-supabase migration up
-```
-
-Or apply all pending migrations:
 ```bash
 supabase db reset
 ```
 
-## Step 6: Create Test Users (Optional)
+This rebuilds the database from `supabase/migrations/` and loads `supabase/seed.sql`.
 
-To test authentication and RLS policies, create test users:
+## Step 3: Create a system admin
 
-**Option 1: Use the helper script** (recommended):
 ```bash
-./scripts/create-test-users.sh
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='choose-one' ./scripts/setup-admin-user.sh
 ```
 
-This will create users and output their UUIDs. Copy the SQL statements and update `supabase/seed.sql`.
+Sign in to the app with that account, then create a venue and its manager from
+the admin dashboard. Managers create their own employees from the app.
 
-**Option 2: Manual creation**:
-1. Open Supabase Studio: http://127.0.0.1:54323
-2. Go to **Authentication** → **Users** → **Add User**
-3. Create users with email/password
-4. Copy the user UUIDs
-5. Update `supabase/seed.sql` with the UUIDs
-6. Uncomment the `system_admins` and `memberships` INSERT statements
+## Step 4: Serve the Edge Functions
 
-## Step 7: Seed Test Data
-
-Load seed data:
 ```bash
-supabase db reset
+supabase functions serve --no-verify-jwt
 ```
 
-This applies migrations and loads seed data automatically.
-
-Or manually:
-```bash
-psql postgresql://postgres:postgres@localhost:54322/postgres -f supabase/seed.sql
-```
+Creating and deleting users goes through these functions. See
+[EDGE_FUNCTIONS.md](./EDGE_FUNCTIONS.md) for what each one does.
 
 ## Useful Commands
 
@@ -176,11 +94,6 @@ docker exec -i supabase_db_backend psql -U postgres -d postgres \
 ### Create New Migration
 ```bash
 supabase migration new migration_name
-```
-
-### Generate TypeScript Types
-```bash
-supabase gen types typescript --local > types/database.types.ts
 ```
 
 ## Database Connection Details

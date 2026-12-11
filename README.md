@@ -92,6 +92,6 @@ from there. More detail: [backend/README.md](backend/README.md) and
 ## Tests
 
 ```bash
-cd app/baristrator && flutter test      # Flutter unit and widget tests
-cd backend && supabase test db          # pgTAP database tests (needs supabase start)
+(cd app/baristrator && flutter test)    # Flutter unit and widget tests
+(cd backend && supabase test db)        # pgTAP database tests (needs supabase start)
 ```
