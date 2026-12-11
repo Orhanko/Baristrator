@@ -4,23 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:baristrator/widgets/correction_sheet_colors.dart';
 
-/// WCAG relative luminance.
-double _luminance(Color c) {
-  double channel(double v) =>
-      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  return 0.2126 * channel(c.r) +
-      0.7152 * channel(c.g) +
-      0.0722 * channel(c.b);
-}
-
-double _contrast(Color a, Color b) {
-  final la = _luminance(a);
-  final lb = _luminance(b);
-  final hi = math.max(la, lb);
-  final lo = math.min(la, lb);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
 /// Smallest distance between two hues on the 360° wheel.
 double _hueGap(Color a, Color b) {
   final diff = (HSLColor.fromColor(a).hue - HSLColor.fromColor(b).hue).abs();
@@ -43,31 +26,19 @@ void main() {
     return palette;
   }
 
-  // The chooser tints each row's card at 10% over the sheet, so the row text
-  // sits on something very close to the sheet background itself.
-  const darkSheet = Color(0xFF121212);
-  const lightSheet = Color(0xFFFFFFFF);
-
-  for (final (name, brightness, background) in [
-    ('dark', Brightness.dark, darkSheet),
-    ('light', Brightness.light, lightSheet),
+  for (final (name, brightness) in [
+    ('dark', Brightness.dark),
+    ('light', Brightness.light),
   ]) {
     group('$name theme', () {
-      testWidgets('every row clears WCAG AA against the sheet',
+      testWidgets('stock and sale match the incoming and sold actions',
           (tester) async {
         final palette = await paletteFor(tester, brightness);
 
-        for (final (label, color) in [
-          ('stock', palette.stock),
-          ('sale', palette.sale),
-          ('startSnapshot', palette.startSnapshot),
-        ]) {
-          expect(
-            _contrast(color, background),
-            greaterThanOrEqualTo(4.5),
-            reason: '$label is not readable on the $name sheet',
-          );
-        }
+        // Markers, not title ink: the same swatches as "Stigla je roba" and
+        // "Prodano" on the action sheet.
+        expect(palette.stock, Colors.green);
+        expect(palette.sale, Colors.red);
       });
 
       testWidgets('no two rows share a hue', (tester) async {

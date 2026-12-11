@@ -17,6 +17,7 @@ import 'app_modal_bottom_sheet.dart';
 import 'manager_sale_correction_dialog.dart';
 import 'shift_add_cost_sheet.dart';
 import 'shift_detail_rows.dart';
+import 'square_stretch.dart';
 
 /// A single shift row in the "Nedavne smjene" list. Tapping opens a bottom sheet
 /// with full closed-shift details (same UI as the manager shifts tab).
@@ -76,10 +77,7 @@ class ShiftHistoryCard extends StatelessWidget {
     required String statusLabel,
     required Color statusColor,
   }) {
-    final contentWidth = cardWidth -
-        (_cardPadding * 2) -
-        _iconSize -
-        _iconGap;
+    final contentWidth = cardWidth - (_cardPadding * 2) - _iconSize - _iconGap;
     if (contentWidth <= 0) return true;
 
     final badgeWidth = _statusBadgeWidth(
@@ -1434,36 +1432,19 @@ class ClosedShiftDetailContent extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Prodati artikli',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).textTheme.bodyMedium?.color,
-                      ),
-                    ),
-                  ),
-                  if (enableManagerSaleCorrection)
-                    TextButton.icon(
-                      onPressed: () => onClosedShiftAddSaleArticlePressed(
-                        context,
-                        venueId: venueId,
-                        shift: shift,
-                        userName: userName,
-                        onSaleCorrectionApplied: onSaleCorrectionApplied,
-                      ),
-                      icon: const Icon(Icons.add, size: 20),
-                      label: const Text('Dodaj prodaju'),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                ],
+              _ShiftSectionHeader(
+                title: 'Prodati artikli',
+                actionLabel:
+                    enableManagerSaleCorrection ? 'Dodaj prodaju' : null,
+                onAction: enableManagerSaleCorrection
+                    ? () => onClosedShiftAddSaleArticlePressed(
+                          context,
+                          venueId: venueId,
+                          shift: shift,
+                          userName: userName,
+                          onSaleCorrectionApplied: onSaleCorrectionApplied,
+                        )
+                    : null,
               ),
               if (soldItems.isEmpty && enableManagerSaleCorrection) ...[
                 const SizedBox(height: 8),
@@ -1481,70 +1462,70 @@ class ClosedShiftDetailContent extends StatelessWidget {
                     item['inventory_item_id'] as String? ?? '';
                 final qtyLabel =
                     '${sold.toStringAsFixed(sold % 1 == 0 ? 0 : 1)} × ${price.toStringAsFixed(2)}';
+                final itemName = item['item_name'] as String;
+                final details = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      itemName,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      qtyLabel,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${revenue.toStringAsFixed(2)} KM',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.green[700],
+                      ),
+                    ),
+                  ],
+                );
+                final showEdit =
+                    enableManagerSaleCorrection && inventoryItemId.isNotEmpty;
+                final textScale = MediaQuery.textScalerOf(context).scale(1);
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item['item_name'] as String,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Text(
-                                  qtyLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '${revenue.toStringAsFixed(2)} KM',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.green[700],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (enableManagerSaleCorrection &&
-                          inventoryItemId.isNotEmpty) ...[
-                        const SizedBox(width: 12),
-                        _ShiftRoundedActionButton(
-                          icon: Icons.edit_outlined,
-                          tooltip: 'Ispravka prodaje (menadžer)',
-                          onPressed: () async {
-                            await _showManagerSaleCorrectionDialog(
-                              context,
-                              venueId: venueId,
-                              userName: userName,
-                              shiftId: shift.id,
-                              inventoryItemId: inventoryItemId,
-                              itemName: item['item_name'] as String,
-                              price: price,
-                              unit: item['unit'] as String? ?? 'pcs',
-                              currentNetSold: sold,
-                              onApplied: onSaleCorrectionApplied,
-                            );
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
+                  child: showEdit
+                      ? TrailingMatchSquare(
+                          gap: 12,
+                          minSide: 36,
+                          minBodyWidth: 96,
+                          maxSideFraction: 0.25,
+                          preferredSide: 36 * textScale,
+                          body: details,
+                          square: _ShiftRoundedActionButton(
+                            icon: Icons.edit_outlined,
+                            tooltip: 'Ispravka prodaje (menadžer)',
+                            fill: true,
+                            onPressed: () async {
+                              await _showManagerSaleCorrectionDialog(
+                                context,
+                                venueId: venueId,
+                                userName: userName,
+                                shiftId: shift.id,
+                                inventoryItemId: inventoryItemId,
+                                itemName: itemName,
+                                price: price,
+                                unit: item['unit'] as String? ?? 'pcs',
+                                currentNetSold: sold,
+                                onApplied: onSaleCorrectionApplied,
+                              );
+                            },
+                          ),
+                        )
+                      : details,
                 );
               }),
             ],
@@ -1566,35 +1547,18 @@ class ClosedShiftDetailContent extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Evidentirani troškovi',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).textTheme.bodyMedium?.color,
-                      ),
-                    ),
-                  ),
-                  if (enableManagerSaleCorrection)
-                    TextButton.icon(
-                      onPressed: () => onClosedShiftAddCostPressed(
-                        context,
-                        venueId: venueId,
-                        shift: shift,
-                        onSaleCorrectionApplied: onSaleCorrectionApplied,
-                      ),
-                      icon: const Icon(Icons.add, size: 20),
-                      label: const Text('Dodaj trošak'),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                ],
+              _ShiftSectionHeader(
+                title: 'Evidentirani troškovi',
+                actionLabel:
+                    enableManagerSaleCorrection ? 'Dodaj trošak' : null,
+                onAction: enableManagerSaleCorrection
+                    ? () => onClosedShiftAddCostPressed(
+                          context,
+                          venueId: venueId,
+                          shift: shift,
+                          onSaleCorrectionApplied: onSaleCorrectionApplied,
+                        )
+                    : null,
               ),
               if (costEntries.isEmpty && enableManagerSaleCorrection) ...[
                 const SizedBox(height: 8),
@@ -1834,7 +1798,9 @@ Future<void> _showEditShiftStartingMoneySheet(
 
             setModalState(() => saving = true);
             try {
-              await context.read<ShiftCubit>().updateCompletedShiftStartingMoney(
+              await context
+                  .read<ShiftCubit>()
+                  .updateCompletedShiftStartingMoney(
                     venueId: venueId,
                     shiftId: shift.id,
                     startingMoney: parsed,
@@ -2054,6 +2020,101 @@ Future<void> _showEditShiftTotalMoneySheet(
   );
 }
 
+/// Section title with an optional add action.
+///
+/// The action stays on the title's row when both fit. When the action is too
+/// wide, it moves to the next line and its label wraps instead of crushing
+/// the title into a few characters per line.
+class _ShiftSectionHeader extends StatelessWidget {
+  const _ShiftSectionHeader({
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleWidget = Text(
+      title,
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+      ),
+    );
+    if (actionLabel == null || onAction == null) return titleWidget;
+
+    return OverflowBar(
+      spacing: 8,
+      overflowSpacing: 4,
+      alignment: MainAxisAlignment.spaceBetween,
+      overflowAlignment: OverflowBarAlignment.start,
+      children: [
+        titleWidget,
+        _HeaderAddButton(label: actionLabel!, onPressed: onAction!),
+      ],
+    );
+  }
+}
+
+class _HeaderAddButton extends StatelessWidget {
+  const _HeaderAddButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: onPressed,
+      child: _HeaderAddLabel(label: label),
+    );
+  }
+}
+
+class _HeaderAddLabel extends StatelessWidget {
+  const _HeaderAddLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: DefaultTextStyle.of(context).style,
+          ),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final oneLineWidth = 20 + 8 + painter.width;
+        painter.dispose();
+        final wraps = constraints.maxWidth.isFinite &&
+            oneLineWidth > constraints.maxWidth;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.add, size: 20),
+            const SizedBox(width: 8),
+            if (wraps) Flexible(child: Text(label)) else Text(label),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// Single cost line on the closed-shift summary.
 class _ShiftDetailCostEntryRow extends StatelessWidget {
   const _ShiftDetailCostEntryRow({
@@ -2077,81 +2138,127 @@ class _ShiftDetailCostEntryRow extends StatelessWidget {
     final typeLabel =
         isWithdrawal ? 'Povlačenje iz kase' : 'Neplaćena konzumacija';
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                typeLabel,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (entry.description != null &&
-                  entry.description!.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    entry.description!.trim(),
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  'Uneseno: ${dateTimeFormat.format(entry.createdAt.toLocal())}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final side = _costActionButtonSide(constraints.maxWidth, textScale);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${entry.amount.toStringAsFixed(2)} KM',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: typeColor,
-              ),
-            ),
-            if (enableManagerActions &&
-                (onEdit != null || onDelete != null)) ...[
-              const SizedBox(height: 6),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (onEdit != null)
-                    _ShiftRoundedActionButton(
-                      icon: Icons.edit_outlined,
-                      tooltip: 'Uredi trošak',
-                      onPressed: onEdit!,
+                  Text(
+                    typeLabel,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
-                  if (onEdit != null && onDelete != null)
-                    const SizedBox(width: 8),
-                  if (onDelete != null)
-                    _ShiftRoundedActionButton(
-                      icon: Icons.delete_outline,
-                      tooltip: 'Obriši trošak',
-                      iconColor: Colors.red[700],
-                      borderColor: Colors.red[700]!.withValues(alpha: 0.45),
-                      onPressed: onDelete!,
+                  ),
+                  if (entry.description != null &&
+                      entry.description!.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        entry.description!.trim(),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Uneseno: ${dateTimeFormat.format(entry.createdAt.toLocal())}',
+                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    ),
+                  ),
                 ],
               ),
-            ],
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${entry.amount.toStringAsFixed(2)} KM',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: typeColor,
+                  ),
+                ),
+                if (enableManagerActions &&
+                    (onEdit != null || onDelete != null)) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (onEdit != null)
+                        _costActionButton(
+                          side: side,
+                          icon: Icons.edit_outlined,
+                          tooltip: 'Uredi trošak',
+                          onPressed: onEdit!,
+                        ),
+                      if (onEdit != null && onDelete != null)
+                        const SizedBox(width: 8),
+                      if (onDelete != null)
+                        _costActionButton(
+                          side: side,
+                          icon: Icons.delete_outline,
+                          tooltip: 'Obriši trošak',
+                          iconColor: Colors.red[700],
+                          borderColor: Colors.red[700]!.withValues(alpha: 0.45),
+                          onPressed: onDelete!,
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
+}
+
+/// Edit and delete stay 36 at a normal font. They grow with the text scale,
+/// but only half as fast as the sold-item edit button, and the pair stays
+/// within 40% of the row so the expense text keeps its space.
+double _costActionButtonSide(double rowWidth, double textScale) {
+  const base = 36.0;
+  const gap = 8.0;
+  final preferred = base * (1 + (textScale - 1) * 0.5);
+  if (!rowWidth.isFinite) return preferred < base ? base : preferred;
+
+  final fitted = ((rowWidth * 0.4) - gap) / 2;
+  if (fitted < base) return fitted < 0 ? 0 : fitted;
+  if (preferred < base) return base;
+  if (preferred > fitted) return fitted;
+  return preferred;
+}
+
+Widget _costActionButton({
+  required double side,
+  required IconData icon,
+  required String tooltip,
+  required VoidCallback onPressed,
+  Color? iconColor,
+  Color? borderColor,
+}) {
+  return SizedBox(
+    width: side,
+    height: side,
+    child: _ShiftRoundedActionButton(
+      icon: icon,
+      tooltip: tooltip,
+      iconColor: iconColor,
+      borderColor: borderColor,
+      fill: true,
+      onPressed: onPressed,
+    ),
+  );
 }
 
 /// Rounded square icon button used on closed-shift sold items and cost rows.
@@ -2162,6 +2269,7 @@ class _ShiftRoundedActionButton extends StatelessWidget {
     required this.onPressed,
     this.iconColor,
     this.borderColor,
+    this.fill = false,
   });
 
   final IconData icon;
@@ -2169,6 +2277,9 @@ class _ShiftRoundedActionButton extends StatelessWidget {
   final VoidCallback onPressed;
   final Color? iconColor;
   final Color? borderColor;
+
+  /// Expands to the parent square and scales the icon with it.
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -2178,6 +2289,26 @@ class _ShiftRoundedActionButton extends StatelessWidget {
             ? Colors.brown[200]!
             : Colors.brown[600]!);
     final border = borderColor ?? theme.dividerColor.withValues(alpha: 0.35);
+    final decoration = BoxDecoration(
+      color: theme.cardColor,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: border),
+    );
+
+    final Widget iconChild = fill
+        ? LayoutBuilder(
+            builder: (context, constraints) {
+              final side = constraints.biggest.shortestSide;
+              return Padding(
+                padding: EdgeInsets.all(side * 0.25),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: Icon(icon, size: 18, color: accent),
+                ),
+              );
+            },
+          )
+        : Icon(icon, size: 18, color: accent);
 
     return Tooltip(
       message: tooltip,
@@ -2187,14 +2318,10 @@ class _ShiftRoundedActionButton extends StatelessWidget {
           onTap: onPressed,
           borderRadius: BorderRadius.circular(10),
           child: Ink(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: border),
-            ),
-            child: Icon(icon, size: 18, color: accent),
+            width: fill ? null : 36,
+            height: fill ? null : 36,
+            decoration: decoration,
+            child: iconChild,
           ),
         ),
       ),

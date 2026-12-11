@@ -28,8 +28,9 @@ class SegmentSpec<T> {
 /// alternatives) read at a glance, unlike a dropdown.
 ///
 /// [expand] false: each segment sizes to its label (for an app-bar pill row).
-/// [expand] true: segments share the parent width equally (for a full-width
-/// row); long labels scale down to fit rather than ellipsize.
+/// [expand] true: segments always share one row. The text scale inside the
+/// control never grows past the largest size that still shows every label in
+/// full, so a large system font cannot crop the words.
 class SegmentedToggle<T> extends StatelessWidget {
   final List<SegmentSpec<T>> segments;
   final T value;
@@ -44,15 +45,38 @@ class SegmentedToggle<T> extends StatelessWidget {
     this.expand = false,
   });
 
+  static const double _outerPadding = 4;
+  static const double _segmentGap = 4;
+  static const double _labelFontSize = 14;
+  static const double _iconSize = 18;
+  static const double _iconGap = 6;
+  static const double _segmentHorizontalPadding = 14;
+
   @override
   Widget build(BuildContext context) {
+    if (!expand) return _chrome(context, _segmentRow(context));
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final current = scaler.scale(_labelFontSize) / _labelFontSize;
+        final cap = _maxScaleForRow(context, constraints.maxWidth);
+        if (current <= cap) {
+          return _chrome(context, _segmentRow(context));
+        }
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(cap),
+          ),
+          child: Builder(
+            builder: (context) => _chrome(context, _segmentRow(context)),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _chrome(BuildContext context, Widget body) {
     final theme = Theme.of(context);
-    final children = <Widget>[];
-    for (var i = 0; i < segments.length; i++) {
-      if (i > 0) children.add(const SizedBox(width: 4));
-      final seg = _segment(context, segments[i]);
-      children.add(expand ? Expanded(child: seg) : seg);
-    }
     return Material(
       color: theme.cardColor,
       elevation: 2,
@@ -65,13 +89,75 @@ class SegmentedToggle<T> extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Row(
-          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-          children: children,
-        ),
+        padding: const EdgeInsets.all(_outerPadding),
+        child: body,
       ),
     );
+  }
+
+  Widget _segmentRow(BuildContext context) {
+    final children = <Widget>[];
+    for (var i = 0; i < segments.length; i++) {
+      if (i > 0) children.add(const SizedBox(width: _segmentGap));
+      final seg = _segment(context, segments[i]);
+      children.add(expand ? Expanded(child: seg) : seg);
+    }
+    return Row(
+      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+      children: children,
+    );
+  }
+
+  double _textBudget(double segmentWidth) =>
+      segmentWidth -
+      _segmentHorizontalPadding * 2 -
+      _iconSize -
+      _iconGap;
+
+  /// Largest linear scale at which every label still fits on the shared row.
+  double _maxScaleForRow(BuildContext context, double maxWidth) {
+    final rowWidth = maxWidth - _outerPadding * 2;
+    final segmentWidth =
+        (rowWidth - _segmentGap * (segments.length - 1)) / segments.length;
+    final budget = _textBudget(segmentWidth);
+    bool fits(double scale) =>
+        !_labelsExceed(context, budget, TextScaler.linear(scale));
+    const maxScale = 4.0;
+    const minScale = 0.5;
+    if (fits(maxScale)) return maxScale;
+    if (!fits(minScale)) return minScale;
+    var lo = minScale;
+    var hi = maxScale;
+    for (var i = 0; i < 16; i++) {
+      final mid = (lo + hi) / 2;
+      if (fits(mid)) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  bool _labelsExceed(BuildContext context, double budget, TextScaler scaler) {
+    if (!budget.isFinite) return false;
+    if (budget <= 0) return true;
+    final style = DefaultTextStyle.of(context).style.copyWith(
+          fontSize: _labelFontSize,
+          fontWeight: FontWeight.w700,
+        );
+    for (final seg in segments) {
+      final painter = TextPainter(
+        text: TextSpan(text: seg.label, style: style),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final exceeds = painter.width > budget - 1;
+      painter.dispose();
+      if (exceeds) return true;
+    }
+    return false;
   }
 
   Widget _segment(BuildContext context, SegmentSpec<T> seg) {

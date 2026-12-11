@@ -195,6 +195,7 @@ class ProfileAvatarButton extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     _userInitials(authState),
+                    textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       fontSize: fontSize,
                       height: 1.0,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:baristrator/widgets/segmented_toggle.dart';
 
@@ -85,6 +86,96 @@ void main() {
 
     expect(tester.takeException(), isNull);
     handle.dispose();
+  });
+
+  List<SegmentSpec<int>> typeSegs() => const [
+        SegmentSpec(
+          value: 0,
+          label: 'Za prodaju',
+          icon: Icons.shopping_cart_outlined,
+          color: Colors.green,
+          onColor: Colors.white,
+        ),
+        SegmentSpec(
+          value: 1,
+          label: 'Materijal',
+          icon: Icons.inventory_2_outlined,
+          color: Colors.blueGrey,
+          onColor: Colors.white,
+        ),
+      ];
+
+  Widget typeToggle({required double width, double? height, double scale = 1}) {
+    return MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(scale),
+        ),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: SegmentedToggle<int>(
+              expand: true,
+              value: 0,
+              onChanged: (_) {},
+              segments: typeSegs(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool labelClipped(WidgetTester tester, String label) {
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+    return paragraph.didExceedMaxLines;
+  }
+
+  testWidgets('keeps sale and material labels on one row at normal text size',
+      (tester) async {
+    await tester.pumpWidget(typeToggle(width: 420));
+    await tester.pumpAndSettle();
+
+    final sale = tester.getRect(find.text('Za prodaju'));
+    final material = tester.getRect(find.text('Materijal'));
+    expect(sale.center.dy, closeTo(material.center.dy, 1));
+    expect(labelClipped(tester, 'Za prodaju'), isFalse);
+    expect(labelClipped(tester, 'Materijal'), isFalse);
+    final applied = MediaQuery.textScalerOf(
+      tester.element(find.text('Za prodaju')),
+    ).scale(14) /
+        14;
+    expect(applied, closeTo(1, 0.01));
+  });
+
+  testWidgets('keeps sale and material on one row by capping a large text scale',
+      (tester) async {
+    await tester.pumpWidget(typeToggle(width: 320, scale: 2.5));
+    await tester.pumpAndSettle();
+
+    final sale = tester.getRect(find.text('Za prodaju'));
+    final material = tester.getRect(find.text('Materijal'));
+    expect(sale.center.dy, closeTo(material.center.dy, 1));
+    expect(labelClipped(tester, 'Za prodaju'), isFalse);
+    expect(labelClipped(tester, 'Materijal'), isFalse);
+    final applied = MediaQuery.textScalerOf(
+      tester.element(find.text('Za prodaju')),
+    ).scale(14) /
+        14;
+    expect(applied, lessThan(2.5));
+    expect(applied, greaterThan(0.5));
+    expect(
+      find.descendant(
+        of: find.byType(SegmentedToggle<int>),
+        matching: find.byType(Column),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('narrow full-width toggle ellipsizes without overflow',

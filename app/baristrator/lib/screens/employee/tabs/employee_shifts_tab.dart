@@ -16,8 +16,10 @@ import '../../../widgets/shift_detail_rows.dart';
 import '../../../widgets/correction_sheet_colors.dart';
 import '../../../widgets/app_text_field.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/branded_app_bar_title.dart';
 import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/profile_avatar_button.dart';
+import '../../../widgets/square_stretch.dart';
 
 /// Employee-only shifts tab: start/end shift, active shift view, simple "shift ended" success.
 /// No shift history and no full shift result detail (manager sees those in [ShiftsTab]).
@@ -368,13 +370,7 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        'Smjene',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                      ),
+                      const BrandedAppBarTitle('Smjene'),
                       if (_lastRefreshedAt != null) ...[
                         const SizedBox(height: 2),
                         Text(
@@ -542,27 +538,7 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: Colors.green[500],
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Smjena aktivna',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green[700],
-                    ),
-                  ),
-                ],
-              ),
+              const ActiveShiftStatusTitle(),
               const SizedBox(height: 20),
               ShiftInfoRow(
                 label: 'Datum',
@@ -702,51 +678,64 @@ class _EmployeeShiftsTabState extends State<EmployeeShiftsTab> {
                       ),
                     ),
                     if (enabled) ...[
-                      _MenuRepeatButton(
-                        icon: Icons.remove,
-                        color: Colors.redAccent,
-                        enabled: soldCount > 0,
-                        onTap: () => _recordMenuSale(item, qty: -1),
-                      ),
-                      const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: () => _showMenuItemQuantityInput(item),
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 44),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: soldCount > 0
-                                ? Colors.orange.withValues(alpha: 0.15)
-                                : Colors.grey.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: soldCount > 0
-                                  ? Colors.orange
-                                  : Colors.grey.withValues(alpha: 0.4),
-                              width: 1,
+                      IntrinsicHeight(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SquareStretch(
+                              child: _MenuRepeatButton(
+                                icon: Icons.remove,
+                                color: Colors.redAccent,
+                                enabled: soldCount > 0,
+                                onTap: () => _recordMenuSale(item, qty: -1),
+                              ),
                             ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            '${soldCount.toStringAsFixed(soldCount % 1 == 0 ? 0 : 1)}',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: soldCount > 0
-                                  ? Colors.orange[800]
-                                  : Colors.grey[600],
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: () => _showMenuItemQuantityInput(item),
+                              child: Container(
+                                constraints:
+                                    const BoxConstraints(minWidth: 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: soldCount > 0
+                                      ? Colors.orange.withValues(alpha: 0.15)
+                                      : Colors.grey.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: soldCount > 0
+                                        ? Colors.orange
+                                        : Colors.grey.withValues(alpha: 0.4),
+                                    width: 1,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '${soldCount.toStringAsFixed(soldCount % 1 == 0 ? 0 : 1)}',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: soldCount > 0
+                                        ? Colors.orange[800]
+                                        : Colors.grey[600],
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            SquareStretch(
+                              child: _MenuRepeatButton(
+                                icon: Icons.add,
+                                color: Colors.green,
+                                onTap: () => _recordMenuSale(item),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      _MenuRepeatButton(
-                        icon: Icons.add,
-                        color: Colors.green,
-                        onTap: () => _recordMenuSale(item),
                       ),
                     ],
                   ],
@@ -1471,7 +1460,7 @@ class _MenuRepeatButtonState extends State<_MenuRepeatButton> {
           borderRadius: BorderRadius.circular(8),
           onTap: widget.enabled ? widget.onTap : null,
           child: Container(
-            padding: const EdgeInsets.all(8),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: effectiveColor.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(8),
@@ -1480,10 +1469,17 @@ class _MenuRepeatButtonState extends State<_MenuRepeatButton> {
                 width: 1,
               ),
             ),
-            child: Icon(
-              widget.icon,
-              color: effectiveColor,
-              size: 18,
+            child: SizedBox.expand(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: Icon(
+                    widget.icon,
+                    color: effectiveColor,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

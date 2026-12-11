@@ -14,6 +14,7 @@ import '../../../bloc/shift/shift_state.dart';
 import '../../../models/inventory_item.dart';
 import '../../../models/serving_option.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/branded_app_bar_title.dart';
 import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/app_bar_square_action.dart';
 import '../../../widgets/app_button.dart';
@@ -302,10 +303,10 @@ class _HomeTabState extends State<HomeTab> {
     return Row(
       children: [
         Expanded(
-          // Fixed 48px height matches the search button exactly (a stretch row
-          // would force infinite height inside the scroll body).
-          child: SizedBox(
-            height: 48,
+          // At least as tall as the search button beside it. The toggle stays
+          // one row and caps its own text scale when a larger size would crop.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: SegmentedToggle<InventoryType>(
               expand: true,
               value: _selectedInventoryType,
@@ -899,6 +900,50 @@ class _HomeTabState extends State<HomeTab> {
     });
   }
 
+  /// Shown when the running shift has no recorded opening count for this item
+  /// and it could not be recovered.
+  ///
+  /// There is deliberately no "enter the opening amount anyway" path here. The
+  /// correction applies (entered - recorded_start) as a delta to live stock, so
+  /// without a real baseline it would move actual inventory by a wrong amount.
+  /// Instead, offer the two honest ways to fix the number that IS wrong today.
+  void _showMissingStartSnapshotOptions(
+    BuildContext context,
+    InventoryItem item,
+  ) {
+    final cubit = context.read<InventoryCubit>();
+    showCorrectionChooser(
+      context,
+      itemName: item.name,
+      title: 'Početno stanje nije zabilježeno',
+      subtitle: 'Za ovaj artikl nije sačuvano stanje na otvaranju ove smjene, '
+          'pa se ono ne može ispraviti. Ispravite trenutno stanje na šanku:',
+      headerIcon: Icons.history_toggle_off,
+      options: [
+        CorrectionOption(
+          icon: Icons.add_circle_outline,
+          color: Colors.green,
+          title: 'Stvarno stanje je veće',
+          description: 'Dodajte količinu koja nedostaje na šanku.',
+          onSelected: () => _showAddStockModal(
+            context,
+            item,
+            cubit: cubit,
+            venueId: widget.venueId,
+            userName: widget.userName,
+          ),
+        ),
+        CorrectionOption(
+          icon: Icons.remove_circle_outline,
+          color: Colors.red,
+          title: 'Stvarno stanje je manje',
+          description: 'Oduzmite višak — ne bilježi se kao prodaja.',
+          onSelected: () => _onManagerStockCorrection(context, item),
+        ),
+      ],
+    );
+  }
+
   Future<void> _onManagerStartSnapshotCorrection(
     BuildContext context,
     InventoryItem item,
@@ -915,6 +960,18 @@ class _HomeTabState extends State<HomeTab> {
           shiftId: shiftId,
           inventoryItemId: item.id,
         );
+        if (startQty != null) return;
+        // A shift opened by the old non-atomic path can be missing this row
+        // for an item that was on the bar all along. Try to heal it, then read
+        // once more before telling the manager it cannot be corrected.
+        final repaired = await shiftCubit.repairStartSnapshotsIfNeeded(
+          shiftState.shift,
+        );
+        if (repaired == 0) return;
+        startQty = await shiftCubit.getShiftStartSnapshotQuantity(
+          shiftId: shiftId,
+          inventoryItemId: item.id,
+        );
       });
     } catch (e) {
       if (!context.mounted) return;
@@ -926,13 +983,7 @@ class _HomeTabState extends State<HomeTab> {
 
     if (startQty == null) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Nema početnog snapshota za ovaj artikl (samo šank / prodaja).',
-          ),
-        ),
-      );
+      _showMissingStartSnapshotOptions(context, item);
       return;
     }
 
@@ -1235,16 +1286,10 @@ class _HomeTabState extends State<HomeTab> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        widget.venueName,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                      ),
+                      BrandedAppBarTitle(widget.venueName),
                       if (_lastRefreshedAt != null) ...[
                         const SizedBox(height: 2),
-                        Text(
+                        BrandedAppBarTitle(
                           _formatLastRefreshed(_lastRefreshedAt!),
                           style:
                               Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -2309,20 +2354,22 @@ class _HomeTabState extends State<HomeTab> {
     final options = <CorrectionOption>[
       if (showStockCorrection)
         CorrectionOption(
-          icon: Icons.inventory_2_outlined,
+          icon: Icons.local_shipping_outlined,
           color: palette.stock,
-          title: 'Pogrešno evidentirana zaliha',
-          description: 'Nabavka je unesena pogrešno. '
+          title: 'Pogrešno evidentirano dodavanje zaliha',
+          description: 'Dodavanje robe je pogrešno evidentirano. '
               'Unesite koliko treba oduzeti — ne bilježi se kao prodaja.',
+          categoryMarker: true,
           onSelected: () => _onManagerStockCorrection(context, item),
         ),
       if (showSaleCorrection)
         CorrectionOption(
-          icon: Icons.edit_note,
+          icon: Icons.remove_shopping_cart_outlined,
           color: palette.sale,
           title: 'Pogrešno evidentirana prodaja',
           description:
-              'Prodano je više ili manje nego što je zabilježeno u ovoj smjeni.',
+              'Prodano je više ili manje nego što je radnik zabilježio u aktivnoj smjeni.',
+          categoryMarker: true,
           onSelected: () => _onManagerSellableSaleCorrection(context, item),
         ),
       if (showStartSnapshotCorrection)

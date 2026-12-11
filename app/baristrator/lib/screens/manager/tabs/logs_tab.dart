@@ -6,9 +6,11 @@ import '../../../bloc/logs/logs_cubit.dart';
 import '../../../bloc/logs/logs_state.dart';
 import '../../../models/inventory_log.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/branded_app_bar_title.dart';
 import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/app_bar_square_action.dart';
 import '../../../widgets/filter_sort_sheet.dart';
+import '../../../widgets/logs_date_header.dart';
 import '../../../widgets/profile_avatar_button.dart';
 
 enum _LogsDateRange { all, today, last7Days, thisMonth }
@@ -424,13 +426,7 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        _logsTitle,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                      ),
+                      BrandedAppBarTitle(_logsTitle),
                       if (_lastRefreshedAt != null) ...[
                         const SizedBox(height: 2),
                         Text(
@@ -652,11 +648,9 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
     // Group logs by date
     final Map<String, List<InventoryLog>> groupedLogs = {};
     for (final log in logs) {
-      final dateKey = DateFormat('EEEE, d. MMMM').format(log.createdAt);
-      if (!groupedLogs.containsKey(dateKey)) {
-        groupedLogs[dateKey] = [];
-      }
-      groupedLogs[dateKey]!.add(log);
+      final local = log.createdAt.toLocal();
+      final dateKey = '${local.year}-${local.month}-${local.day}';
+      groupedLogs.putIfAbsent(dateKey, () => []).add(log);
     }
 
     return SliverPadding(
@@ -671,7 +665,7 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (index > 0) const SizedBox(height: 24),
-                _buildDateHeader(dateKey),
+                LogsDateHeader(date: logsForDate.first.createdAt.toLocal()),
                 const SizedBox(height: 12),
                 ...logsForDate.map((log) => _buildLogCard(log)),
               ],
@@ -679,27 +673,6 @@ class _LogsTabState extends State<LogsTab> with AutomaticKeepAliveClientMixin {
           },
           childCount: groupedLogs.length,
         ),
-      ),
-    );
-  }
-
-  Widget _buildDateHeader(String date) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          Icon(Icons.calendar_today, size: 14, color: Colors.grey[600]),
-          const SizedBox(width: 8),
-          Text(
-            date.toUpperCase(),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: Colors.grey[600]?.withValues(alpha: 0.8),
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../../../models/inventory_item.dart';
 import '../../../utils/inventory_unit.dart';
 import '../widgets/stock_overview.dart';
 import '../../../widgets/app_bar_filter_pill.dart';
+import '../../../widgets/branded_app_bar_title.dart';
 import '../../../widgets/modal_sheet_surface.dart';
 import '../../../widgets/filter_sort_sheet.dart';
 import '../../../widgets/profile_avatar_button.dart';
@@ -93,13 +94,7 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        'Ukupno stanje',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                      ),
+                      const BrandedAppBarTitle('Ukupno stanje'),
                     ],
                   ),
                 ),
@@ -150,8 +145,14 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
 
   Widget _buildSearchField(BuildContext context) {
     final theme = Theme.of(context);
+    const fieldHeight = 48.0;
+    final textStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontSize: 15,
+      height: 1.0,
+      leadingDistribution: TextLeadingDistribution.even,
+    );
     return Container(
-      height: 48,
+      height: fieldHeight,
       decoration: BoxDecoration(
         color: theme.cardColor,
         borderRadius: BorderRadius.circular(12),
@@ -167,39 +168,48 @@ class _TotalStockOverviewTabState extends State<TotalStockOverviewTab> {
           ),
         ],
       ),
-      alignment: Alignment.centerLeft,
       child: TextField(
         controller: _searchController,
-        style: theme.textTheme.bodyMedium?.copyWith(fontSize: 15, height: 1.0),
+        textAlignVertical: TextAlignVertical.center,
+        style: textStyle,
         decoration: InputDecoration(
           hintText: 'Pretraži...',
-          hintStyle: TextStyle(
+          hintStyle: textStyle?.copyWith(
             color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
-            fontSize: 15,
-            height: 1.0,
           ),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
           isDense: true,
-          prefixIcon: Icon(Icons.search,
-              color: theme.iconTheme.color?.withOpacity(0.7), size: 20),
-          prefixIconConstraints:
-              const BoxConstraints(minWidth: 44, minHeight: 24),
+          prefixIcon: Icon(
+            Icons.search,
+            color: theme.iconTheme.color?.withOpacity(0.7),
+            size: 20,
+          ),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 44,
+            minHeight: fieldHeight,
+          ),
           suffixIcon: _searchQueryLower.isNotEmpty
               ? IconButton(
-                  icon: Icon(Icons.clear,
-                      color: theme.iconTheme.color?.withOpacity(0.7), size: 20),
+                  icon: Icon(
+                    Icons.clear,
+                    color: theme.iconTheme.color?.withOpacity(0.7),
+                    size: 20,
+                  ),
                   onPressed: () => _searchController.clear(),
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 24),
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: fieldHeight,
+                  ),
                 )
               : null,
-          suffixIconConstraints:
-              const BoxConstraints(minWidth: 44, minHeight: 24),
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 44,
+            minHeight: fieldHeight,
+          ),
         ),
       ),
     );

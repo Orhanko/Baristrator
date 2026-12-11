@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../bloc/shift/shift_cubit.dart';
 import '../../../models/shift.dart';
+import '../../../widgets/branded_app_bar_title.dart';
 import '../../../widgets/shift_history.dart';
 
 class ManagerRecentShiftsScreen extends StatefulWidget {
@@ -67,7 +68,7 @@ class _ManagerRecentShiftsScreenState extends State<ManagerRecentShiftsScreen> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Nedavne smjene', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const BrandedAppBarTitle('Nedavne smjene'),
         centerTitle: true,
         elevation: 0,
         foregroundColor: Colors.white,

@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../utils/parse_decimal_input.dart';
 import 'app_text_field.dart';
+import 'square_stretch.dart';
 
 /// Minus/plus controls beside a quantity [AppTextField]; hold either button to repeat.
+///
+/// The buttons match the field height and stay square as the field grows with
+/// the system font. The field takes the width that remains.
 class QuantityStepperField extends StatelessWidget {
   const QuantityStepperField({
     super.key,
@@ -33,42 +37,41 @@ class QuantityStepperField extends StatelessWidget {
         ? theme.colorScheme.onSurface.withValues(alpha: 0.75)
         : theme.disabledColor;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: AppTextField(
-            controller: controller,
-            enabled: enabled,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: const [DecimalSeparatorInputFormatter()],
-            decoration: InputDecoration(labelText: labelText),
-            validator: validator,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: AppTextField(
+              controller: controller,
+              enabled: enabled,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: const [DecimalSeparatorInputFormatter()],
+              decoration: InputDecoration(labelText: labelText),
+              validator: validator,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(
-            children: [
-              RepeatIconButton(
-                icon: Icons.remove,
-                color: controlColor,
-                enabled: enabled,
-                onTap: onDecrement,
-              ),
-              const SizedBox(width: 8),
-              RepeatIconButton(
-                icon: Icons.add,
-                color: controlColor,
-                enabled: enabled,
-                onTap: onIncrement,
-              ),
-            ],
+          const SizedBox(width: 8),
+          SquareStretch(
+            child: RepeatIconButton(
+              icon: Icons.remove,
+              color: controlColor,
+              enabled: enabled,
+              onTap: onDecrement,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          SquareStretch(
+            child: RepeatIconButton(
+              icon: Icons.add,
+              color: controlColor,
+              enabled: enabled,
+              onTap: onIncrement,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -132,7 +135,7 @@ class _RepeatIconButtonState extends State<RepeatIconButton> {
           borderRadius: BorderRadius.circular(8),
           onTap: widget.enabled ? widget.onTap : null,
           child: Container(
-            padding: const EdgeInsets.all(10),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: effectiveColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
@@ -141,10 +144,17 @@ class _RepeatIconButtonState extends State<RepeatIconButton> {
                 width: 1,
               ),
             ),
-            child: Icon(
-              widget.icon,
-              color: effectiveColor,
-              size: 20,
+            child: SizedBox.expand(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: Icon(
+                    widget.icon,
+                    color: effectiveColor,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

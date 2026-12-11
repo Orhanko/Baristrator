@@ -49,10 +49,10 @@ class CorrectionSheetColors {
 
 /// Per-row colours for the three corrections in the "Ispravi stanje" chooser.
 ///
-/// The hues sit roughly 125° apart so no two rows read as the same colour —
-/// the previous amber/orange pair was 2° apart — and each tint clears WCAG AA
-/// (4.5:1) against its own theme's sheet background, which the old
-/// `Colors.purple` did not on dark (2.6:1).
+/// Stock and sale use the same swatches as "Stigla je roba" and "Prodano".
+/// Those colours mark an icon tile and a left bar on a grey card; the title
+/// stays in the theme text color. The opening-count row keeps the tinted
+/// purple card.
 class CorrectionOptionPalette {
   const CorrectionOptionPalette({
     required this.stock,
@@ -60,10 +60,10 @@ class CorrectionOptionPalette {
     required this.startSnapshot,
   });
 
-  /// Stock wrongly added to the bar.
+  /// Stock wrongly added to the bar. Same green as "Stigla je roba".
   final Color stock;
 
-  /// Sale recorded incorrectly during the shift.
+  /// Sale recorded incorrectly during the shift. Same red as "Prodano".
   final Color sale;
 
   /// Opening quantity of the shift was wrong.
@@ -72,18 +72,10 @@ class CorrectionOptionPalette {
   factory CorrectionOptionPalette.of(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (isDark) {
-      return const CorrectionOptionPalette(
-        stock: Color(0xFFFFB74D),
-        sale: Color(0xFF4DD0E1),
-        startSnapshot: Color(0xFFCE93D8),
-      );
-    }
-
-    return const CorrectionOptionPalette(
-      stock: Color(0xFFBF360C),
-      sale: Color(0xFF006064),
-      startSnapshot: Color(0xFF7B1FA2),
+    return CorrectionOptionPalette(
+      stock: Colors.green,
+      sale: Colors.red,
+      startSnapshot: isDark ? const Color(0xFFCE93D8) : const Color(0xFF7B1FA2),
     );
   }
 }

@@ -45,6 +45,101 @@ bool shouldStackShiftDetailLabelValue({
   return labelWidth + columnGap + valueWidth > available;
 }
 
+/// Largest scale at or below [system] that keeps [text] on one line inside
+/// [maxWidth]. Further system-font growth stops at that size.
+TextScaler textScalerThatFits({
+  required String text,
+  required TextStyle style,
+  required double maxWidth,
+  required TextScaler system,
+  required TextDirection textDirection,
+}) {
+  final fontSize = style.fontSize ?? 14;
+  if (fontSize <= 0 || !maxWidth.isFinite) return system;
+
+  final systemScale = system.scale(fontSize) / fontSize;
+  // One pixel of slack so subpixel rounding cannot paint past the row.
+  final budget = maxWidth - 1;
+
+  bool fits(double scale) {
+    if (budget <= 0) return false;
+    final width = measureShiftDetailTextWidth(
+      text: text,
+      style: style,
+      textScaler: TextScaler.linear(scale),
+      textDirection: textDirection,
+    );
+    return width <= budget;
+  }
+
+  if (fits(systemScale)) return system;
+
+  var lo = 0.0;
+  var hi = systemScale;
+  for (var i = 0; i < 16; i++) {
+    final mid = (lo + hi) / 2;
+    if (fits(mid)) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  if (lo <= 0) return const TextScaler.linear(0.01);
+  return TextScaler.linear(lo);
+}
+
+/// Green status line on an active shift. Stays on one line; the font stops
+/// growing once the label would pass the row.
+class ActiveShiftStatusTitle extends StatelessWidget {
+  const ActiveShiftStatusTitle({super.key});
+
+  static const String label = 'Smjena aktivna';
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.bold,
+      color: Colors.green[700],
+    );
+
+    return Row(
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: Colors.green[500],
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final effective = DefaultTextStyle.of(context).style.merge(style);
+              final scaler = textScalerThatFits(
+                text: label,
+                style: effective,
+                maxWidth: constraints.maxWidth,
+                system: MediaQuery.textScalerOf(context),
+                textDirection: Directionality.of(context),
+              );
+              return Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                textScaler: scaler,
+                style: style,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Label/value row with icon; stacks vertically when large text would overflow.
 class ShiftInfoRow extends StatelessWidget {
   const ShiftInfoRow({
