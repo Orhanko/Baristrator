@@ -43,5 +43,5 @@ class SupabaseConfig {
   /// Android/iOS URL handlers and be listed under Authentication → URL configuration
   /// → Redirect URLs in the Supabase project.
   static const String authRedirectUrl =
-      'com.example.baristrator://auth-callback';
+      'ba.baristrator.app://auth-callback';
 }

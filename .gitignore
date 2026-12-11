@@ -15,6 +15,9 @@
 .env.*
 *.local
 
+# Android upload key. Losing this file blocks Play updates; committing it exposes them.
+/keystores/
+
 # Claude Code local state
 .claude/worktrees/
 .claude/settings.local.json

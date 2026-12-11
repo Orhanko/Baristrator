@@ -41,6 +41,18 @@ lib/
 
 ## Setup
 
+### App identity and authentication redirects
+
+- iOS Bundle ID / Android production application ID: `ba.baristrator.app`
+- Android local flavor application ID: `ba.baristrator.app.local`
+- Authentication callback: `ba.baristrator.app://auth-callback`
+
+Before using password recovery with the renamed app, add the callback above to
+the hosted Supabase project's **Authentication → URL Configuration → Redirect
+URLs**. The local Supabase configuration already includes it; editing the local
+configuration does not update the hosted project. Keep any redirects still
+needed by installed older builds until those builds are retired.
+
 ### 1. Get Supabase Credentials
 
 Run this command to get your Supabase URL and keys:

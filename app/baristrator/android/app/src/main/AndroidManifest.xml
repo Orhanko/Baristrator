@@ -31,7 +31,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="com.example.baristrator"
+                    android:scheme="ba.baristrator.app"
                     android:host="auth-callback" />
             </intent-filter>
         </activity>
