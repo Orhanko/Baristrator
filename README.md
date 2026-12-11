@@ -1,160 +1,97 @@
 # Baristrator
 
-A professional SaaS application for inventory and shift control management for cafés and bars.
+Inventory and shift control for cafés and bars. Staff track stock on the bar
+(Šank) and in the storeroom (Skladište), run cash shifts with sales, costs and
+an end-of-shift reconciliation, and every stock movement lands in an audit log.
+Managers see the whole venue live from their phone instead of counting on paper.
 
-## Project Structure
+The app is a Flutter mobile client on a multi-tenant Supabase backend. The UI is
+in Bosnian and amounts are in KM. Website: [baristrator.ba](https://baristrator.ba).
+
+<p>
+  <img src="store-assets/google-play/snimak-01-light.png" width="240" alt="Bar stock for a venue, split into items for sale and materials">
+  <img src="store-assets/google-play/snimak-02-light.png" width="240" alt="Total stock per item across bar and storeroom">
+  <img src="store-assets/google-play/snimak-03-light.png" width="240" alt="Closed shift report with the cash reconciliation">
+</p>
+
+## What it does
+
+- **Stock** on the bar and in the storeroom, with transfers between them,
+  per-item low-stock thresholds, and corrections for mis-entered deliveries,
+  sales and opening quantities.
+- **Shifts**: staff open a shift with counted starting cash (capturing an
+  opening stock snapshot), record sales and costs, and close it by counting the
+  drawer. The report shows the surplus or shortfall, and managers can still
+  correct a closed shift's sales.
+- **Audit log** (Zapisnici) of every stock change, grouped by day.
+- **Three roles**, each with its own app shell: system admin (creates venues
+  and their managers), manager/owner, and employee.
+- **Accounts** are created by an admin or manager; the first login forces a
+  password change and acceptance of the terms. Users can delete their own
+  account from inside the app.
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Mobile app | Flutter, BLoC/Cubit (`flutter_bloc`), `supabase_flutter` |
+| Database | Postgres on Supabase, Row Level Security on every tenant table, SQL migrations |
+| Server logic | Postgres functions for multi-step writes, Supabase Edge Functions (TypeScript) for privileged actions such as creating and deleting users |
+| Tests | Flutter unit and widget tests; pgTAP tests for RLS tenant isolation, shift snapshot atomicity and account deletion |
+| Website | Static HTML/CSS in `site/` |
+
+A few design decisions worth reading:
+
+- [`rls_tenant_isolation_test.sql`](backend/supabase/tests/rls_tenant_isolation_test.sql):
+  each venue is a tenant, and these tests pin down that no role can read or
+  write another venue's data.
+- [`20260812120000_atomic_shift_snapshots.sql`](backend/supabase/migrations/20260812120000_atomic_shift_snapshots.sql):
+  opening a shift and writing its stock snapshot happen in one transaction,
+  replacing a per-item client loop that could leave a shift half written.
+- [`delete-own-account`](backend/supabase/functions/delete-own-account/):
+  re-verifies the password, then removes the user's data in a single
+  transaction.
+
+## Repository layout
 
 ```
-baristrator/
-├── backend/          # Supabase backend (PostgreSQL + Auth + Storage)
-│   ├── supabase/
-│   │   ├── migrations/   # SQL migration files
-│   │   └── seed.sql      # Seed data for development
-│   ├── README.md         # Backend setup instructions
-│   └── SCHEMA.md         # Database schema documentation
-└── app/              # Flutter mobile application (to be implemented)
+app/baristrator/   Flutter app (lib/bloc, lib/screens, lib/services, lib/widgets, test/)
+backend/           Supabase project: migrations, Edge Functions, pgTAP tests, scripts
+site/              baristrator.ba landing page and legal pages
+docs/              Product brief (PDF), user guide, privacy policy, terms, design notes
+store-assets/      Google Play listing graphics and screenshots
 ```
 
-## Quick Start
+## Running it locally
 
-### Prerequisites
+Requires Flutter, Docker and the [Supabase CLI](https://supabase.com/docs/guides/cli).
 
-- Docker Desktop installed and running
-- Node.js 18+ installed
-- Supabase CLI installed
-- Flutter SDK installed (for mobile app)
+```bash
+# 1. Backend: start Supabase and apply every migration
+cd backend
+supabase start
+supabase db reset
 
-### Backend Setup
+# 2. Create a system admin with your own email and password
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='choose-one' ./scripts/setup-admin-user.sh
 
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
+# 3. Serve the Edge Functions (separate terminal)
+supabase functions serve --no-verify-jwt
 
-2. Follow the setup instructions in [backend/README.md](./backend/README.md)
+# 4. App, pointed at the local backend
+cd ../app/baristrator
+flutter pub get
+flutter run -t lib/main_local.dart                    # iOS Simulator / desktop
+flutter run --flavor local -t lib/main_local.dart     # Android
+```
 
-3. Initialize and start Supabase:
-   ```bash
-   supabase init
-   supabase start
-   ```
+Sign in with the admin account, create a venue and its manager, and continue
+from there. More detail: [backend/README.md](backend/README.md) and
+[backend/EDGE_FUNCTIONS.md](backend/EDGE_FUNCTIONS.md).
 
-4. Apply migrations:
-   ```bash
-   supabase db reset
-   ```
+## Tests
 
-5. Create system admin user:
-   ```bash
-   ./scripts/setup-admin-user.sh
-   ```
-
-6. Start Edge Functions (in a separate terminal):
-   ```bash
-   supabase functions serve create-venue-manager --no-verify-jwt
-   ```
-
-### Flutter App Setup
-
-1. Navigate to the app directory:
-   ```bash
-   cd app/baristrator
-   ```
-
-2. Install dependencies:
-   ```bash
-   flutter pub get
-   ```
-
-3. Run the app:
-   ```bash
-   flutter run
-   ```
-
-4. Login with system admin credentials:
-   - Email: `orhan1pojskic@gmail.com`
-   - Password: `Orhan1423`
-
-## Architecture
-
-### Multi-Tenant SaaS Design
-
-- **Tenant Isolation**: Each café/bar is a separate `venue` with complete data isolation
-- **Row Level Security**: All tenant tables enforce strict access control via RLS policies
-- **Scalable**: Designed to support thousands of venues with proper indexing
-
-### Database Schema
-
-See [backend/SCHEMA.md](./backend/SCHEMA.md) for complete schema documentation.
-
-**Core Tables**:
-- `venues` - Café/bar locations (tenants)
-- `memberships` - User-venue relationships
-- `employees` - Staff members
-- `inventory_items` - Products and supplies
-- `shifts` - Work shifts
-- `shift_inventory_snapshots` - Inventory tracking per shift
-
-### Access Control
-
-- **System Admins**: Full access to all venues
-- **Venue Members**: Access only to their venue's data
-
-## Development Workflow
-
-### Database Changes
-
-1. **Never modify schema via Supabase Studio**
-2. **Always create migration files**:
-   ```bash
-   supabase migration new descriptive_name
-   ```
-3. **Edit the migration file** in `supabase/migrations/`
-4. **Apply migrations**:
-   ```bash
-   supabase db reset
-   ```
-
-### Testing
-
-- Use seed data for development: `supabase db reset --seed`
-- Create test venues and users via migrations or seed files
-- Verify RLS policies by testing queries as different users
-
-## Key Features
-
-### Backend
-- ✅ Multi-tenant architecture with complete data isolation
-- ✅ Row Level Security (RLS) on all tenant tables
-- ✅ UUID primary keys for distributed systems
-- ✅ Comprehensive foreign key relationships
-- ✅ Automatic timestamp management
-- ✅ Production-ready indexing strategy
-- ✅ Secure Edge Functions for privileged operations
-
-### Flutter App
-- ✅ System admin authentication
-- ✅ Venue management (create, view, list)
-- ✅ Manager creation with secure Edge Function
-- ✅ BLoC state management pattern
-- ✅ Modern Material Design UI
-
-## Documentation
-
-### Backend
-- [Backend Setup Guide](./backend/README.md) - Step-by-step Supabase setup
-- [Database Schema](./backend/SCHEMA.md) - Complete schema documentation
-- [Edge Functions Guide](./backend/EDGE_FUNCTIONS.md) - Edge Functions documentation
-- [Migration Files](./backend/supabase/migrations/) - SQL migration history
-
-### Features
-- [Manager Creation](./MANAGER_CREATION.md) - How to create venue managers
-- [Setup Complete](./SETUP_COMPLETE.md) - Initial setup summary
-- [Database Fix](./DATABASE_FIX.md) - Auth schema fix documentation
-
-### Flutter App
-- [App README](./app/baristrator/README.md) - Flutter app documentation
-
-## License
-
-[To be determined]
+```bash
+cd app/baristrator && flutter test      # Flutter unit and widget tests
+cd backend && supabase test db          # pgTAP database tests (needs supabase start)
+```

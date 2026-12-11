@@ -9,11 +9,17 @@ echo "Creating system admin user..."
 
 # Supabase connection details
 SUPABASE_URL="http://127.0.0.1:54321"
-SERVICE_ROLE_KEY="sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz"
+SERVICE_ROLE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-$(cd "$(dirname "$0")/.." && supabase status -o env 2>/dev/null | grep '^SERVICE_ROLE_KEY=' | cut -d= -f2- | tr -d '"')}"
+if [ -z "$SERVICE_ROLE_KEY" ]; then
+  echo "Could not read the service-role key. Is the local stack running?"
+  echo "Try: supabase start"
+  exit 1
+fi
 
-# Admin user details
-ADMIN_EMAIL="orhan1pojskic@gmail.com"
-ADMIN_PASSWORD="Orhan1423"
+# Admin user details: pass your own, e.g.
+#   ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='...' ./scripts/setup-admin-user.sh
+ADMIN_EMAIL="${ADMIN_EMAIL:?Set ADMIN_EMAIL to the admin login email}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:?Set ADMIN_PASSWORD to the admin login password}"
 ADMIN_NAME="System Administrator"
 
 # Check if user already exists
@@ -66,7 +72,5 @@ docker exec supabase_db_backend psql -U postgres -d postgres -c "
 echo ""
 echo "✓ System admin user created successfully!"
 echo ""
-echo "Login credentials:"
-echo "  Email: ${ADMIN_EMAIL}"
-echo "  Password: ${ADMIN_PASSWORD}"
+echo "Sign in as ${ADMIN_EMAIL} with the ADMIN_PASSWORD you passed."
 echo ""
