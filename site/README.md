@@ -13,15 +13,33 @@ site/
   dokument.css                    zajednički izgled za tri stranice iznad
   robots.txt                      dozvola za indeksiranje + put do sitemapa
   sitemap.xml                     spisak četiri adrese za pretraživače
-  favicon.ico                     48×48, mora stajati u korijenu
+  favicon.ico                     16/32/48, mora stajati u korijenu
   assets/                         12 slika koje stranice koriste
 ```
 
 Znak u kartici preglednika i u Google rezultatima stoji na dva mjesta, i oba
 su potrebna: `assets/favicon-192.png` (192×192, na njega pokazuju stranice) i
-`favicon.ico` u korijenu (48×48, tu ga Google traži sam, bez obzira na to šta
-stranica prijavljuje). Google traži kvadrat čija je stranica višekratnik 48
-piksela — zato 192 i 48, a ne izvorni `app_icon_dark.png` od 1024×1024.
+`favicon.ico` u korijenu (tu ga Google traži sam, bez obzira na to šta stranica
+prijavljuje). Google traži kvadrat čija je stranica višekratnik 48 piksela —
+zato 192 i 48; `favicon.ico` uz 48 nosi i 16 i 32, koje preglednik uzima za
+karticu. Sva tri unosa u `.ico` su PNG zapisi, ne stari BMP.
+
+Oba dolaze iz `app/baristrator/assets/logo/app_icon_light.png` — svijetle, ne
+tamne varijante znaka. Rezultati pretrage i kartice preglednika stoje na
+bijeloj podlozi, a tamna varijanta je tamo blijed obris koji se jedva vidi;
+svijetla je pun, neproziran kvadrat boje 252,249,239 i čita se i na bijeloj i
+na tamnoj podlozi. Tamna varijanta ostaje ono što stranica pokazuje u svom
+sadržaju (`marka-znak`, `znak-kraj`, `og:image`, `apple-touch-icon`), jer tamo
+podloga jeste tamna.
+
+Ako se znak mijenja, oba se prave iz izvornih 1024×1024:
+
+```
+sips -z 192 192 app_icon_light.png --out site/assets/favicon-192.png
+```
+
+a `favicon.ico` je spoj 16/32/48 PNG-ova u ICO omotaču (ICONDIR + tri
+ICONDIRENTRY, pa sadržaj) — `sips` ne piše `.ico`, pa se pakuje ručno.
 
 Jedina mjesta gdje domena stoji napisana u cijelosti su `sitemap.xml`,
 `robots.txt` i `<link rel="canonical">` u četiri stranice — pretraživači tu ne

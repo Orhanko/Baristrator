@@ -99,6 +99,17 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
     line-height:1.6;
     -webkit-font-smoothing:antialiased;
   }
+  /* Na širokom ekranu sjaj ide u vlastiti prikovani sloj. Safari na Macu
+     fiksnu pozadinu (background-attachment:fixed) precrtava u svakom kadru
+     skrola i ona zaostaje, pa izgleda kao da cijela pozadina klizi. Uski
+     ekran ostaje kakav jeste — njegov zastor se poravnava s ovom pozadinom. */
+  @media (min-width:880px){
+    body{background:var(--bg)}
+    body::before{
+      content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background:radial-gradient(1100px 780px at 86% 72%, var(--bg-lamp), rgba(38,27,17,0) 68%);
+    }
+  }
   a{color:var(--amber)}
   :is(a,button):focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-radius:4px}
 
@@ -150,7 +161,7 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
     text-wrap:balance;
     max-width:17ch;
   }
-  h1 em,.txt em{font-style:normal;color:var(--amber)}
+  h1 em,h2 em,.txt em{font-style:normal;color:var(--amber)}
   .dah{
     font-size:clamp(1rem,1.35vw,1.125rem);
     line-height:1.65;
@@ -193,6 +204,10 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
      da dugme i značke ostaju direktna djeca .hero-txt i drže njegov gap.
      Na uskom postaje red — dugme lijevo, značke jedna ispod druge desno. */
   .radnja-red{display:contents}
+  /* Isti postupak, jedan nivo više: sadržaj table je na širokom ekranu
+     direktno u tabli i ništa ne zna o omotaču. Na uskom omotač postaje
+     nepomična traka — vidi odjeljak 6. */
+  .tabla-sadrzaj{display:contents}
   .znacka{display:block;line-height:0}
   .znacka + .znacka{margin-left:calc(var(--zn-rub) * -1)}
   /* Zaobljenje ne može ići kao border-radius: uglovi ploče leže unutar
@@ -272,7 +287,6 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
   }
   .tabla p.txt{max-width:34em;font-size:clamp(1rem,1.4vw,1.11rem)}
   .tabla p.txt + p.txt{margin-top:.8rem}
-  .kicker{margin-top:1.6rem;font-size:.92rem;letter-spacing:.04em}
   .btn{
     display:inline-block;align-self:flex-start;
     margin-top:1.8rem;
@@ -297,10 +311,14 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
     filter:drop-shadow(0 30px 60px rgba(0,0,0,.55));
     z-index:4;
   }
+  /* Uređaj stoji u svom doku; putovanje je samo transform, nikad širina —
+     promjena širine je svaki kadar ponovo slagala ekran i crtala sjenu. */
+  /* Izvan mreže doka: uređaj se slaže u većoj od dvije mjere (vidi mjeri()),
+     pa bi kao stavka mreže razvukao red i, prelijevajući ga, izgubio
+     centriranje. Ovako stoji u uglu svoje zone, a skripta izmjeri koliko
+     ga treba pomaknuti na sidro — tačno, kakva god mjera i poravnanje. */
   html.js .telefon{
-    position:fixed;
-    left:0;top:0;
-    margin:0;
+    position:absolute;top:0;left:0;
     will-change:transform;
     opacity:0;
     transition:opacity .45s ease,filter .5s ease;
@@ -627,6 +645,143 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
     html.js.znak-aktivan .dok::before{opacity:0}
     /* runway poslije zamjene: znak stigne prije nego stranica stane */
     .tabla:last-child{padding-bottom:12rem}
+
+    /* ---- klizni prikaz: tekst se ne vozi, nego se smjenjuje ----
+       Snimak u uređaju se od početka mijenja na mjestu, a tekst je pored
+       njega putovao naviše — dvije različite radnje u istom pokretu. Ovdje
+       i tekst staje: table ostaju u toku samo kao mjera skrola (prazne
+       kutije zadate visine), a njihov sadržaj visi u nepomičnoj traci
+       ispod uređaja i smjenjuje se istim okidačem koji mijenja snimak.
+
+       Sve visi o klasi .klizni, koju skripta postavi tek pošto izmjeri da
+       najviši tekst staje u traku. Ako ne stane — nizak ekran, položeni
+       telefon, krupnije pismo — klase nema i vrijedi obični skrol iznad. */
+
+    /* Uređaj i traka dijele okvir, pa je jedna mjera dovoljna: --dok-mjera
+       je visina koju uređaj smije uzeti, iz nje slijedi njegova širina
+       (omjer 691/1418, uz 12 px gornjeg razmaka i 6 px zraka ispod), a iz
+       širine natrag visina njegove zone — dakle i vrh trake s tekstom.
+       Kad se uređaj poveća, tekst se za isto toliko spusti; kad naiđe na
+       gornju granicu (250 px, 64vw), zona prestane rasti i višak ostane
+       tekstu.
+
+       Mjeru bira skripta s ljestava, uzme najveću na kojoj sav tekst još
+       stane u traku. Zato je ovdje najmanja: bez skripte ništa se ne
+       poveća. Vidi provjeriKlizni() u zadnjem odjeljku. */
+    html.js.klizni{
+      --dok-mjera:33svh;
+      --tel-w:min(250px,64vw,calc(var(--dok-mjera) * 0.487 - 9px));
+      --dok-h:calc(var(--tel-w) * 2.0521 + 18px);
+    }
+    html.js.klizni .dok,
+    html.js.klizni .dok::before{height:var(--dok-h)}
+    /* Prva tabla bi inače počela odmah ispod heroja i smijenila se prije
+       nego je oko stigne do nje; ovaj razmak joj daje isti put kao ostalima. */
+    html.js.klizni .table{padding-top:30svh}
+    html.js.klizni .tabla{height:70svh;min-height:0;padding:0}
+    html.js.klizni .tabla:last-child{padding-bottom:0}
+    html.js.klizni .tabla-sadrzaj{
+      position:fixed;
+      left:0;right:0;top:var(--dok-h);bottom:0;
+      z-index:2;                       /* ispod uređaja (5) i podnožja (6) */
+      display:flex;flex-direction:column;justify-content:flex-start;
+      padding:1.1rem clamp(1.25rem,5vw,2rem) .8rem;
+      overflow:hidden;
+      opacity:0;visibility:hidden;
+      transition:opacity .16s ease,visibility 0s linear .16s;
+    }
+    /* Razmak je u traci zbijeniji nego u skrolu: mjera više nije dužina
+       stranice nego okvir, pa svaki red mora zaraditi svoju visinu. Time
+       najviša tabla dobija oko 30 px zalihe na niskom ekranu umjesto 12 —
+       dovoljno da je krupnije sistemsko pismo ne izbaci u rezervni skrol. */
+    html.js.klizni .idx{margin-bottom:.75rem}
+    html.js.klizni h2{margin-bottom:.85rem}
+
+    /* Traka je pod uređajem jedini tekst na ekranu, pa naslov nosi punu
+       snagu heroja: istu težinu, istu zbijenost, završnu frazu u ambri. */
+    html.js.klizni h2{
+      font-size:clamp(1.7rem,7.2vw,2.15rem);
+      font-weight:750;letter-spacing:-.022em;line-height:1.1;
+    }
+    /* Redni broj ovdje nosi informaciju — table se smjenjuju kao slajdovi —
+       pa uz njega stoji i gdje je čitalac u nizu: pet crtica, pređene u ambri. */
+    html.js.klizni .idx{display:flex;align-items:center;gap:1rem}
+    html.js.klizni .idx::after{
+      content:"";flex:none;margin-left:auto;
+      width:106px;height:3px;border-radius:2px;
+      background:linear-gradient(90deg,var(--amber) var(--korak),rgba(196,180,160,.22) 0);
+      -webkit-mask:repeating-linear-gradient(90deg,#000 0 18px,transparent 18px 22px);
+      mask:repeating-linear-gradient(90deg,#000 0 18px,transparent 18px 22px);
+    }
+    .tabla:nth-child(1){--korak:18px}
+    .tabla:nth-child(2){--korak:40px}
+    .tabla:nth-child(3){--korak:62px}
+    .tabla:nth-child(4){--korak:84px}
+    .tabla:nth-child(5){--korak:106px}
+
+    /* Ulaz: oznaka, naslov pa tekst izranjaju jedno za drugim, tek pošto
+       stari tekst ode (0,16 s). Izlaz je samo gašenje cijele trake; povratak
+       u polazni položaj čeka da se ona ugasi, pa se ne vidi. */
+    html.js.klizni .tabla-sadrzaj > *{
+      opacity:0;transform:translateY(14px);filter:blur(4px);
+      transition:opacity 0s linear .16s,transform 0s linear .16s,filter 0s linear .16s;
+    }
+    html.js.klizni.tekst-scena .tabla.vidljiva .tabla-sadrzaj > *{
+      opacity:1;transform:none;filter:none;
+      transition:opacity .45s ease,transform .7s cubic-bezier(.16,1,.3,1),filter .45s ease;
+      transition-delay:calc(.16s + var(--red,0) * 70ms);
+    }
+    html.js.klizni .tabla-sadrzaj > :nth-child(2){--red:1}
+    html.js.klizni .tabla-sadrzaj > :nth-child(3){--red:2}
+    html.js.klizni .tabla-sadrzaj > :nth-child(4){--red:3}
+    html.js.klizni .tabla-sadrzaj > :nth-child(n+5){--red:4}
+    html.js.klizni .tabla p.txt + p.txt{margin-top:.65rem}
+
+    /* U posljednjoj tabli uređaja nema — gasi se — pa sadržaj ne visi
+       prikovan nego ide u tok stranice, kao i bez kliznog prikaza. Prikovan
+       bi ostao ispod podnožja, koje ga na dnu prekrije zajedno sa značkama. */
+    html.js.klizni .tabla[data-ekran="znak"]{
+      height:auto;min-height:0;
+      justify-content:flex-start;padding:2rem 0 3.5rem;
+    }
+    html.js.klizni .tabla[data-ekran="znak"] .tabla-sadrzaj{
+      position:static;padding:0;overflow:visible;
+    }
+    /* Tekst se ne pretapa preko teksta: stari prvo ode (0,16 s), pa tek
+       onda novi dođe. Dva teksta jedan preko drugog se ne mogu čitati,
+       za razliku od dva snimka. Ukupno 0,36 s prema 0,3 s koliko traje
+       zamjena snimka — dovoljno blizu da se čita kao jedan potez. */
+    html.js.klizni.tekst-scena .tabla.vidljiva .tabla-sadrzaj{
+      opacity:1;visibility:visible;
+      transition:opacity .2s ease .16s,visibility 0s linear .16s;
+    }
+    /* ---- tekst kao list, kao u samoj aplikaciji ----
+       Tekst ne visi u praznoj traci nego leži u listu prikovanom za dno
+       ekrana, sa zaobljenim vrhom — isti oblik kojim aplikacija
+       nudi radnje. List je visok koliko i njegov tekst, a uređaj uzima sve
+       iznad njega (ljestve u skripti), pa nema prazne pruge. Na smjeni
+       stari list potone, novi izroni. Posljednja tabla nije list: tamo
+       uređaja nema i znak sa dugmetom stoji usred ekrana. */
+    html.js.klizni .tabla:not([data-ekran="znak"]) .tabla-sadrzaj{
+      top:auto;bottom:0;
+      max-height:calc(100svh - var(--dok-h));
+      padding:1.4rem clamp(1.25rem,5vw,2rem) 1.6rem;
+      background:#1f1813;
+      border:1px solid var(--line);border-bottom:0;
+      border-radius:26px 26px 0 0;
+      box-shadow:0 -14px 34px -12px rgba(0,0,0,.6);
+      transform:translateY(40%);
+      transition:opacity .16s ease,transform .2s cubic-bezier(.4,0,1,1),visibility 0s linear .2s;
+    }
+    html.js.klizni.tekst-scena .tabla.vidljiva:not([data-ekran="znak"]) .tabla-sadrzaj{
+      transform:none;
+      transition:opacity .2s ease .16s,transform .6s cubic-bezier(.16,1,.3,1) .16s,visibility 0s linear .16s;
+    }
+
+    /* Uređaj se u posljednjoj tabli gasi brže: traka ispod njega tada
+       uzima cijeli okvir, pa bi se sporije gašenje vidjelo kao telefon
+       preko znaka. */
+    html.js.klizni.znak-aktivan .telefon{transition:opacity .16s ease}
   }
 
   /* ================= 7. BEZ ANIMACIJE ================= */
@@ -648,7 +803,7 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
   </header>
 
   <div class="hero-txt">
-    <h1>Vaš ugostiteljski objekat — od danas u <em>digitalnom obliku</em>.</h1>
+    <h1>Vaš ugostiteljski objekat - od danas u <em>digitalnom obliku</em>.</h1>
     <p class="dah">
       Mobilna aplikacija za vođenje zaliha robe, organizaciju smjena i
       automatski obračun.
@@ -680,52 +835,66 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
 
   <div class="table">
 
+    <!-- Omotač oko sadržaja svake table. Na širokom ekranu je display:contents,
+         dakle bez ikakvog učinka — tekst i dalje stoji direktno u tabli. Na
+         uskom postaje nepomična traka ispod uređaja: tabla ostaje u toku samo
+         kao mjera skrola, a njen sadržaj se smjenjuje kao i snimak. -->
     <section class="tabla" data-ekran="dom" aria-label="Svakodnevni alat">
-      <p class="idx">01 · Svakodnevni alat</p>
-      <h2>Umjesto papirologije&nbsp;— mobilni uređaj.</h2>
-      <p class="txt">Menadžeri i osoblje koriste digitalni sistem i doprinose stvarnom stanju u realnom vremenu. Obaveze vezane za objekat se vode brže, lakše i jednostavnije.</p>
+      <div class="tabla-sadrzaj">
+        <p class="idx">01 · Svakodnevni alat</p>
+        <h2>Umjesto papirologije&nbsp;- <em>mobilni uređaj</em>.</h2>
+        <p class="txt">Menadžeri i osoblje koriste digitalni sistem i doprinose stvarnom stanju u realnom vremenu. Obaveze vezane za objekat se vode brže, lakše i jednostavnije.</p>
+      </div>
     </section>
 
     <section class="tabla" data-ekran="stanje" aria-label="Stanje uživo">
-      <p class="idx">02 · Stanje uživo</p>
-      <h2>Stanje šanka i skladišta uživo&nbsp;— bez obzira na Vašu lokaciju.</h2>
-      <p class="txt"><em>Baristrator</em> pamti za vas.</p>
-      <p class="kicker">Pogodan za sve vrste ugostiteljskih objekata.</p>
+      <div class="tabla-sadrzaj">
+        <p class="idx">02 · Stanje uživo</p>
+        <h2>Stanje šanka i skladišta uživo&nbsp;- <em>bez obzira na Vašu lokaciju</em>.</h2>
+        <p class="txt">Baristrator pamti za vas.</p>
+        <p class="txt">Količina svakog artikla u šanku i skladištu, na jednom ekranu i uvijek tačna. Svaka prodaja, nabavka ili premještanje odmah se vidi na svim uređajima, bilo da ste u objektu ili kod kuće.</p>
+      </div>
     </section>
 
     <section class="tabla" data-ekran="obracun" aria-label="Smjena i obračun">
-      <p class="idx">03 · Smjena i obračun</p>
-      <h2>Obračun&nbsp;— u roku od nekoliko sekundi.</h2>
-      <p class="txt">Svaka smjena počinje i završava istim skupom podataka: početnim novcem, prodajom, troškovima, izračunatim i stvarnim iznosom.</p>
-      <p class="txt">Sistem za Vas sastavlja podatke kroz obračun i poredi ih sa gotovinom u novčaniku.</p>
+      <div class="tabla-sadrzaj">
+        <p class="idx">03 · Smjena i obračun</p>
+        <h2>Obračun&nbsp;- <em>u roku od nekoliko sekundi</em>.</h2>
+        <p class="txt">Svaka smjena počinje i završava istim skupom podataka: početnim novcem, prodajom, troškovima, izračunatim i stvarnim iznosom.</p>
+        <p class="txt">Sistem za Vas sastavlja podatke kroz obračun i poredi ih sa gotovinom u novčaniku.</p>
+      </div>
     </section>
 
     <section class="tabla" data-ekran="zapisnici" aria-label="Zapisnici">
-      <p class="idx">04 · Zapisnici</p>
-      <h2>Ko, šta, kada — zapisano.</h2>
-      <p class="txt">Svaka promjena ostaje zabilježena: ko je unio, šta i u koliko sati. Svaka smjena i svaki zaposlenik imaju svoj trag.</p>
-      <p class="txt">Sveska sa popisom ide u zaborav.</p>
+      <div class="tabla-sadrzaj">
+        <p class="idx">04 · Zapisnici</p>
+        <h2>Ko, šta, kada&nbsp;- <em>zapisano</em>.</h2>
+        <p class="txt">Svaka promjena ostaje zabilježena: ko je unio, šta i u koliko sati. Svaka smjena i svaki zaposlenik imaju svoj trag.</p>
+        <p class="txt">Sveska sa popisom ide u zaborav.</p>
+      </div>
     </section>
 
     <section class="tabla" data-ekran="znak" aria-label="Kontakt">
-      <img class="znak-kraj" src="assets/app_icon_dark.png" alt="" aria-hidden="true"
-           width="1024" height="1024" loading="lazy">
-      <p class="idx">05 · Početak</p>
-      <h2>Želite isprobati?</h2>
-      <p class="txt">Uz postavku operativnog sistema u Vašem ugostiteljskom objektu, dobijate svu potrebnu dokumentaciju i uputstvo za korištenje. Kontaktirajte nas za uživo prezentaciju i sva dodatna pojašnjenja.</p>
-      <div class="radnja-red">
-      <a class="btn" href="mailto:info@baristrator.ba"
-         data-kontakt aria-haspopup="dialog">Kontaktirajte nas</a>
-      <p class="prodavnice">
-        <span class="znacka">
-          <img class="zn-as" src="assets/apple_button.png" width="1181" height="462"
-               alt="Preuzmite na App Store" loading="lazy">
-        </span>
-        <span class="znacka">
-          <img class="zn-gp" src="assets/google_play_button.png" width="1181" height="463"
-               alt="Dostupno na usluzi Google Play" loading="lazy">
-        </span>
-      </p>
+      <div class="tabla-sadrzaj">
+        <img class="znak-kraj" src="assets/app_icon_dark.png" alt="" aria-hidden="true"
+             width="1024" height="1024" loading="lazy">
+        <p class="idx">05 · Početak</p>
+        <h2>Želite isprobati?</h2>
+        <p class="txt">Uz postavku operativnog sistema u Vašem ugostiteljskom objektu, dobijate svu potrebnu dokumentaciju i uputstvo za korištenje. Kontaktirajte nas za uživo prezentaciju i sva dodatna pojašnjenja.</p>
+        <div class="radnja-red">
+        <a class="btn" href="mailto:info@baristrator.ba"
+           data-kontakt aria-haspopup="dialog">Kontaktirajte nas</a>
+        <p class="prodavnice">
+          <span class="znacka">
+            <img class="zn-as" src="assets/apple_button.png" width="1181" height="462"
+                 alt="Preuzmite na App Store" loading="lazy">
+          </span>
+          <span class="znacka">
+            <img class="zn-gp" src="assets/google_play_button.png" width="1181" height="463"
+                 alt="Dostupno na usluzi Google Play" loading="lazy">
+          </span>
+        </p>
+        </div>
       </div>
     </section>
 
@@ -910,6 +1079,7 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
   var sHero  = document.getElementById("sidro-hero");
   var sDok   = document.getElementById("sidro-dok");
   var noga   = document.querySelector("footer");
+  var kolona = document.querySelector(".table");
   if (!hero || !tel || !sHero || !sDok) return;
 
   /* Putovanje je kretanje — njega gasimo. Zamjena kadra je promjena
@@ -918,37 +1088,96 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
   var mirno = window.matchMedia("(prefers-reduced-motion: reduce)").matches
               || !doc.animate;
 
-  var ODNOS = 1418 / 691;                       /* visina / širina uređaja */
-  var ticking = false, usidren = false;
+  var dok = sDok.parentNode, kol = dok.parentNode;
+  var ticking = false, mjeriti = true, usidren = false, tekstScena = false, klizni = false;
+  var put = 1, od = null;
+  /* Gdje preglednik zna sam voziti animaciju po skrolu, vozi je on, u
+     istom kadru kao i skrol — skripta tada ne kasni ni kadar iza prsta.
+     Ostali (Firefox) dobiju istu putanju iz skripte. */
+  var vozi = !!(window.CSS && CSS.supports("animation-timeline: scroll()"));
+  var stil = document.createElement("style");
+  document.head.appendChild(stil);
 
   function ease(t){                             /* mekan polazak i dolazak */
     return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
   }
 
-  function crtaj(){
-    ticking = false;
+  /* Odmak uređaja od njegovog mjesta u doku pri skrolu s. Sidro heroja se
+     skrola sa stranicom; dok na širokom također (prikuje se tek poslije
+     puta), a na uskom je fixed — zato tamo odmak sam oduzima skrol. */
+  function poza(s){
+    var e = ease(Math.min(1, s / put)), o = 1 - e;
+    var k = (od.hw + (od.dw - od.hw) * e) / od.w;
+    return "translate3d(" + (od.mx + o * od.x).toFixed(2) + "px," +
+           (od.my + o * (od.y - (od.fixed ? s : 0))).toFixed(2) + "px,0)" +
+           " rotate(" + (od.nagib * o).toFixed(2) + "deg) scale(" + k.toFixed(4) + ")";
+  }
 
+  /* Geometrija se mjeri jednom (i na promjenu veličine), ne u svakom kadru. */
+  function mjeri(){
     var h = sHero.getBoundingClientRect();
     var d = sDok.getBoundingClientRect();
-    if (!h.width || !d.width) return;
+    if (!h.width || !d.width) return false;
+    var y = window.pageYOffset || 0;
+    var fixed = getComputedStyle(dok).position === "fixed";
+    /* prikovani dok ne kaže gdje mu je mjesto, kolona kaže */
+    var dTop = fixed ? d.top
+             : d.top - dok.getBoundingClientRect().top + kol.getBoundingClientRect().top + y;
+    put = Math.max(1, hero.offsetHeight * 0.8);
+    od = {
+      x: (h.left + h.width/2) - (d.left + d.width/2),
+      y: (h.top + y + h.height/2) - (dTop + d.height/2),
+      fixed: fixed, hw: h.width, dw: d.width,
+      /* Uređaj se slaže u većoj od dvije mjere i samo smanjuje: Safari
+         crta animirani sloj u mjeri slaganja, pa bi uvećan bio mutan. */
+      w: Math.max(h.width, d.width),
+      /* nagib samo na širokom: na uskom telefon stoji uspravno */
+      nagib: window.innerWidth < 880 ? 0 : -5
+    };
+    tel.style.width = od.w.toFixed(2) + "px";
+    /* od položaja slaganja (bez transforma; isti offsetParent kao sidro)
+       do središta sidra u doku */
+    od.mx = sDok.offsetLeft + sDok.offsetWidth/2  - (tel.offsetLeft + tel.offsetWidth/2);
+    od.my = sDok.offsetTop  + sDok.offsetHeight/2 - (tel.offsetTop  + tel.offsetHeight/2);
+    if (vozi){
+      var N = 30, kf = "";
+      for (var i = 0; i <= N; i++) kf += (i * 100 / N).toFixed(2) + "%{transform:" + poza(put * i / N) + "}";
+      var raspon = "animation-timeline:scroll(root);animation-range:0px " + put.toFixed(0) + "px}";
+      /* Klase usidren i tekst-scena postavlja skripta, a ona na brzom
+         potezu (iOS) kasni za skrolom; uređaj ne kasni, pa bi zastor i
+         traka s tekstom ostali preko heroja. Ova vrata zatvaraju ih u istom
+         kadru kad se skrol vrati iza praga — klase i dalje vode pretapanje. */
+      function vrata(sel, ime, prag){
+        prag = Math.max(1, prag);
+        return sel + "{animation:" + ime + " linear both;animation-timeline:scroll(root);" +
+               "animation-range:" + (prag - 1).toFixed(0) + "px " + prag.toFixed(0) + "px}";
+      }
+      var usidrenOd = put * 0.7286;               /* ease(p) > 0.92, kao u crtaj() */
+      stil.textContent =
+        "html.js .telefon{animation:tel-put linear both;" + raspon +
+        "html.js .hero-txt{animation:hero-izlaz cubic-bezier(.65,0,.35,1) both;" + raspon +
+        vrata("html.js .dok::before,html.js .tema", "otvori", usidrenOd) +
+        (kolona ? vrata("html.js.klizni .table", "otvori-traku",
+                        kolona.getBoundingClientRect().top + y - window.innerHeight * 0.55) : "") +
+        "@keyframes tel-put{" + kf + "}" +
+        "@keyframes hero-izlaz{to{opacity:.2;transform:translateY(-26px)}}" +
+        "@keyframes otvori{from{visibility:hidden}to{visibility:visible}}" +
+        "@keyframes otvori-traku{from{opacity:0;pointer-events:none}to{opacity:1;pointer-events:auto}}";
+    }
+    mjeriti = false;
+    return true;
+  }
 
-    var put = Math.max(1, hero.offsetHeight * 0.8);
-    var p = Math.min(1, Math.max(0, (window.pageYOffset || 0) / put));
-    var e = ease(p);
+  function crtaj(){
+    ticking = false;
+    if (mjeriti && !mjeri()) return;
 
-    var w  = h.width + (d.width - h.width) * e;
-    var vis = w * ODNOS;
-    var cx = (h.left + h.width/2)  + ((d.left + d.width/2)  - (h.left + h.width/2))  * e;
-    var cy = (h.top  + h.height/2) + ((d.top  + d.height/2) - (h.top  + h.height/2)) * e;
-    /* nagib samo na širokom: na uskom telefon stoji uspravno */
-    var nagib = (window.innerWidth < 880 ? 0 : -5) * (1 - e);
-
-    tel.style.width = w.toFixed(2) + "px";
-    tel.style.transform =
-      "translate3d(" + (cx - w/2).toFixed(2) + "px," + (cy - vis/2).toFixed(2) + "px,0)" +
-      " rotate(" + nagib.toFixed(2) + "deg)";
-
-    hero.style.setProperty("--izlaz", e.toFixed(3));
+    var s = window.pageYOffset || 0;
+    var e = ease(Math.min(1, s / put));
+    if (!vozi){
+      tel.style.transform = poza(s);
+      hero.style.setProperty("--izlaz", e.toFixed(3));
+    }
 
     var sada = e > 0.92;
     if (sada !== usidren){
@@ -956,27 +1185,47 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
       doc.classList.toggle("usidren", sada);
       osvjeziPrekidac();
     }
+
+    /* Nepomična traka s tekstom (klizni prikaz) ne smije se upaliti dok se
+       vidi heroj — stajala bi preko njega. Pali se kad kolona s tablama
+       dođe do 55% okvira, dakle kad je od heroja ostao samo pojas koji
+       ionako pokriva uređaj sa svojim zastorom. */
+    if (kolona){
+      var scena = kolona.getBoundingClientRect().top <= window.innerHeight * 0.55;
+      if (scena !== tekstScena){
+        tekstScena = scena;
+        doc.classList.toggle("tekst-scena", scena);
+      }
+    }
   }
 
   function zakazi(){
     if (!ticking){ ticking = true; requestAnimationFrame(crtaj); }
   }
+  function premjeri(){ mjeriti = true; zakazi(); }
 
   if (!mirno){
     doc.classList.add("js");
     window.addEventListener("scroll", zakazi, {passive:true});
-    window.addEventListener("resize", zakazi);
-    window.addEventListener("orientationchange", zakazi);
+    window.addEventListener("resize", premjeri);
+    window.addEventListener("orientationchange", premjeri);
+    window.addEventListener("load", premjeri);
 
-    crtaj();
+    /* u kadru, poslije provjeriKlizni() ispod — ona bira veličinu uređaja */
     requestAnimationFrame(function(){ crtaj(); tel.classList.add("spreman"); });
   }
 
   /* --- zamjena ekrana dok table prolaze --- */
-  var ekrani = {}, trenutni = "dom";
+  var ekrani = {}, table = {}, trenutni = "dom";
   tel.querySelectorAll(".ekran").forEach(function(s){
     ekrani[s.getAttribute("data-ekran")] = s;
   });
+  document.querySelectorAll(".tabla[data-ekran]").forEach(function(t){
+    table[t.getAttribute("data-ekran")] = t;
+  });
+  /* U kliznom prikazu tekst nosi istu oznaku kao i snimak; polazna je
+     ista kao i polazni kadar. Bez .klizni klasa ništa ne znači. */
+  if (table[trenutni]) table[trenutni].classList.add("vidljiva");
 
   var uZnaku = false, nogaVidljiva = false;
 
@@ -995,6 +1244,8 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
     if (ime === trenutni || !ekrani[ime]) return;
     ekrani[trenutni].classList.remove("aktivan");
     ekrani[ime].classList.add("aktivan");
+    if (table[trenutni]) table[trenutni].classList.remove("vidljiva");
+    if (table[ime])      table[ime].classList.add("vidljiva");
     trenutni = ime;
     uZnaku = (ime === "znak");
     tel.classList.toggle("uz-znak", uZnaku);
@@ -1003,10 +1254,20 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
     osvjeziPrekidac();
   }
 
+  /* Vrijedi najniža tabla u traci. Na putu dolje to je ona koja upravo
+     uđe odozdo; na putu gore prethodna uđe odozgo, ali ekran ostaje dok
+     trenutna ne izađe odozdo — dakle na istom mjestu skrola kao i na
+     putu dolje, a ne pola ekrana ranije. */
+  var redom = Array.prototype.slice.call(document.querySelectorAll(".tabla[data-ekran]"));
+  var uTraci = {};
   var io = new IntersectionObserver(function(unosi){
     unosi.forEach(function(u){
-      if (u.isIntersecting) pokazi(u.target.getAttribute("data-ekran"));
+      uTraci[u.target.getAttribute("data-ekran")] = u.isIntersecting;
     });
+    for (var i = redom.length - 1; i >= 0; i--){
+      var ime = redom[i].getAttribute("data-ekran");
+      if (uTraci[ime]){ pokazi(ime); break; }
+    }
   /* Traka okidača leži nisko u prozoru: ekran se mijenja čim tabla takne
      donju petinu, dakle prije nego njen tekst stigne do čitanja.
      Visina trake (45%) je namjerno manja od najniže table (52svh): kad bi
@@ -1014,8 +1275,71 @@ Jedan uređaj, dvije uloge; nema drugog telefona i nema reza.
      pa bi se preskočio jedan ekran. */
   }, { rootMargin: "-34% 0px -21% 0px", threshold: 0 });
 
-  document.querySelectorAll(".tabla[data-ekran]").forEach(function(t){ io.observe(t); });
+  redom.forEach(function(t){ io.observe(t); });
   osvjeziPrekidac();
+
+  /* --- koliko uređaj smije uzeti, a da tekst još stane ---
+     Uređaj i traka s tekstom dijele isti okvir: svaki piksel koji uređaj
+     dobije tekst izgubi. Koliko ih ima na raspolaganju ne zavisi samo od
+     visine ekrana nego i od toga u koliko se redova prelomio najduži
+     pasus, pa se po širini ekrana ne da pogoditi — mora se izmjeriti.
+
+     Zato ljestve: od najkrupnije mjere naniže, uzme se prva na kojoj sve
+     table imaju bar ZALIHA piksela zraka. Na visokom ekranu prođe vrh
+     ljestava — uređaj krupniji, tekst niže; na niskom se stane na donjoj
+     prečki, kao i do sada. Ako ne prođe ni ona, klizni prikaz se gasi i
+     stranica se vraća na obični skrol. */
+  /* Donje prečke su za Safari s punom donjom trakom (adresa + red dugmadi):
+     ona uzme ~90 pt, a Safari i slaže tekst krupnije od Chromea. Bolje
+     manji uređaj nego da list ne stane i stranica padne na obični skrol. */
+  var LJESTVE = ["70svh","66svh","62svh","58svh","54svh","50svh","45svh","42svh","39svh","36svh","33svh"];
+  var ZALIHA = 20;      /* px koje ne trošimo: rezerva za krupnije pismo */
+
+  /* List je prikovan za dno i visok koliko njegov tekst, pa je zrak
+     razmak od dna doka do vrha lista. offsetTop, ne getBoundingClientRect:
+     skriveni list je pomaknut transformom, a offsetTop je ne vidi. */
+  function zrakUTraci(s){
+    return s.offsetTop - dok.offsetHeight;
+  }
+
+  function provjeriKlizni(){
+    if (mirno || window.innerWidth >= 880){
+      if (klizni){ doc.classList.remove("klizni"); klizni = false; }
+      doc.style.removeProperty("--dok-mjera");
+      return;
+    }
+    /* Mjeri se u kliznom stanju — traka mora postojati da bi se imalo šta
+       mjeriti. Sve prečke se probaju u istom poslu, prije iscrtavanja, pa
+       se od te potrage ništa ne vidi. */
+    doc.classList.add("klizni");
+    for (var i = 0; i < LJESTVE.length; i++){
+      doc.style.setProperty("--dok-mjera", LJESTVE[i]);
+      var najtjesnija = Infinity;
+      for (var ime in table){
+        if (ime === "znak") continue;       /* nije list: ima cijeli ekran */
+        var s = table[ime].querySelector(".tabla-sadrzaj");
+        if (s) najtjesnija = Math.min(najtjesnija, zrakUTraci(s));
+      }
+      if (najtjesnija >= ZALIHA){ klizni = true; return; }
+    }
+    doc.style.removeProperty("--dok-mjera");
+    doc.classList.remove("klizni");
+    klizni = false;
+  }
+
+  if (!mirno){
+    provjeriKlizni();
+    /* Na telefonu se resize javlja i kad se traka s adresom sakrije ili
+       pojavi, usred skrola. Mjere su u svh i od nje ne zavise, pa se
+       ljestve penju samo kad se promijeni širina. */
+    var sirina = window.innerWidth;
+    window.addEventListener("resize", function(){
+      if (window.innerWidth === sirina) return;
+      sirina = window.innerWidth;
+      provjeriKlizni();
+    });
+    window.addEventListener("orientationchange", provjeriKlizni);
+  }
 
   /* --- uređaj se povlači kad dođe podnožje (znak ne) --- */
   if (noga){
