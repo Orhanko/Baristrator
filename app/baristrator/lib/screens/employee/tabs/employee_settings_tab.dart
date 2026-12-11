@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../bloc/auth/auth_cubit.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_theme_mode_button.dart';
+import '../../../widgets/legal_links.dart';
 import '../../personal_info_screen.dart';
 
 class EmployeeSettingsTab extends StatelessWidget {
@@ -73,13 +74,24 @@ class _EmployeeSettingsMainScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Informacioni sistem za interne operacije, kontrolu i nadzor kafića i barova',
+                  'Informacioni sistem za interne operacije, kontrolu i nadzor ugostiteljskih objekata.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color:
                             Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
                       ),
                 ),
+                const SizedBox(height: 6),
+                Text(
+                  'Verzija 1.0',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color:
+                            Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7),
+                      ),
+                ),
+                const SizedBox(height: 4),
+                const LegalLinks(),
               ],
             ),
           ),

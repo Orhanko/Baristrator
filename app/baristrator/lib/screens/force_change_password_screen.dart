@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/auth/auth_cubit.dart';
 import '../bloc/auth/auth_state.dart' as auth;
 import '../widgets/app_text_field.dart';
+import '../widgets/legal_links.dart';
 
 class ForceChangePasswordScreen extends StatefulWidget {
   final auth.AuthMustChangePassword state;
@@ -19,6 +20,11 @@ class _ForceChangePasswordScreenState extends State<ForceChangePasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+
+  /// Every account is created for the user by an admin or their manager, so
+  /// this forced first login is the only moment the app can ask them to accept
+  /// the terms. Nobody reaches the app without passing through here.
+  bool _acceptedTerms = false;
 
   @override
   void dispose() {
@@ -186,11 +192,21 @@ class _ForceChangePasswordScreenState extends State<ForceChangePasswordScreen> {
                           return null;
                         },
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 24),
+                      LegalAcknowledgement(
+                        value: _acceptedTerms,
+                        onChanged: isLoading
+                            ? (_) {}
+                            : (accepted) =>
+                                setState(() => _acceptedTerms = accepted),
+                      ),
+                      const SizedBox(height: 24),
                       AppButton(
                         label: 'Spremi lozinku',
                         variant: AppButtonVariant.primary,
-                        onPressed: isLoading ? null : _handleSubmit,
+                        onPressed: isLoading || !_acceptedTerms
+                            ? null
+                            : _handleSubmit,
                         isLoading: isLoading,
                       ),
                     ],

@@ -1,7 +1,7 @@
 name: baristrator
 description: Inventory and shift control system for cafés/bars
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -20,6 +20,11 @@ dependencies:
   # UI
   cupertino_icons: ^1.0.6
   intl: ^0.20.2
+
+  # Opens the published privacy policy and terms. Google Play's User Data
+  # policy requires the privacy policy to be reachable from inside the app,
+  # not only from the store listing.
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
