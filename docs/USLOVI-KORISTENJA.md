@@ -1,9 +1,9 @@
 # Uslovi korištenja — Baristrator
 
-**Verzija:** nacrt 1.0
-**Datum stupanja na snagu:** [DATUM]
-**Operater sistema:** [IME I PREZIME, ADRESA] — fizičko lice (u nastavku: „mi", „Operater")
-**Kontakt:** [KONTAKT EMAIL]
+**Verzija:** 1.0
+**Datum stupanja na snagu:** 09.08.2026.
+**Operater sistema:** Orhan Pojskic, Sarajevska 63, Zenica, Bosna i Hercegovina — fizičko lice (u nastavku: „mi", „Operater")
+**Kontakt:** info@baristrator.ba
 
 Ovi Uslovi korištenja („Uslovi") uređuju korištenje informacionog sistema **Baristrator** — mobilne aplikacije za kontrolu zaliha i smjena u ugostiteljskim objektima. Instaliranjem, prijavom ili korištenjem aplikacije prihvatate ove Uslove. Ako ih ne prihvatate, nemojte koristiti aplikaciju.
 
@@ -79,7 +79,7 @@ Budući da je usluga besplatna, pristup se ne uslovljava nikakvim plaćanjem nit
 
 Onemogućavanjem objekta svi njegovi korisnici bivaju odjavljeni i gube pristup aplikaciji. Podaci objekta ostaju pohranjeni do ponovnog omogućavanja ili do brisanja objekta.
 
-Objekat može u svakom trenutku zatražiti prestanak korištenja usluge i brisanje svojih podataka na [KONTAKT EMAIL]. Brisanjem objekta uklanjaju se njegovi podaci i svi pripadajući korisnički nalozi.
+Objekat može u svakom trenutku zatražiti prestanak korištenja usluge i brisanje svojih podataka na info@baristrator.ba. Brisanjem objekta uklanjaju se njegovi podaci i svi pripadajući korisnički nalozi.
 
 ## 7. Dostupnost usluge i tehnički uslovi
 
@@ -143,14 +143,11 @@ Operater može povremeno izmijeniti ove Uslove. O suštinskim izmjenama korisnic
 
 ## 15. Mjerodavno pravo i rješavanje sporova
 
-Na ove Uslove primjenjuje se pravo Bosne i Hercegovine. Ugovorne strane će eventualne sporove nastojati riješiti sporazumno, a u suprotnom je nadležan stvarno nadležni sud u [MJESTO PREBIVALIŠTA OPERATERA].
+Na ove Uslove primjenjuje se pravo Bosne i Hercegovine. Ugovorne strane će eventualne sporove nastojati riješiti sporazumno, a u suprotnom je nadležan stvarno nadležni sud u Zenici.
 
 ## 16. Kontakt
 
-Za sva pitanja u vezi s ovim Uslovima obratite se na: **[KONTAKT EMAIL]**
-[IME I PREZIME]
-[ADRESA]
+Za sva pitanja u vezi s ovim Uslovima obratite se na: **info@baristrator.ba**
+Orhan Pojskic
+Sarajevska 63, Zenica, Bosna i Hercegovina
 
----
-
-*Napomena uz nacrt (ukloniti prije objave): sva polja u uglastim zagradama moraju se popuniti stvarnim podacima — ime i prezime Operatera, adresa, kontakt email, datum stupanja na snagu i mjesto prebivališta (za nadležnost suda). Ovaj dokument je nacrt pripremljen na osnovu stvarnog ponašanja sistema i ne predstavlja pravni savjet; prije objave preporučuje se pregled od strane pravnika.*

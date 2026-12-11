@@ -123,7 +123,7 @@ The app resolves one of three role-scoped shells at startup (`baristrator_bootst
 - **Client:** Flutter (Dart SDK `>=3.0.0 <4.0.0`), Material 3, `flutter_bloc` (Cubits) for state, `intl` for formatting. App version `1.0.0+1`.
 - **Orientation:** locked to portrait.
 - **iOS:** deployment target **13.0**. Launcher icons generated for iOS (light + dark variants).
-- **Android:** `compileSdk` / `minSdk` / `targetSdk` inherit the Flutter defaults; requires `INTERNET`. Two product flavors — `production` ("Baristrator") and `local` ("Baristrator Local", applicationId suffix `.local`). Deep-link intent filter for scheme `com.example.baristrator`, host `auth-callback` (used for password recovery).
+- **Android:** `compileSdk` / `minSdk` / `targetSdk` inherit the Flutter defaults; requires `INTERNET`. Two product flavors — `production` ("Baristrator") and `local` ("Baristrator Local", applicationId suffix `.local`). Deep-link intent filter for scheme `ba.baristrator.app`, host `auth-callback` (used for password recovery).
 - **Other platforms:** `web/`, `macos/`, `windows/`, and `linux/` runner directories are present and the entrypoints document running on desktop/web, but only Android and iOS have icon and deep-link configuration.
 - **Backend runtime:** Supabase (PostgreSQL + Auth + Realtime), Edge Functions on Deno. Local development uses the Supabase CLI with Docker; `lib/main_local.dart` targets a local stack (`10.0.2.2` on the Android emulator, `127.0.0.1` otherwise).
 - **Configuration:** Supabase URL and anon key default to the hosted project and can be overridden with `--dart-define=SUPABASE_URL=…` / `SUPABASE_ANON_KEY=…`.

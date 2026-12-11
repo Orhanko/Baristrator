@@ -1,9 +1,9 @@
 # Politika privatnosti — Baristrator
 
-**Verzija:** nacrt 1.0
-**Datum stupanja na snagu:** [DATUM]
-**Operater sistema:** [IME I PREZIME, ADRESA] — fizičko lice (u nastavku: „mi", „Operater")
-**Kontakt za pitanja privatnosti:** [KONTAKT EMAIL]
+**Verzija:** 1.0
+**Datum stupanja na snagu:** 09.08.2026.
+**Operater sistema:** Orhan Pojskic, Sarajevska 63, Zenica, Bosna i Hercegovina — fizičko lice (u nastavku: „mi", „Operater")
+**Kontakt za pitanja privatnosti:** info@baristrator.ba
 
 Ova Politika privatnosti opisuje koje lične podatke obrađuje informacioni sistem **Baristrator** — mobilna aplikacija za kontrolu zaliha i smjena u ugostiteljskim objektima — na koji način, u koje svrhe i koja prava imate u vezi s tim podacima.
 
@@ -76,7 +76,7 @@ Podatke ne koristimo ni u jednu drugu svrhu, posebno ne za marketing, analitiku 
 
 ## 6. Gdje se podaci pohranjuju i ko im ima pristup
 
-Podaci se pohranjuju na infrastrukturi **Supabase** (baza podataka, autentikacija i prenos podataka u realnom vremenu), koja nastupa kao podobrađivač. Podaci se prenose isključivo šifrovanom vezom (HTTPS/TLS). [REGIJA/LOKACIJA SERVERA — dopuniti prema Supabase projektu i ugovoru o obradi podataka.]
+Podaci se pohranjuju na infrastrukturi **Supabase** (baza podataka, autentikacija i prenos podataka u realnom vremenu), koja nastupa kao podobrađivač. Podaci se prenose isključivo šifrovanom vezom (HTTPS/TLS). Podaci se pohranjuju u regiji Evropske unije (Frankfurt, Njemačka).
 
 Pristup podacima ograničen je tehničkim mjerama na nivou baze podataka:
 
@@ -106,13 +106,15 @@ U skladu sa Zakonom o zaštiti ličnih podataka Bosne i Hercegovine imate pravo 
 - **brisanje** podataka kada više ne postoji osnov za obradu,
 - **prigovor** na obradu zasnovanu na legitimnom interesu.
 
-**Zaposlenici** ova prava ostvaruju prvenstveno kod svog poslodavca (kontrolora), a Operater će poslodavcu pružiti potrebnu tehničku podršku. **Vlasnici i menadžeri** obraćaju se direktno Operateru na [KONTAKT EMAIL].
+**Zaposlenici** ova prava ostvaruju prvenstveno kod svog poslodavca (kontrolora), a Operater će poslodavcu pružiti potrebnu tehničku podršku. **Vlasnici i menadžeri** obraćaju se direktno Operateru na info@baristrator.ba.
 
 Ako smatrate da su vaša prava povrijeđena, imate pravo podnijeti prigovor Agenciji za zaštitu ličnih podataka u Bosni i Hercegovini (azlp.ba).
 
 ## 9. Brisanje naloga
 
 Nalog možete trajno obrisati u aplikaciji: **Postavke → Lični podaci → Obriši nalog**. Brisanje se potvrđuje unosom trenutne lozinke i ne može se poništiti. Administratorski nalozi sistema ne mogu se brisati putem ove funkcije.
+
+Ako nemate pristup aplikaciji, zahtjev za brisanje pošaljite s email adrese vašeg naloga na info@baristrator.ba, s naslovom „Brisanje naloga”. Nalog i podatke brišemo u roku od 30 dana, na isti način kao brisanje iz aplikacije opisano ispod.
 
 Brisanjem naloga trajno se uklanjaju vaš korisnički nalog i zapisnici vaših aktivnosti (audit log). Zatvorene smjene i pripadajući finansijski podaci ostaju objektu radi finansijske evidencije, ali s uklonjenim podacima koji vas identifikuju (ime, email adresa, broj telefona i poveznica s vašim nalogom).
 
@@ -128,10 +130,7 @@ Politiku možemo povremeno ažurirati. O suštinskim izmjenama korisnici će bit
 
 ## 11. Kontakt
 
-Za sva pitanja o zaštiti podataka obratite se na: **[KONTAKT EMAIL]**
-[IME I PREZIME]
-[ADRESA]
+Za sva pitanja o zaštiti podataka obratite se na: **info@baristrator.ba**
+Orhan Pojskic
+Sarajevska 63, Zenica, Bosna i Hercegovina
 
----
-
-*Napomena uz nacrt (ukloniti prije objave): sva polja u uglastim zagradama moraju se popuniti stvarnim podacima — ime i prezime Operatera, adresa, kontakt email, datum i regija Supabase servera. Ovaj dokument je nacrt pripremljen na osnovu stvarnog ponašanja sistema i ne predstavlja pravni savjet; prije objave preporučuje se pregled od strane pravnika.*

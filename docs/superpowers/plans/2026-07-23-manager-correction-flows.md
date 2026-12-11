@@ -506,7 +506,7 @@ Add this method immediately after `_showMoreOptionsModal` (i.e. where `_buildCor
           color: Colors.orange,
           title: 'Pogrešno evidentirana prodaja',
           description:
-              'Prodano je više ili manje nego što je zabilježeno u ovoj smjeni.',
+              'Prodano je više ili manje nego što je radnik zabilježio u aktivnoj smjeni.',
           onSelected: () => _onManagerSellableSaleCorrection(context, item),
         ),
       if (showStartSnapshotCorrection)
