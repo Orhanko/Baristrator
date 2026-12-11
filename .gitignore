@@ -21,3 +21,12 @@
 # Claude Code local state
 .claude/worktrees/
 .claude/settings.local.json
+
+# Local copies of what was uploaded to cPanel; site/ is the source
+/baristrator-site/
+/baristrator-site.zip
+
+# Tool caches and local launch config
+.superpowers/
+.impeccable/hook.cache.json
+.claude/launch.json

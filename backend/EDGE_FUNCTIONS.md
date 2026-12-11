@@ -19,7 +19,7 @@ Edge Functions are serverless TypeScript/JavaScript functions that run on Supaba
 - Only system admins can call this function
 - Uses service role key server-side (never exposed to client)
 
-**Usage**: See [MANAGER_CREATION.md](../MANAGER_CREATION.md)
+**Source**: [supabase/functions/create-venue-manager](./supabase/functions/create-venue-manager/)
 
 ### 2. delete-own-account
 
